@@ -24,11 +24,11 @@ const go = ['location.href = ', 'pv.next = '], search = ['location.search', 'pv.
 page('home.js', []); page('make.js', [['location.hash', 'pv.hash']]);
 page('editor.js', [go, search,
   ['&& !confirm(', '&& !await ask('],
-  ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, './img/d-')"],
+  ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"],
   ["addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });", '']]);
 page('cart.js', [go]);
 page('category.js', [search]); page('wish.js', []);
-put('maker.js', "import { nav as pv } from './nav.js';\n" + swap(src('public/js/maker.js'), 'maker.js', [go, ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, './img/d-')"]]));
+put('maker.js', "import { nav as pv } from './nav.js';\n" + swap(src('public/js/maker.js'), 'maker.js', [go, ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"]]));
 page('auth.js', [go, search]);
 page('mypage.js', [go, search]);
 page('checkout.js', [go, search, ["history.replaceState(null, '', '/checkout');", ''], ["$('#findAddr').onclick", "$('#findAddr').hidden = true;\n$('#findAddr').onclick"]]);
