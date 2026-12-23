@@ -12,14 +12,24 @@ export const cart = {
 
 // 머리글: 로그인 상태와 장바구니 수
 export const me = () => api('/me');
-export async function headerState() {
+export async function headerState(path = location.pathname) {
   cart.badge();
+  const here = { '/category': '.prodbtn', '/product': '.prodbtn', '/make': '.menu a[href^="/make"]', '/guide': '.menu a[href="/guide"]' }[path];
+  if (here) $(here)?.setAttribute('aria-current', 'true');
   if (!$('#meLink')) return;
   const { member } = await me().catch(() => ({}));
   const a = $('#meLink'); if (!a) return;
-  a.textContent = member ? '마이페이지' : '로그인'; a.setAttribute('href', member ? '/mypage' : '/login');
+  a.title = member ? '마이페이지' : '로그인'; a.setAttribute('aria-label', a.title); a.setAttribute('href', member ? '/mypage' : '/login');
 }
 headerState();
+
+// 제품 메뉴: 누르면 펼치고, 바깥을 누르거나 Esc를 누르면 닫습니다.
+function prodMenu(open) {
+  const b = $('.prodbtn'); if (!b) return;
+  b.setAttribute('aria-expanded', open); $('#prod').hidden = !open; b.closest('.top').classList.toggle('open', open);
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('.prodbtn'); if (b) prodMenu(b.getAttribute('aria-expanded') !== 'true'); else if (!e.target.closest?.('.prod') || e.target.closest('a')) prodMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.top.open')) { prodMenu(false); $('.prodbtn').focus(); } });
 
 export function sizeFields(p, w, h) {
   if (p.fixedSizes) {
