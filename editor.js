@@ -244,8 +244,9 @@ addEventListener('keydown', e => {
 
 // ── 속성 패널 ──
 const hex = c => { if (/^#[0-9a-f]{6}$/i.test(c)) return c; return '#' + new fabric.Color(c || '#000').toHex().toLowerCase(); };
+const ink = o => (o.stroke && (!o.fill || o.fill === 'transparent') ? 'stroke' : 'fill');
 const imgDpi = o => Math.round(25.4 / Math.max(o.getObjectScaling().x, o.getObjectScaling().y));
-const nameOf = o => (o.type === 'i-text' ? o.text.replace(/\s+/g, ' ').slice(0, 24) || '빈 글자' : { image: '사진', rect: '사각형', ellipse: '원', triangle: '삼각형' }[o.type] ?? '요소');
+const nameOf = o => (o.type === 'i-text' ? o.text.replace(/\s+/g, ' ').slice(0, 24) || '빈 글자' : { image: '사진', rect: '사각형', ellipse: '원', triangle: '삼각형', path: '장식' }[o.type] ?? '요소');
 
 function showProps() {
   if (mode !== 'draw') { props.innerHTML = '<h2>파일로 주문할 때</h2><p class="muted">왼쪽에서 상품과 크기를 고르고 파일을 올린 뒤 장바구니에 담아 주세요. 접수되면 담당자가 파일을 확인합니다.</p>'; return; }
@@ -267,7 +268,7 @@ function showProps() {
       html += `<p class="dpi ${low ? 'low' : ''}">인쇄 해상도 <b>${d}dpi</b><br>${low ? `이 크기로 인쇄하면 흐릿할 수 있습니다. ${product.minDpi}dpi 이상이 되도록 사진을 줄이거나 원본을 넣어 주세요.` : '이 크기로 선명하게 인쇄됩니다.'}</p>
         <div class="btns"><button data-act="fill" style="grid-column:1/-1">배경으로 꽉 채우기</button></div>`;
     } else if (!many) {
-      html += `<label class="f">색<input id="pFill" type="color" value="${hex(o.fill)}"></label>`;
+      html += `<label class="f">색<input id="pFill" type="color" value="${hex(o[ink(o)])}"></label>`;
     }
     html += `<div class="btns"><button data-act="cx">가로 가운데</button><button data-act="cy">세로 가운데</button>
       ${many ? '' : '<button data-act="up">앞으로</button><button data-act="down">뒤로</button><button data-act="dup">복제</button>'}<button data-act="del">삭제</button></div>`;
@@ -298,7 +299,7 @@ props.addEventListener('input', async e => {
     case 'pText': o.set('text', v); await loadFont(o.fontFamily, o.fontWeight, v); break;
     case 'pFont': { const f = FONTS.find(x => x.id === v); await loadFont(f.family, f.weight, o.text); o.set({ fontFamily: f.family, fontWeight: f.weight }); break; }
     case 'pSize': if (!(Number(v) > 0)) return; o.set({ fontSize: Number(v), scaleX: o.scaleX / o.scaleY, scaleY: 1 }); break;
-    case 'pFill': o.set('fill', v); break;
+    case 'pFill': o.set(ink(o), v); break;
     case 'pAlign': o.set('textAlign', v); break;
     default: return;
   }

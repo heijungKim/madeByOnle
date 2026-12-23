@@ -6,14 +6,14 @@ import { nav } from './nav.js';
 import { pageVars } from './vars.js';
 
 const PATHS = { '/': 'index', '/design': 'design', '/cart': 'cart', '/complete': 'complete', '/order': 'order', '/admin': 'admin' };
-const EXTRA = ['product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
+const EXTRA = ['make', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
 for (const p of EXTRA) PATHS['/' + p] = p;
 PATHS['/404'] = 'notfound';
 const HASH = { notfound: 'notfound', index: 'home', design: 'design', cart: 'cart', complete: 'complete', order: 'order', admin: 'admin', ...Object.fromEntries(EXTRA.map(p => [p, p])) };
 const RUN = {
   index: () => import('./home.js'), design: () => import('./editor.js'), cart: () => import('./cart.js'),
   complete: () => import('./complete.js'), order: () => import('./order.js'), admin: () => import('./admin.js'),
-  category: () => import('./category.js'), wish: () => import('./wish.js'), mypage: () => import('./mypage.js'), checkout: () => import('./checkout.js'),
+  make: () => import('./make.js'), category: () => import('./category.js'), wish: () => import('./wish.js'), mypage: () => import('./mypage.js'), checkout: () => import('./checkout.js'),
   ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js')])),
   product: () => import('./product.js'), contact: () => import('./contact.js'), notice: () => import('./notice.js'),
 };
@@ -33,7 +33,7 @@ nav.go = async url => {
   const page = PATHS[u.pathname] ?? 'notfound';
   nav.hash = u.hash;
   if (page === 'admin' && current === 'admin') return window.dispatchEvent(new Event('previewhash'));
-  if (page === 'index' && current === 'index') return u.hash ? document.querySelector(u.hash)?.scrollIntoView() : scrollTo(0, 0);
+  if (['index', 'make'].includes(page) && current === page) return u.hash ? document.querySelector(u.hash)?.scrollIntoView() : scrollTo(0, 0);
   for (const [t, a] of bound) t.removeEventListener(...a);
   bound = [];
   nav.search = u.search; current = page;
