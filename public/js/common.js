@@ -39,10 +39,8 @@ export const cart = {
 
 // 머리글: 로그인 상태와 장바구니 수
 export const me = () => api('/me');
-export async function headerState(path = location.pathname) {
+export async function headerState() {
   cart.badge();
-  const here = { '/category': '.prodbtn', '/product': '.prodbtn', '/make': '.menu a[href^="/make"]', '/guide': '.menu a[href="/guide"]' }[path];
-  if (here) $(here)?.setAttribute('aria-current', 'true');
   if (!$('#meLink')) return;
   const { member } = await me().catch(() => ({}));
   const a = $('#meLink'); if (!a) return;
@@ -50,7 +48,7 @@ export async function headerState(path = location.pathname) {
 }
 headerState();
 
-// 제품 메뉴: 누르면 펼치고, 바깥을 누르거나 Esc를 누르면 닫습니다.
+// 3단바: 누르면 제품 분류를 펼치고, 바깥을 누르거나 Esc를 누르면 닫습니다.
 function prodMenu(open) {
   const b = $('.prodbtn'); if (!b) return;
   b.setAttribute('aria-expanded', open); $('#prod').hidden = !open; b.closest('.top').classList.toggle('open', open);

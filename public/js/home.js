@@ -4,7 +4,7 @@ import { CATS } from './items.js';
 // 화면 이동은 여기서 천천히 움직이고, 멈춘 뒤의 위치 고정은 CSS 스크롤 스냅이 맡습니다. 등장 효과는 CSS의 data-fx별 규칙입니다.
 const box = $('.slides'), root = box.closest('.home'), dots = $('.dots'), all = [...box.querySelectorAll('.slide')];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const PACE = 1500; // 한 화면이 넘어가는 시간(ms)
+const PACE = 800; // 한 화면이 넘어가는 시간(ms)
 let now = 0, run = 0;
 const ease = t => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const topOf = i => all[i].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
@@ -14,7 +14,7 @@ function go(i, ms = PACE) {
   i = Math.max(0, Math.min(all.length - 1, i)); halt();
   const from = box.scrollTop, way = topOf(i) - from;
   if (calm.matches || Math.abs(way) < 2) { box.scrollTop = from + way; return show(i); }
-  ms += Math.min(700, Math.max(0, Math.abs(i - now) - 1) * 150);
+  ms += Math.min(400, Math.max(0, Math.abs(i - now) - 1) * 80);
   box.style.scrollSnapType = 'none';
   const t0 = performance.now(); let shown = false;
   const step = t => {
@@ -71,7 +71,7 @@ box.addEventListener('touchstart', e => {
 }, { passive: true });
 box.addEventListener('touchmove', e => {
   if (!hold) return;
-  if (e.touches.length > 1) { if (hold.on) go(now, 500); hold = null; return; }
+  if (e.touches.length > 1) { if (hold.on) go(now, 350); hold = null; return; }
   const dx = e.touches[0].clientX - hold.x, dy = e.touches[0].clientY - hold.y;
   if (hold.busy) { if (e.cancelable) e.preventDefault(); return; }
   if (!hold.on) {
@@ -86,7 +86,7 @@ const drop = e => {
   const h = hold; hold = null; if (!h?.on) return;
   if (e.cancelable) e.preventDefault();
   const far = -h.dy * h.on, quick = performance.now() - h.t < 300;
-  e.type === 'touchend' && far > (quick ? 24 : 70) ? go(now + h.on, 1250) : go(now, 500);
+  e.type === 'touchend' && far > (quick ? 24 : 70) ? go(now + h.on, 700) : go(now, 350);
 };
 box.addEventListener('touchend', drop); box.addEventListener('touchcancel', drop);
 
