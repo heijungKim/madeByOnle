@@ -5,7 +5,7 @@ import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js'
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);
-let state = { catalog: copy(defaultCatalog), shop: copy(defaultShop), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {}, priceV: 2 };
+let state = { catalog: copy(defaultCatalog), shop: copy(defaultShop), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {}, priceV: 3 };
 
 // 새로고침해도 남도록 이 브라우저에만 보관합니다. 막혀 있으면 메모리에만 둡니다.
 const idb = new Promise(ok => {
@@ -33,7 +33,7 @@ const renew = (v, keep) => {
 export const ready = (async () => {
   const db = await idb;
   if (!db) return;
-  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; renew(state, r.result?.priceV === 2); state.priceV = 2; if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
+  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; renew(state, r.result?.priceV === 3); state.priceV = 3; if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
 })();
 export const shop = () => state.shop;
 
@@ -154,7 +154,7 @@ function handle([path, query], b, method) {
     return { catalog: state.catalog, shop: state.shop, market: defaultCatalog };
   }
   // 둘러보기용이라 알림 키와 주소는 받지 않습니다. 이 브라우저에도 저장하지 않습니다.
-  if (path === '/admin/notify' && method === 'GET') return { preview: true, shopEmail: state.shop.email, log: [], settings: { mailOwner: true, mailBuyer: true, discord: true, mailTo: '', mailFrom: '', siteUrl: 'https://shop.onle.kr', hasResendKey: false, hasDiscordUrl: false } };
+  if (path === '/admin/notify' && method === 'GET') return { preview: true, shopEmail: state.shop.email, log: [], settings: { mailOwner: true, mailBuyer: true, discord: true, discordInquiry: true, discordSignup: true, mailTo: '', mailFrom: '', siteUrl: 'https://shop.onle.kr', hasResendKey: false, hasDiscordUrl: false } };
   if (path.startsWith('/admin/notify')) bad('둘러보기용 화면에서는 알림을 설정할 수 없습니다.');
   if (path === '/admin/orders') return state.orders.filter(o => query === 'all=1' || o.pay_status !== 'ready').map(o => ({ ...o, summary: o.lines.map(l => `${l.productName} ${l.qty}개`).join(', ') }));
   if ((m = /^\/admin\/orders\/([\w-]+)(\/refund)?$/.exec(path))) {

@@ -1,4 +1,4 @@
-// 주문 알림(메일, 디스코드). 보낼 알림을 DB에 먼저 적어 두고 보내므로, 늦거나 실패해도 주문과 결제에는 영향이 없습니다.
+// 주문, 문의, 회원가입 알림(메일, 디스코드). 보낼 알림을 DB에 먼저 적어 두고 보내므로, 늦거나 실패해도 주문과 결제에는 영향이 없습니다.
 import { dim, vbankText } from '../public/js/pricing.js';
 
 const MIN = 60_000;
@@ -77,6 +77,29 @@ export function orderDiscord(o, items, shop, { siteUrl = '', test = false } = {}
   };
 }
 
+/** 문의와 가입 알림. 연락처와 이메일은 디스코드로 보내지 않고 관리자 화면에서 봅니다. */
+export function inquiryDiscord(q, shop, { siteUrl = '' } = {}) {
+  const msg = q.message.replace(/\d[\d\s-]{7,}\d/g, '(번호 가림)').replace(/\S+@\S+/g, '(메일 가림)');
+  return {
+    content: `새 문의, ${flat(q.kind) || '기타'}`, allowed_mentions: { parse: [] },
+    embeds: [{
+      title: '관리자 화면에서 답변하기', ...(siteUrl && { url: `${siteUrl}/admin#inquiries` }), color: 0x7f9a86,
+      fields: [{ name: '이름', value: flat(q.name) || '-' }, { name: '내용', value: flat(msg.length > 300 ? `${msg.slice(0, 300)}…` : msg) || '-' }],
+      footer: { text: `${shop.name} 문의 알림` },
+    }],
+  };
+}
+export function signupDiscord(m, total, shop, { siteUrl = '' } = {}) {
+  return {
+    content: '새 회원이 가입했습니다', allowed_mentions: { parse: [] },
+    embeds: [{
+      title: '회원 목록 보기', ...(siteUrl && { url: `${siteUrl}/admin#members` }), color: 0x8aa0b8,
+      fields: [{ name: '이름', value: flat(m.name) || '-', inline: true }, { name: '전체 회원', value: `${total}명`, inline: true }],
+      footer: { text: `${shop.name} 가입 알림` },
+    }],
+  };
+}
+
 export async function sendDiscord(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(20_000) });
   if (res.ok) return;
@@ -84,17 +107,19 @@ export async function sendDiscord(url, body) {
   throw new Error(res.status === 404 || res.status === 401 ? '디스코드 웹훅 주소가 삭제되었거나 틀렸습니다.' : `디스코드 ${res.status} ${e?.message ?? ''}`.trim());
 }
 
-export const defaultNotify = { mailOwner: true, mailBuyer: true, discord: true, mailTo: '', mailFrom: '', resendKey: '', discordUrl: '', siteUrl: 'https://shop.onle.kr' };
+export const defaultNotify = { mailOwner: true, mailBuyer: true, discord: true, discordInquiry: true, discordSignup: true, mailTo: '', mailFrom: '', resendKey: '', discordUrl: '', discordInquiryUrl: '', discordSignupUrl: '', siteUrl: 'https://shop.onle.kr' };
+/** 디스코드 채널별 켜고 끄는 설정 이름과 웹훅 주소 이름 */
+export const HOOKS = { discord: 'discordUrl', discordInquiry: 'discordInquiryUrl', discordSignup: 'discordSignupUrl' };
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 
 /** 관리자가 보낸 설정을 확인합니다. 키와 웹훅 주소는 빈칸이면 그대로 두고, clear에 이름이 있으면 지웁니다. */
 export function cleanNotify(b, now) {
   const t = (k, max = 300) => String(b?.[k] ?? '').trim().slice(0, max);
-  const out = { ...now, mailOwner: b?.mailOwner === true, mailBuyer: b?.mailBuyer === true, discord: b?.discord === true, mailTo: t('mailTo'), mailFrom: t('mailFrom'), siteUrl: t('siteUrl').replace(/\/+$/, '') };
+  const out = { ...now, mailOwner: b?.mailOwner === true, mailBuyer: b?.mailBuyer === true, ...Object.fromEntries(Object.keys(HOOKS).map(k => [k, b?.[k] === true])), mailTo: t('mailTo'), mailFrom: t('mailFrom'), siteUrl: t('siteUrl').replace(/\/+$/, '') };
   if (out.mailTo && !EMAIL.test(out.mailTo)) throw new Error('알림 받을 메일 주소를 확인해 주세요.');
   if (out.mailFrom && !EMAIL.test(out.mailFrom)) throw new Error('보내는 메일 주소를 확인해 주세요.');
   if (out.siteUrl && !/^https?:\/\/[\w.:-]+$/.test(out.siteUrl)) throw new Error('쇼핑몰 주소는 https://shop.onle.kr 처럼 적어 주세요.');
-  for (const [k, re, msg] of [['resendKey', /^re_\w+$/, 'Resend 키는 re_ 로 시작합니다. 다시 확인해 주세요.'], ['discordUrl', HOOK, '디스코드 웹훅 주소를 확인해 주세요. https://discord.com/api/webhooks/ 로 시작합니다.']]) {
+  for (const [k, re, msg] of [['resendKey', /^re_\w+$/, 'Resend 키는 re_ 로 시작합니다. 다시 확인해 주세요.'], ...Object.values(HOOKS).map(k => [k, HOOK, '디스코드 웹훅 주소를 확인해 주세요. https://discord.com/api/webhooks/ 로 시작합니다.'])]) {
     const v = t(k);
     if (v && !re.test(v)) throw new Error(msg);
     out[k] = v || (b?.clear?.includes?.(k) ? '' : now[k]);
@@ -102,11 +127,11 @@ export function cleanNotify(b, now) {
   return out;
 }
 /** 화면에 보낼 설정. 키와 웹훅 주소는 저장되어 있는지만 알려 줍니다. */
-export const publicNotify = ({ resendKey, discordUrl, ...s }) => ({ ...s, hasResendKey: !!resendKey, hasDiscordUrl: !!discordUrl });
+export const publicNotify = ({ resendKey, discordUrl, discordInquiryUrl, discordSignupUrl, ...s }) => ({ ...s, hasResendKey: !!resendKey, hasDiscordUrl: !!discordUrl, hasDiscordInquiryUrl: !!discordInquiryUrl, hasDiscordSignupUrl: !!discordSignupUrl });
 
-/** cfg: { test, mailApiBase, sendDiscord } (뒤의 둘은 시험용) */
+/** cfg: { test, defaults, mailApiBase, sendDiscord }. defaults는 관리자 화면에서 저장하기 전까지 쓰는 값, 뒤의 둘은 시험용 */
 export function createNotifier(db, cfg = {}) {
-  const conf = () => ({ ...defaultNotify, ...db.setting('notify') });
+  const conf = () => ({ ...defaultNotify, ...cfg.defaults, ...db.setting('notify') });
   const post = cfg.sendDiscord ?? sendDiscord;
   const from = (s, shop) => `${line(shop.name).replace(/["<>\\]/g, '')} <${s.mailFrom}>`;
   const mailReady = s => !!(s.resendKey && s.mailFrom);
@@ -114,6 +139,11 @@ export function createNotifier(db, cfg = {}) {
 
   async function send(m, o, s) {
     const shop = db.setting('shop');
+    if (m.inquiry_id || m.member_id) {
+      const url = m.inquiry_id ? s.discordInquiryUrl : s.discordSignupUrl;
+      if (!url) throw new Error('디스코드 웹훅 주소가 없습니다.');
+      return post(url, m.inquiry_id ? inquiryDiscord(o, shop, s) : signupDiscord(o, db.prepare('SELECT count(*) n FROM members').get().n, shop, s));
+    }
     const items = db.prepare('SELECT i.*, d.w, d.h FROM order_items i JOIN designs d ON d.id = i.design_id WHERE i.order_id = ? ORDER BY i.id').all(o.id);
     const opt = { siteUrl: s.siteUrl, test: cfg.test };
     if (m.kind === 'discord') {
@@ -126,16 +156,17 @@ export function createNotifier(db, cfg = {}) {
     await sendMail({ apiKey: s.resendKey, from: from(s, shop), apiBase: cfg.mailApiBase }, { key: `${m.kind}/${o.id}/${m.round}`, to: [to], ...orderMail(m.kind, o, items, shop, opt), ...(!owner && shop.email && { reply_to: shop.email }) });
   }
   async function deliver(m) {
-    const o = db.prepare('SELECT * FROM orders WHERE id = ?').get(m.order_id);
+    const [table, ref] = m.inquiry_id ? ['inquiries', m.inquiry_id] : m.member_id ? ['members', m.member_id] : ['orders', m.order_id];
+    const o = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(ref);
     // 그사이 취소되었거나 입금이 끝났으면 맞지 않는 안내이므로 보내지 않습니다.
-    if (!o || o.pay_status !== (m.kind === 'buyer-waiting' ? 'waiting' : 'paid')) return db.prepare('DELETE FROM notifications WHERE id = ?').run(m.id);
+    if (!o || table === 'orders' && o.pay_status !== (m.kind === 'buyer-waiting' ? 'waiting' : 'paid')) return db.prepare('DELETE FROM notifications WHERE id = ?').run(m.id);
     try {
       await send(m, o, conf());
       db.prepare('UPDATE notifications SET sent = ?, next = NULL, error = NULL, tries = tries + 1 WHERE id = ?').run(Date.now(), m.id);
     } catch (e) {
       const wait = WAIT[m.tries];
       db.prepare('UPDATE notifications SET tries = tries + 1, next = ?, error = ? WHERE id = ?').run(wait ? Date.now() + wait : null, String(e.message).slice(0, 300), m.id);
-      console.error(`[알림 실패] ${m.kind} ${o.id}: ${e.message}${wait ? ' (다시 보냅니다)' : ' (더 보내지 않습니다)'}`);
+      console.error(`[알림 실패] ${m.kind} ${ref}: ${e.message}${wait ? ' (다시 보냅니다)' : ' (더 보내지 않습니다)'}`);
     }
   }
   async function run() {
@@ -148,8 +179,19 @@ export function createNotifier(db, cfg = {}) {
     if (busy) { again = true; return busy; }
     return busy = run().catch(e => console.error('[알림 처리 실패]', e)).finally(() => { busy = null; });
   }
+  // 문의와 가입은 디스코드로만 알립니다. 여기서 난 오류는 문의 접수와 가입에 영향을 주지 않습니다.
+  const ping = (key, kind, col) => id => {
+    try {
+      const s = conf();
+      if (!s[key] || !s[HOOKS[key]]) return;
+      db.prepare(`INSERT OR IGNORE INTO notifications (${col}, kind, created, next) VALUES (?, ?, ?, ?)`).run(id, kind, Date.now(), Date.now());
+      flush();
+    } catch (e) { console.error('[알림 준비 실패]', kind, id, e); }
+  };
   return {
     flush, conf,
+    inquiry: ping('discordInquiry', 'inquiry', 'inquiry_id'),
+    signup: ping('discordSignup', 'signup', 'member_id'),
     /** 결제 상태가 바뀐 바로 뒤에 부릅니다. 같은 주문의 같은 알림은 한 번만 적히고, 여기서 난 오류는 결제에 영향을 주지 않습니다. */
     order(id, status) {
       try {
@@ -162,16 +204,17 @@ export function createNotifier(db, cfg = {}) {
         flush();
       } catch (e) { console.error('[알림 준비 실패]', id, e); }
     },
-    list: () => db.prepare('SELECT id, order_id, kind, created, tries, next, sent, error FROM notifications ORDER BY id DESC LIMIT 50').all(),
+    list: () => db.prepare('SELECT id, order_id, inquiry_id, member_id, kind, created, tries, next, sent, error FROM notifications ORDER BY id DESC LIMIT 50').all(),
     async retry(id) {
       db.prepare('UPDATE notifications SET next = ?, tries = 0, round = round + 1 WHERE id = ? AND sent IS NULL').run(Date.now(), id);
       await flush();
     },
     async test(channel) {
       const s = conf(), shop = db.setting('shop');
-      if (channel === 'discord') {
-        if (!s.discordUrl) throw new Error('디스코드 웹훅 주소를 먼저 저장해 주세요.');
-        return post(s.discordUrl, { content: `${line(shop.name)} 시험 알림입니다. 이 글이 보이면 연결된 것입니다.`, allowed_mentions: { parse: [] } });
+      if (HOOKS[channel]) {
+        const url = s[HOOKS[channel]], name = { discord: '주문', discordInquiry: '문의', discordSignup: '회원가입' }[channel];
+        if (!url) throw new Error('디스코드 웹훅 주소를 먼저 저장해 주세요.');
+        return post(url, { content: `${line(shop.name)} ${name} 시험 알림입니다. 이 글이 보이면 연결된 것입니다.`, allowed_mentions: { parse: [] } });
       }
       const to = s.mailTo || shop.email;
       if (!mailReady(s)) throw new Error('Resend 키와 보내는 메일 주소를 먼저 저장해 주세요.');

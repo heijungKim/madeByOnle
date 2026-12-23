@@ -2,7 +2,6 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { defaultCatalog, defaultShop } from './catalog.js';
-import { defaultNotify } from './notify.js';
 
 export function openDb(dir) {
   for (const d of ['uploads', 'files', 'previews']) mkdirSync(join(dir, d), { recursive: true });
@@ -41,18 +40,26 @@ export function openDb(dir) {
       id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, pass TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
       zip TEXT NOT NULL DEFAULT '', addr1 TEXT NOT NULL DEFAULT '', addr2 TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS member_sessions (token TEXT PRIMARY KEY, member_id INTEGER NOT NULL, expires INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS notifications (
-      id INTEGER PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, kind TEXT NOT NULL, created INTEGER NOT NULL,
-      tries INTEGER NOT NULL DEFAULT 0, round INTEGER NOT NULL DEFAULT 0, next INTEGER, sent INTEGER, error TEXT, UNIQUE (order_id, kind));
     CREATE TABLE IF NOT EXISTS resets (token TEXT PRIMARY KEY, member_id INTEGER NOT NULL, expires INTEGER NOT NULL);
   `);
+  // 알림 한 줄은 주문, 문의, 회원 가운데 하나를 가리킵니다. 주문만 가리키던 예전 표는 새 모양으로 옮깁니다.
+  const cols = db.prepare('PRAGMA table_info(notifications)').all().map(c => c.name), old = cols.length && !cols.includes('inquiry_id');
+  db.exec(`BEGIN;
+    ${old ? 'ALTER TABLE notifications RENAME TO notifications_old;' : ''}
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY, order_id TEXT REFERENCES orders(id) ON DELETE CASCADE, inquiry_id INTEGER UNIQUE REFERENCES inquiries(id) ON DELETE CASCADE,
+      member_id INTEGER UNIQUE REFERENCES members(id) ON DELETE CASCADE, kind TEXT NOT NULL, created INTEGER NOT NULL,
+      tries INTEGER NOT NULL DEFAULT 0, round INTEGER NOT NULL DEFAULT 0, next INTEGER, sent INTEGER, error TEXT, UNIQUE (order_id, kind));
+    ${old ? `INSERT INTO notifications (id, order_id, kind, created, tries, round, next, sent, error) SELECT id, order_id, kind, created, tries, round, next, sent, error FROM notifications_old;
+    DROP TABLE notifications_old;` : ''}
+    COMMIT`);
   for (const x of ['orders', 'designs']) {
     if (!db.prepare(`PRAGMA table_info(${x})`).all().some(c => c.name === 'member_id')) db.exec(`ALTER TABLE ${x} ADD COLUMN member_id INTEGER`);
   }
   const ins = db.prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)');
   ins.run('catalog', JSON.stringify(defaultCatalog));
   ins.run('shop', JSON.stringify(defaultShop));
-  ins.run('notify', JSON.stringify(defaultNotify));
+  ins.run('notify', '{}'); // 비어 있으면 notify.js의 기본값과 .env의 웹훅 주소를 씁니다
 
   return Object.assign(db, {
     setting: key => JSON.parse(db.prepare('SELECT value FROM settings WHERE key = ?').get(key).value),

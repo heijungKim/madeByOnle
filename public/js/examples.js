@@ -49,6 +49,7 @@ export const EXAMPLES = {
 export const OPTIONS = {
   'banner.finish.cut': ['열로 잘라 올이 풀리지 않습니다. 벽에 붙일 때 고릅니다.'], 'banner.finish.eyelet': ['네 모서리에 금속 고리를 답니다. 끈은 따로 준비합니다.'], 'banner.finish.rope': ['고리에 끈까지 묶어 보냅니다. 기둥과 난간에 바로 겁니다.'],
   'banner.finish.wood': ['양쪽에 각목을 넣어 팽팽합니다. 기둥 사이에 겁니다.', 'guerrilla'], 'banner.finish.pole': ['위아래에 봉을 넣어 세로로 늘어뜨립니다.', 'hang'],
+  'banner.finish.pocket': ['위아래에 봉이 들어갈 통로를 박습니다. 봉은 들어 있지 않습니다.'], 'banner.finish.silicone': ['뒷면에 테이프를 붙여 보냅니다. 매끈한 실내 벽에 붙입니다.'], 'banner.finish.suction': ['모서리에 흡착 고무를 달아 유리창에 붙입니다. 작은 크기에 맞습니다.'],
   'sheet.coat.matte': ['빛 반사가 적어 글자가 편하게 읽힙니다.'], 'sheet.coat.gloss': ['색이 진하고 선명해 보입니다.', 'gloss'], 'sheet.coat.floor': ['오톨도톨한 표면이라 밟아도 덜 미끄럽습니다.'],
   'sheet.cut.sheet': ['네모반듯하게 자릅니다.'], 'sheet.cut.kiss': ['모양대로 칼선을 넣어 하나씩 떼어 냅니다.', 'stick'],
   'print.coat.gloss': ['손때와 긁힘을 줄이고 색을 진하게 합니다.'], 'print.finish.cut': ['출력물만 보냅니다. 액자에 넣기 좋습니다.'], 'print.finish.hanger': ['위아래에 나무를 대어 바로 겁니다.', 'print'],

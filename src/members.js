@@ -30,7 +30,7 @@ function cleanInfo(b) {
 }
 const view = m => ({ email: m.email, name: m.name, phone: m.phone, zip: m.zip, addr1: m.addr1, addr2: m.addr2, created: m.created });
 
-export function memberRoutes(app, db, { limiter, secureCookie }) {
+export function memberRoutes(app, db, { limiter, secureCookie, onSignup }) {
   const token = req => /(?:^|;\s*)sid=([0-9a-f]{64})/.exec(req.headers.cookie ?? '')?.[1];
   const current = req => {
     const k = token(req);
@@ -54,6 +54,7 @@ export function memberRoutes(app, db, { limiter, secureCookie }) {
     if (db.prepare('SELECT 1 FROM members WHERE email = ?').get(email)) bad('이미 가입한 이메일입니다. 로그인해 주세요.', 409);
     const r = db.prepare('INSERT INTO members (email, pass, name, phone, zip, addr1, addr2, created) VALUES (?,?,?,?,?,?,?,?)').run(email, pass, o.name, o.phone, o.zip, o.addr1, o.addr2, Date.now());
     signIn(res, r.lastInsertRowid);
+    onSignup?.(r.lastInsertRowid);
     res.json({ ok: true });
   });
   app.post('/api/login', slow, async (req, res) => {

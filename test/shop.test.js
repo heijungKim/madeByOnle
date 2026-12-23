@@ -5,6 +5,8 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { openDb } from '../src/db.js';
+import { createNotifier, cleanNotify } from '../src/notify.js';
 import { ITEMS, price } from '../public/js/items.js';
 import { EXAMPLES, OPTIONS, READY, exKey } from '../public/js/examples.js';
 import { pending, SCENE } from '../tools/image-list.mjs';
@@ -309,6 +311,47 @@ test('가상계좌 알림: 손님은 입금 안내, 사장님은 입금된 뒤�
   await until(() => mails.length === 3 && posts.length === 1 && row(o.orderId, 'buyer-paid')?.sent && row(o.orderId, 'discord')?.sent);
   assert.equal((await call('/api/admin/notify/test', { channel: 'discord' }, { cookie: await login() })).status, 200);
   assert.equal(posts.length, 2);
+});
+
+test('문의와 가입 알림: 각자 채널로 한 번, 연락처는 빼고, 실패해도 접수됨', async () => {
+  const cookie = await login(), [Q, S] = [HOOK + 'q', HOOK + 's'], db = app.locals.db;
+  const put = b => call('/api/admin/notify', { discord: true, discordInquiry: true, discordSignup: true, siteUrl: 'https://shop.test', ...b }, { method: 'PUT', cookie });
+  assert.equal((await put({ discordInquiryUrl: 'https://evil.example/' })).status, 400);
+  const saved = await put({ discordInquiryUrl: Q, discordSignupUrl: S });
+  assert.ok(saved.data.settings.hasDiscordInquiryUrl && !JSON.stringify(saved.data).includes('abc_DEF'));
+  assert.equal(app.locals.notifier.conf().discordUrl, HOOK);
+  const ask = { kind: '배송', name: '김 @everyone', phone: '010-9876-5432', email: 'q@test.kr', message: '010-9876-5432로 전화 주세요. q@test.kr', agree: true };
+  posts = [];
+  assert.equal((await call('/api/inquiries', ask)).status, 200);
+  await until(() => posts.length === 1);
+  assert.equal(posts[0].url, Q); assert.deepEqual(posts[0].body.allowed_mentions, { parse: [] });
+  assert.ok(!/9876|q@test/.test(JSON.stringify(posts[0].body)));
+  const join = email => call('/api/signup', { email, password: 'abcd1234!', name: '새회원', phone: '01022223333', agreeTerms: true, agreePrivacy: true, agreeAge: true });
+  posts = []; discordFail = '끊김';
+  assert.equal((await join('new1@test.kr')).status, 200);
+  const last = () => db.prepare("SELECT * FROM notifications WHERE kind = 'signup' ORDER BY id DESC").get();
+  await until(() => last()?.error);
+  assert.equal(posts[0].url, S); assert.ok(!/new1@|2222/.test(JSON.stringify(posts[0].body)));
+  discordFail = null; await call(`/api/admin/notify/${last().id}/retry`, {}, { cookie }); assert.ok(last().sent);
+  db.prepare("DELETE FROM member_sessions").run(); db.prepare("DELETE FROM members WHERE email = 'new1@test.kr'").run(); assert.equal(last(), undefined); // 탈퇴하면 기록도 지워짐
+  await put({ discordInquiry: false }); posts = [];
+  await call('/api/inquiries', ask); await app.locals.notifier.flush(); assert.equal(posts.length, 0); // 끄면 안 감
+  for (const [channel, url] of [['discordInquiry', Q], ['discordSignup', S]]) { await call('/api/admin/notify/test', { channel }, { cookie }); assert.equal(posts.at(-1).url, url); }
+});
+
+test('예전 알림 표를 새 모양으로 옮기고, .env 주소는 저장 전까지만 씀', () => {
+  const d = mkdtempSync(join(tmpdir(), 'shop-old-'));
+  let db = openDb(d);
+  db.exec(`DROP TABLE notifications; CREATE TABLE notifications (id INTEGER PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, kind TEXT NOT NULL, created INTEGER NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 0, round INTEGER NOT NULL DEFAULT 0, next INTEGER, sent INTEGER, error TEXT, UNIQUE (order_id, kind));
+    INSERT INTO orders (id, created, name, phone, email, method, zip, addr1, addr2, memo, items_total, shipping_fee, amount) VALUES ('o1', 1, '', '', '', '', '', '', '', '', 0, 0, 0);
+    INSERT INTO notifications (order_id, kind, created, sent) VALUES ('o1', 'discord', 1, 2);`);
+  db.close(); db = openDb(d); db.close(); db = openDb(d);
+  assert.deepEqual({ ...db.prepare('SELECT order_id, inquiry_id, sent FROM notifications').get() }, { order_id: 'o1', inquiry_id: null, sent: 2 });
+  const n = createNotifier(db, { defaults: { discordUrl: HOOK } });
+  assert.equal(n.conf().discordUrl, HOOK);
+  db.saveSetting('notify', cleanNotify({ clear: ['discordUrl'] }, n.conf())); assert.equal(n.conf().discordUrl, '');
+  db.close(); rmSync(d, { recursive: true });
 });
 
 test('정리: 30일 지난 결제 전 자료만 삭제', async () => {

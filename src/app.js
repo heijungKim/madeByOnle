@@ -6,7 +6,7 @@ import { join, extname, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { createToss, TossError } from './toss.js';
-import { createNotifier, cleanNotify, publicNotify } from './notify.js';
+import { createNotifier, cleanNotify, publicNotify, HOOKS } from './notify.js';
 import { memberRoutes } from './members.js';
 import { defaultCatalog } from './catalog.js';
 import { pageVars } from './vars.js';
@@ -77,7 +77,7 @@ export function createApp(cfg) {
   app.use('/fonts/pretendard', express.static(join(ROOT, 'node_modules/pretendard/dist/web/variable'), { maxAge: '30d', index: false }));
   app.use('/uploads', express.static(dir('uploads'), { maxAge: '365d', immutable: true, index: false }));
 
-  const members = memberRoutes(app, db, { limiter, secureCookie: cfg.secureCookie });
+  const members = memberRoutes(app, db, { limiter, onSignup: notifier.signup, secureCookie: cfg.secureCookie });
 
   // ── 고객 API ──────────────────────────────────────────
   app.get('/api/config', (req, res) => {
@@ -278,7 +278,7 @@ export function createApp(cfg) {
     if (q.email && !/^\S+@\S+\.\S+$/.test(q.email)) throw new Bad('이메일 주소를 확인해 주세요.');
     if (q.message.length < 5) throw new Bad('문의 내용을 입력해 주세요.');
     if (b.agree !== true) throw new Bad('개인정보 수집에 동의해 주세요.');
-    db.prepare('INSERT INTO inquiries (created, kind, name, phone, email, message) VALUES (?,?,?,?,?,?)').run(Date.now(), q.kind, q.name, q.phone, q.email, q.message);
+    notifier.inquiry(db.prepare('INSERT INTO inquiries (created, kind, name, phone, email, message) VALUES (?,?,?,?,?,?)').run(Date.now(), q.kind, q.name, q.phone, q.email, q.message).lastInsertRowid);
     res.json({ ok: true });
   });
 
@@ -371,7 +371,7 @@ export function createApp(cfg) {
     res.json({ settings: publicNotify(notifier.conf()) });
   });
   admin.post('/notify/test', limiter(20, 10 * 60_000), async (req, res) => {
-    try { await notifier.test(req.body?.channel === 'discord' ? 'discord' : 'mail'); }
+    try { await notifier.test(Object.hasOwn(HOOKS, req.body?.channel) ? req.body.channel : 'mail'); }
     catch (e) { throw new Bad(`보내지 못했습니다. ${e.message}`, 502); }
     res.json({ ok: true });
   });

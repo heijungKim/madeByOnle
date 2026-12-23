@@ -22,12 +22,13 @@ const dataDir = e.DATA_DIR || 'data';
 const app = createApp({
   dataDir, adminPassword, payMode,
   tossClientKey: e.TOSS_CLIENT_KEY, tossSecretKey: e.TOSS_SECRET_KEY,
+  notify: { defaults: Object.fromEntries(Object.entries({ discordUrl: e.DISCORD_ORDER_URL, discordInquiryUrl: e.DISCORD_INQUIRY_URL, discordSignupUrl: e.DISCORD_SIGNUP_URL }).filter(([, v]) => v)) },
   secureCookie: production, trustProxy: e.TRUST_PROXY === '1',
 });
 const runCleanup = () => cleanup(app.locals.db, dataDir).catch(err => console.error('[정리 실패]', err));
 runCleanup();
 setInterval(runCleanup, 86_400_000).unref();
-// 못 보낸 주문 알림을 1분마다 다시 확인합니다.
+// 못 보낸 알림을 1분마다 다시 확인합니다.
 app.locals.notifier.flush();
 setInterval(app.locals.notifier.flush, 60_000).unref();
 

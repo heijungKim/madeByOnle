@@ -14,7 +14,7 @@ export const defaultCatalog = [
     safe: 30, bleed: 0, minDpi: 50, exportDpi: 100,
     options: [
       { key: 'material', label: '소재', choices: [c('cloth', '현수막 천'), est('mesh', '메쉬 천', 4200), est('tarp', '타포린', 8000)] },
-      { key: 'finish', label: '마감', choices: [c('cut', '열재단만'), c('eyelet', '아일렛(고리) 4곳', 0, 1400), c('rope', '아일렛 + 로프', 0, 1700), c('wood', '양쪽 각목 + 로프', 0, 3700), est('pole', '위아래 봉 + 끈', 0, 6000)] },
+      { key: 'finish', label: '마감', choices: [c('cut', '열재단만'), c('eyelet', '아일렛(고리) 4곳', 0, 1400), c('rope', '아일렛 + 로프', 0, 1700), c('wood', '양쪽 각목 + 로프', 0, 3700), est('pole', '위아래 봉 + 끈', 0, 6000), est('pocket', '봉미싱(봉 없음)', 0, 3000), est('silicone', '실리콘 양면테이프', 0, 4000), est('suction', '유리 접착 고무', 0, 4000)] },
     ],
   },
   {
