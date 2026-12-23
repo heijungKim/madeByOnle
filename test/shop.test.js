@@ -13,19 +13,22 @@ import { defaultCatalog, defaultShop } from '../src/catalog.js';
 const PNG = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), Buffer.alloc(100)]);
 const dataDir = mkdtempSync(join(tmpdir(), 'shop-'));
 let base, server, mock, app, calls = [], confirmReply;
+let mails = [], posts = [], mailReply = () => [200, { id: 'm' }], discordFail = null;
 
 before(async () => {
   mock = createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
+    if (req.url === '/emails') { mails.push({ headers: req.headers, ...JSON.parse(b) }); const [st, js] = mailReply(); return res.writeHead(st, { 'Content-Type': 'application/json' }).end(JSON.stringify(js)); }
     calls.push({ url: req.url, headers: req.headers, body: b && JSON.parse(b) });
     const [status, json] = req.url.endsWith('/cancel') ? [200, { status: 'CANCELED' }] : confirmReply(b && JSON.parse(b));
     res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json));
   }).listen(0);
-  app = createApp({ dataDir, adminPassword: 'pw', payMode: 'toss', tossClientKey: 'ck', tossSecretKey: 'sk', tossApiBase: `http://127.0.0.1:${mock.address().port}` });
+  app = createApp({ dataDir, adminPassword: 'pw', payMode: 'toss', tossClientKey: 'ck', tossSecretKey: 'sk', tossApiBase: `http://127.0.0.1:${mock.address().port}`,
+    notify: { mailApiBase: `http://127.0.0.1:${mock.address().port}`, sendDiscord: async (url, body) => { posts.push({ url, body }); if (discordFail) throw new Error(discordFail); } } });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => { server.close(); mock.close(); rmSync(dataDir, { recursive: true }); });
+after(() => { server.close(); mock.close(); app.locals.db.close(); rmSync(dataDir, { recursive: true }); });
 
 const call = async (path, body, { method, cookie } = {}) => {
   const r = await fetch(base + path, { method: method ?? (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(cookie && { cookie }) }, body: body && JSON.stringify(body) });
@@ -35,12 +38,12 @@ const call = async (path, body, { method, cookie } = {}) => {
 const text = { type: 'IText', text: '안녕', fontFamily: 'Jua', fontWeight: 400, fontSize: 100, fill: '#000000' };
 const design = (o = {}) => ({ productId: 'banner', w: 5000, h: 900, options: { material: 'cloth', finish: 'rope' }, json: { background: '#ffffff', objects: [text] }, preview: 'data:image/png;base64,' + PNG.toString('base64'), ...o });
 const buyer = { method: 'delivery', name: '홍길동', phone: '010-1234-5678', email: '', zip: '34000', addr1: '대전 어딘가', addr2: '', memo: '', agreeTerms: true, agreeCustom: true, agreePrivacy: true };
-async function newOrder() {
+async function newOrder(extra = {}) {
   const d = await call('/api/designs', design());
   assert.equal(d.status, 200);
   const items = [{ designId: d.data.id, qty: 1 }];
   const q = await call('/api/quote', { items, method: 'delivery' });
-  const o = await call('/api/orders', { ...buyer, items, expectedAmount: q.data.amount });
+  const o = await call('/api/orders', { ...buyer, ...extra, items, expectedAmount: q.data.amount });
   assert.equal(o.status, 200, JSON.stringify(o.data));
   return { ...o.data, items, designId: d.data.id };
 }
@@ -225,6 +228,72 @@ test('문의와 공지', async () => {
   assert.equal((await call('/api/notices')).data.length, 0);
 });
 
+const HOOK = 'https://discord.com/api/webhooks/123/abc_DEF-9';
+const until = async f => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 20)); assert.ok(f(), '알림이 제때 처리되지 않음'); };
+const pays = () => { confirmReply = b => [200, { ...b, totalAmount: b.amount, status: 'DONE', method: '카드' }]; };
+const row = (id, kind) => app.locals.db.prepare('SELECT * FROM notifications WHERE order_id = ? AND kind = ?').get(id, kind);
+
+test('알림 설정: 관리자만, 키는 다시 보여 주지 않음, 잘못된 주소 거절', async () => {
+  assert.equal((await call('/api/admin/notify')).status, 401);
+  assert.equal((await call('/api/admin/notify', {}, { method: 'PUT' })).status, 401);
+  assert.equal((await call('/api/admin/notify/test', { channel: 'mail' })).status, 401);
+  const cookie = await login(), put = b => call('/api/admin/notify', b, { method: 'PUT', cookie });
+  const good = { mailOwner: true, mailBuyer: true, discord: true, mailTo: 'me@test.kr', mailFrom: 'order@test.kr', resendKey: 're_secret1', discordUrl: HOOK, siteUrl: 'https://shop.test/' };
+  for (const bad of [{ discordUrl: 'https://evil.example/api/webhooks/1/a' }, { discordUrl: 'http://127.0.0.1/' }, { discordUrl: HOOK + '@evil.example' }, { resendKey: 'x' }, { mailTo: 'a@b.kr, c@d.kr' }, { mailFrom: 'a b' }, { siteUrl: 'javascript:1' }]) assert.equal((await put({ ...good, ...bad })).status, 400, JSON.stringify(bad));
+  const r = await put(good);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  for (const x of [r, await call('/api/admin/notify', null, { cookie }), await call('/api/admin/settings', null, { cookie }), await call('/api/config')]) assert.ok(!/re_secret1|abc_DEF/.test(JSON.stringify(x.data)));
+  await put({ ...good, resendKey: '', discordUrl: '' }); // 빈칸이면 유지
+  assert.equal(app.locals.notifier.conf().resendKey, 're_secret1');
+  assert.equal(app.locals.notifier.conf().siteUrl, 'https://shop.test');
+});
+
+test('알림: 결제되면 메일과 디스코드가 한 번씩 감', async () => {
+  mails = []; posts = []; pays();
+  const o = await newOrder({ email: 'buyer@test.kr', name: '<b>홍</b> @everyone [x](http://e.kr)', memo: '**빨리**' });
+  assert.equal(mails.length + posts.length, 0); // 결제 전에는 안 보냄
+  const pay = { paymentKey: 'n1', orderId: o.orderId, amount: o.amount };
+  await Promise.all([call('/api/payments/confirm', pay), call('/api/payments/confirm', pay)]);
+  await until(() => mails.length === 2 && row(o.orderId, 'buyer-paid')?.sent && row(o.orderId, 'discord')?.sent);
+  await app.locals.notifier.flush();
+  assert.equal(mails.length, 2); assert.equal(posts.length, 1);
+  const [own, buy] = [mails.find(m => m.to[0] === 'me@test.kr'), mails.find(m => m.to[0] === 'buyer@test.kr')];
+  assert.equal(own.subject, `새 주문 ${o.amount.toLocaleString('ko-KR')}원, 현수막`); assert.equal(own.headers.authorization, 'Bearer re_secret1');
+  assert.ok(own.html.includes(`https://shop.test/admin#orders/${o.orderId}`)); assert.ok(!own.html.includes('<b>홍'));
+  assert.ok(!own.text.includes('01012345678') && !own.text.includes('대전 어딘가'));
+  assert.match(buy.subject, /주문 확인/); assert.equal(buy.reply_to, defaultShop.email); assert.ok(!buy.text.includes('관리자'));
+  assert.equal(posts[0].url, HOOK); assert.deepEqual(posts[0].body.allowed_mentions, { parse: [] });
+  assert.ok(posts[0].body.embeds[0].fields[0].value.includes('\\[x\\]\\(http'));
+});
+
+test('알림이 실패해도 결제는 되고 나중에 다시 보냄', async () => {
+  mails = []; posts = []; pays(); mailReply = () => [500, { message: '점검 중' }]; discordFail = '끊김';
+  const o = await newOrder();
+  assert.equal((await call('/api/payments/confirm', { paymentKey: 'n2', orderId: o.orderId, amount: o.amount })).data.payStatus, 'paid');
+  await until(() => row(o.orderId, 'owner-paid')?.error && row(o.orderId, 'discord')?.error);
+  assert.match(row(o.orderId, 'owner-paid').error, /500 점검 중/); assert.ok(row(o.orderId, 'owner-paid').next > Date.now());
+  assert.equal(row(o.orderId, 'buyer-paid'), undefined); // 손님이 메일을 안 적음
+  mailReply = () => [200, {}]; discordFail = null;
+  await app.locals.notifier.flush(); assert.equal(mails.length, 1); // 아직 시간이 안 됨
+  app.locals.db.prepare('UPDATE notifications SET next = 0 WHERE order_id = ? AND kind = ?').run(o.orderId, 'owner-paid');
+  await app.locals.notifier.flush(); assert.ok(row(o.orderId, 'owner-paid').sent);
+  const cookie = await login();
+  assert.ok((await call(`/api/admin/notify/${row(o.orderId, 'discord').id}/retry`, {}, { cookie })).data.log.find(m => m.order_id === o.orderId && m.kind === 'discord').sent);
+});
+
+test('가상계좌 알림: 손님은 입금 안내, 사장님은 입금된 뒤에', async () => {
+  mails = []; posts = [];
+  const o = await newOrder({ email: 'v@test.kr' });
+  confirmReply = b => [200, { ...b, totalAmount: b.amount, status: 'WAITING_FOR_DEPOSIT', method: '가상계좌', secret: 's9', virtualAccount: { bankCode: '88', accountNumber: 'X9', dueDate: '2030-01-01T00:00:00+09:00' } }];
+  await call('/api/payments/confirm', { paymentKey: 'n3', orderId: o.orderId, amount: o.amount });
+  await until(() => row(o.orderId, 'buyer-waiting')?.sent);
+  assert.equal(mails.length, 1); assert.equal(posts.length, 0); assert.ok(mails[0].text.includes('신한 X9, 2030-01-01 00:00까지'));
+  for (let i = 0; i < 2; i++) await call('/api/payments/webhook', { orderId: o.orderId, status: 'DONE', secret: 's9' });
+  await until(() => mails.length === 3 && posts.length === 1 && row(o.orderId, 'buyer-paid')?.sent && row(o.orderId, 'discord')?.sent);
+  assert.equal((await call('/api/admin/notify/test', { channel: 'discord' }, { cookie: await login() })).status, 200);
+  assert.equal(posts.length, 2);
+});
+
 test('정리: 30일 지난 결제 전 자료만 삭제', async () => {
   const n = () => app.locals.db.prepare("SELECT (SELECT count(*) FROM orders WHERE pay_status='ready') r, (SELECT count(*) FROM orders WHERE pay_status!='ready') k").get();
   const before = n(); assert.ok(before.r > 0);
@@ -234,4 +303,5 @@ test('정리: 30일 지난 결제 전 자료만 삭제', async () => {
   assert.deepEqual({ ...n() }, { r: 0, k: before.k });
   await cleanup(app.locals.db, dataDir, Date.now() + 5.1 * 365.25 * 86_400_000);
   assert.deepEqual({ ...n() }, { r: 0, k: 0 });
+  assert.equal(app.locals.db.prepare('SELECT count(*) n FROM notifications').get().n, 0);
 });

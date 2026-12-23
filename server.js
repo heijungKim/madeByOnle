@@ -27,6 +27,9 @@ const app = createApp({
 const runCleanup = () => cleanup(app.locals.db, dataDir).catch(err => console.error('[정리 실패]', err));
 runCleanup();
 setInterval(runCleanup, 86_400_000).unref();
+// 못 보낸 주문 알림을 1분마다 다시 확인합니다.
+app.locals.notifier.flush();
+setInterval(app.locals.notifier.flush, 60_000).unref();
 
 const port = Number(e.PORT) || 3000;
 app.listen(port, () => {

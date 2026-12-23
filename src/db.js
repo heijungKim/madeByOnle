@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { defaultCatalog, defaultShop } from './catalog.js';
+import { defaultNotify } from './notify.js';
 
 export function openDb(dir) {
   for (const d of ['uploads', 'files', 'previews']) mkdirSync(join(dir, d), { recursive: true });
@@ -40,6 +41,9 @@ export function openDb(dir) {
       id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, pass TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
       zip TEXT NOT NULL DEFAULT '', addr1 TEXT NOT NULL DEFAULT '', addr2 TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS member_sessions (token TEXT PRIMARY KEY, member_id INTEGER NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, kind TEXT NOT NULL, created INTEGER NOT NULL,
+      tries INTEGER NOT NULL DEFAULT 0, round INTEGER NOT NULL DEFAULT 0, next INTEGER, sent INTEGER, error TEXT, UNIQUE (order_id, kind));
     CREATE TABLE IF NOT EXISTS resets (token TEXT PRIMARY KEY, member_id INTEGER NOT NULL, expires INTEGER NOT NULL);
   `);
   for (const x of ['orders', 'designs']) {
@@ -48,6 +52,7 @@ export function openDb(dir) {
   const ins = db.prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)');
   ins.run('catalog', JSON.stringify(defaultCatalog));
   ins.run('shop', JSON.stringify(defaultShop));
+  ins.run('notify', JSON.stringify(defaultNotify));
 
   return Object.assign(db, {
     setting: key => JSON.parse(db.prepare('SELECT value FROM settings WHERE key = ?').get(key).value),

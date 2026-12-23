@@ -6,7 +6,9 @@ import { join, extname, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { createToss, TossError } from './toss.js';
+import { createNotifier, cleanNotify, publicNotify } from './notify.js';
 import { memberRoutes } from './members.js';
+import { defaultCatalog } from './catalog.js';
 import { pageVars } from './vars.js';
 import { cleanDesign, cleanCatalog, cleanShop } from './validate.js';
 import { priceItem, shippingFee, sizeError, resolveOptions, dim } from '../public/js/pricing.js';
@@ -45,7 +47,8 @@ export function createApp(cfg) {
   const toss = cfg.payMode === 'toss' ? createToss({ secretKey: cfg.tossSecretKey, apiBase: cfg.tossApiBase }) : null;
   const dir = (...p) => resolve(cfg.dataDir, ...p);
   const app = express();
-  app.locals.db = db;
+  const notifier = createNotifier(db, { test: cfg.payMode !== 'toss' || /^test_/.test(cfg.tossSecretKey ?? ''), ...cfg.notify });
+  app.locals.db = db; app.locals.notifier = notifier;
   app.disable('x-powered-by');
   if (cfg.trustProxy) app.set('trust proxy', 1);
   app.use((req, res, next) => {
@@ -210,9 +213,10 @@ export function createApp(cfg) {
     const status = { DONE: 'paid', WAITING_FOR_DEPOSIT: 'waiting' }[pay.status];
     if (!status) throw new Bad('결제가 완료되지 않았습니다.');
     const v = pay.virtualAccount;
-    db.prepare(`UPDATE orders SET pay_status = ?, payment_key = ?, pay_method = ?, pay_secret = ?, vbank = ?, paid_at = ? WHERE id = ? AND pay_status = 'ready'`)
+    const done = db.prepare(`UPDATE orders SET pay_status = ?, payment_key = ?, pay_method = ?, pay_secret = ?, vbank = ?, paid_at = ? WHERE id = ? AND pay_status = 'ready'`)
       .run(status, pay.paymentKey, pay.method ?? '', pay.secret ?? null,
         v ? JSON.stringify({ bankCode: v.bankCode, accountNumber: v.accountNumber, dueDate: v.dueDate }) : null, status === 'paid' ? Date.now() : null, o.id);
+    if (done.changes) notifier.order(o.id, status);
   }
 
   app.post('/api/payments/confirm', limiter(60, 10 * 60_000), async (req, res) => {
@@ -245,8 +249,9 @@ export function createApp(cfg) {
     const { orderId, status, secret } = req.body ?? {};
     const o = orderRow(orderId);
     if (!o || !o.pay_secret || typeof secret !== 'string' || !same(o.pay_secret, secret)) return res.status(o ? 403 : 200).end();
-    if (status === 'DONE') db.prepare("UPDATE orders SET pay_status = 'paid', paid_at = ? WHERE id = ? AND pay_status = 'waiting'").run(Date.now(), o.id);
-    else if (status === 'WAITING_FOR_DEPOSIT') db.prepare("UPDATE orders SET pay_status = 'waiting', paid_at = NULL WHERE id = ? AND pay_status = 'paid'").run(o.id);
+    if (status === 'DONE') {
+      if (db.prepare("UPDATE orders SET pay_status = 'paid', paid_at = ? WHERE id = ? AND pay_status = 'waiting'").run(Date.now(), o.id).changes) notifier.order(o.id, 'paid');
+    } else if (status === 'WAITING_FOR_DEPOSIT') db.prepare("UPDATE orders SET pay_status = 'waiting', paid_at = NULL WHERE id = ? AND pay_status = 'paid'").run(o.id);
     else if (['CANCELED', 'EXPIRED'].includes(status)) db.prepare("UPDATE orders SET pay_status = 'canceled' WHERE id = ?").run(o.id);
     res.end();
   });
@@ -353,11 +358,26 @@ export function createApp(cfg) {
     if (!f) throw new Bad('파일을 찾을 수 없습니다.', 404);
     res.download(f.id, f.name, { root: dir('files'), headers: { 'Content-Type': 'application/octet-stream' } });
   });
-  admin.get('/settings', (req, res) => res.json({ catalog: db.setting('catalog'), shop: db.setting('shop') }));
+  admin.get('/settings', (req, res) => res.json({ catalog: db.setting('catalog'), shop: db.setting('shop'), market: defaultCatalog }));
   admin.put('/settings', (req, res) => {
     if (req.body?.catalog) db.saveSetting('catalog', cleanCatalog(req.body.catalog, db.setting('catalog')));
     if (req.body?.shop) db.saveSetting('shop', cleanShop(req.body.shop));
-    res.json({ catalog: db.setting('catalog'), shop: db.setting('shop') });
+    res.json({ catalog: db.setting('catalog'), shop: db.setting('shop'), market: defaultCatalog });
+  });
+
+  admin.get('/notify', (req, res) => res.json({ settings: publicNotify(notifier.conf()), shopEmail: db.setting('shop').email, log: notifier.list() }));
+  admin.put('/notify', (req, res) => {
+    db.saveSetting('notify', cleanNotify(req.body, notifier.conf()));
+    res.json({ settings: publicNotify(notifier.conf()) });
+  });
+  admin.post('/notify/test', limiter(20, 10 * 60_000), async (req, res) => {
+    try { await notifier.test(req.body?.channel === 'discord' ? 'discord' : 'mail'); }
+    catch (e) { throw new Bad(`보내지 못했습니다. ${e.message}`, 502); }
+    res.json({ ok: true });
+  });
+  admin.post('/notify/:id/retry', async (req, res) => {
+    await notifier.retry(Number(req.params.id) || 0);
+    res.json({ log: notifier.list() });
   });
 
   app.use('/api', (req, res) => res.status(404).json({ error: '없는 주소입니다.' }));

@@ -1,4 +1,4 @@
-import { dim } from './pricing.js';
+import { dim, vbankText } from './pricing.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -70,8 +70,7 @@ export function readSize(form) {
 
 export const WORK = { received: '접수', proof: '도안 확인', producing: '제작 중', shipped: '출고', done: '완료' };
 export const PAY = { ready: '결제 전', waiting: '입금 대기', paid: '결제 완료', canceled: '취소·환불' };
-const BANK = { '03': '기업', '06': '국민', '07': '수협', '11': '농협', '20': '우리', '23': 'SC제일', '31': 'iM뱅크', '32': '부산', '34': '광주', '35': '제주', '37': '전북', '39': '경남', '45': '새마을금고', '48': '신협', '71': '우체국', '81': '하나', '88': '신한', '89': '케이뱅크', '90': '카카오뱅크', '92': '토스뱅크' };
-export const vbankText = v => `${BANK[v.bankCode] ?? `은행코드 ${v.bankCode}`} ${v.accountNumber}, ${String(v.dueDate ?? '').replace('T', ' ').slice(0, 16)}까지`;
+export { vbankText };
 export const thumb = i => (i.fileName ? `<div class="thumb">${esc(i.fileName.length > 24 ? i.fileName.slice(0, 20) + '…' : i.fileName)}</div>` : `<div class="thumb"><img src="/api/designs/${esc(i.designId)}/preview.png" alt="${esc(i.productName)} 도안"></div>`);
 export const nf = n => Number(n).toLocaleString('ko-KR');
 
