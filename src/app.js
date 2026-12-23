@@ -55,7 +55,7 @@ export function createApp(cfg) {
   app.use(express.json({ limit: '12mb' }));
 
   // ── 화면 ──────────────────────────────────────────────
-  const pages = { '/': 'index', '/404': 'notfound', ...Object.fromEntries(['design', 'cart', 'checkout', 'complete', 'order', 'category', 'product', 'wish', 'login', 'signup', 'find', 'reset', 'mypage',
+  const pages = { '/': 'index', '/404': 'notfound', ...Object.fromEntries(['make', 'design', 'cart', 'checkout', 'complete', 'order', 'category', 'product', 'wish', 'login', 'signup', 'find', 'reset', 'mypage',
     'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy', 'admin'].map(p => [`/${p}`, p])) };
   for (const [url, name] of Object.entries(pages)) {
     app.get(url, async (req, res) => {

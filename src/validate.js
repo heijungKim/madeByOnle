@@ -1,6 +1,7 @@
 // 고객이 보낸 디자인 JSON은 관리자 화면에서 다시 열리므로 허용한 모양만 통과시킵니다.
-const TYPES = new Set(['IText', 'Image', 'Rect', 'Ellipse', 'Triangle']);
+const TYPES = new Set(['IText', 'Image', 'Rect', 'Ellipse', 'Triangle', 'Path']);
 const SRC = /^\/(uploads\/[0-9a-f-]{36}\.(png|jpg|webp)|img\/d-[a-z]+\.jpg)$/;
+const pathOk = p => Array.isArray(p) && p.length > 0 && p.length <= 400 && p.every(c => Array.isArray(c) && c.length <= 8 && /^[MLHVCSQTAZmlhvcsqtaz]$/.test(c[0]) && c.slice(1).every(Number.isFinite));
 const COLOR = /^(#[0-9a-f]{3,8}|rgba?\([\d., %]+\)|transparent|)$/i;
 
 export function cleanDesign(json) {
@@ -12,7 +13,7 @@ export function cleanDesign(json) {
     if (!o || !TYPES.has(o.type)) bad();
     const out = { type: o.type };
     for (const [k, v] of Object.entries(o)) {
-      if (k === 'type' || k === 'src') continue;
+      if (k === 'type' || k === 'src' || k === 'path') continue;
       if (k === 'fill' || k === 'stroke') {
         if (v !== null && !(typeof v === 'string' && COLOR.test(v))) bad();
         out[k] = v;
@@ -24,6 +25,7 @@ export function cleanDesign(json) {
       }
       // 그 밖의 객체·배열 속성(clipPath, filters, pattern 등)은 편집기가 쓰지 않으므로 버립니다.
     }
+    if (o.type === 'Path') { if (!pathOk(o.path)) bad(); out.path = o.path; }
     if (o.type === 'Image') {
       if (typeof o.src !== 'string' || !SRC.test(o.src)) bad();
       out.src = o.src;

@@ -105,6 +105,9 @@ test('위험한 도안 데이터를 막음', async () => {
   for (const src of ['https://evil.example/x.png', '/api/admin/orders', 'data:image/svg+xml,x', '/uploads/../shop.db']) assert.equal((await call('/api/designs', img(src))).status, 400);
   assert.equal((await call('/api/designs', design({ json: { background: '#fff', objects: [{ type: 'Group', objects: [] }] } }))).status, 400);
   assert.equal((await call('/api/designs', design({ json: { background: '#fff', objects: [{ ...text, fill: { type: 'pattern', source: 'http://x' } }] } }))).status, 400);
+  const path = p => design({ json: { background: '#fff', objects: [{ type: 'Path', path: p, fill: '#000000' }] } });
+  assert.equal((await call('/api/designs', path([['M', 0, 0], ['L', 10, 10], ['Z']]))).status, 200);
+  for (const p of [undefined, 'M0 0', [['X', 1]], [['M', 'url(x)', 0]]]) assert.equal((await call('/api/designs', path(p))).status, 400);
   const d = await call('/api/designs', design({ json: { background: '#fff', objects: [{ ...text, clipPath: { type: 'Image', src: 'http://x' } }] } }));
   assert.ok(!('clipPath' in (await call(`/api/designs/${d.data.id}`)).data.json.objects[0]));
   assert.equal((await call('/api/designs', design({ w: 1 }))).status, 400);

@@ -21,14 +21,14 @@ function page(file, pairs) {
 }
 const go = ['location.href = ', 'pv.next = '], search = ['location.search', 'pv.search'];
 
-page('home.js', [['location.hash', 'pv.hash']]);
+page('home.js', []); page('make.js', [['location.hash', 'pv.hash']]);
 page('editor.js', [go, search,
   ['&& !confirm(', '&& !await ask('],
   ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, './img/d-')"],
   ["addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });", '']]);
 page('cart.js', [go]);
 page('category.js', [search]); page('wish.js', []);
-put('maker.js', "import { nav as pv } from './nav.js';\n" + swap(src('public/js/maker.js'), 'maker.js', [go]));
+put('maker.js', "import { nav as pv } from './nav.js';\n" + swap(src('public/js/maker.js'), 'maker.js', [go, ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, './img/d-')"]]));
 page('auth.js', [go, search]);
 page('mypage.js', [go, search]);
 page('checkout.js', [go, search, ["history.replaceState(null, '', '/checkout');", ''], ["$('#findAddr').onclick", "$('#findAddr').hidden = true;\n$('#findAddr').onclick"]]);
@@ -46,14 +46,15 @@ let common = src('public/js/common.js');
 common = common.slice(0, common.indexOf('export async function api(')) + common.slice(common.indexOf('export const cart'));
 put('common.js', "import { thumbUrl, api } from './runtime.js';\nexport { api, upload } from './runtime.js';\n" + swap(common, 'common.js', [['/api/designs/${esc(i.designId)}/preview.png', '${esc(thumbUrl(i.designId))}']]));
 put('nav.js', '// 주소 대신 쓰는 화면 이동 상태\nexport const nav = { search: \'\', hash: \'\', go() {}, set next(url) { this.go(url); } };\n');
-for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'drawer.js', 'product-info.js', 'items.js']) put(f, src(`public/js/${f}`));
+for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'drawer.js', 'product-info.js', 'items.js']) put(f, src(`public/js/${f}`));
 put('validate.js', src('src/validate.js')); put('catalog.js', src('src/catalog.js')); put('vars.js', src('src/vars.js'));
 for (const f of ['runtime.js', 'main.js']) copyFileSync(join(root, 'preview', f), join(out, f));
+put('photo.js', swap(src('public/js/photo.js'), 'photo.js', [["'/vendor/qrcode.js'", "'./qrcode.js'"]])); copyFileSync(join(root, 'public/vendor/qrcode.js'), join(out, 'qrcode.js'));
 copyFileSync(join(root, 'public/vendor/fabric.min.js'), join(out, 'fabric.min.js'));
 
 const parts = Object.fromEntries(['header', 'footer'].map(k => [k, src(`views/partials/${k}.html`)]));
 const pages = {};
-for (const n of ['index', 'design', 'cart', 'complete', 'order', 'admin', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'notfound', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy']) {
+for (const n of ['index', 'make', 'design', 'cart', 'complete', 'order', 'admin', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'notfound', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy']) {
   const [, cls = '', body] = /<body(?: class="([^"]*)")?>([\s\S]*)<\/body>/.exec(src(`views/${n}.html`));
   pages[n] = { cls: cls ?? '', html: body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--(header|footer)-->/g, (_, k) => parts[k]) };
 }
@@ -64,21 +65,21 @@ const fonts = [...src('public/css/fonts.css').matchAll(/\/fonts\/([\w-]+)\/(\d+)
 fonts.unshift(`${cdn}pretendard@${ver('pretendard')}/dist/web/variable/pretendardvariable-dynamic-subset.css`);
 cpSync(join(root, 'public/fonts'), join(out, 'fonts'), { recursive: true });
 put('style.css', src('public/css/style.css') + `
-:root { color-scheme: light; }
-.pvbar { display: flex; align-items: center; gap: 4px 16px; min-height: 44px; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }
+:root { color-scheme: light; --bar: 44px; }
+.pvbar { display: flex; align-items: center; gap: 4px 16px; height: 44px; overflow: hidden; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }
 .pvbar p { flex: 1; } .pvbar a { padding: 11px 4px; color: #fff; white-space: nowrap; } .pvbar a[aria-current] { color: #e9d5b5; font-weight: 700; text-decoration: none; }
 .editor-page { height: calc(100dvh - 44px); }
 dialog:not(#drawer) { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 0; color: var(--ink); overflow-wrap: anywhere; } dialog::backdrop { background: rgba(43,38,34,.5); }
 dialog:not(#drawer) img { display: block; max-width: 100%; max-height: 40vh; margin: 16px auto 0; background: var(--stage); } dialog:not(#drawer) input { width: 100%; min-height: 46px; margin-top: 14px; padding: 10px; border: 1px solid var(--edge); font-size: 16px; } dialog:not(#drawer) div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 @media (max-width: 960px) { .editor-page { height: auto; } }
-@media (max-width: 600px) { .pvbar { padding: 4px 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }
+@media (max-width: 600px) { .pvbar { padding: 0 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }
 `);
 put('index.html', `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <title>오늘을만들다 미리보기</title>
-<meta name="claude:search" content="현수막, 실사 출력물, 스티커, X배너, 아크릴, 폼보드, 포맥스를 직접 디자인해 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 반듯한 고딕 제목(G마켓 산스), 넓은 여백을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
+<meta name="claude:search" content="현수막, 실사 출력물, 스티커, X배너, 아크릴, 폼보드, 포맥스를 직접 디자인해 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 반듯한 고딕 제목(G마켓 산스), 한 화면씩 넘어가는 메인을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}

@@ -42,8 +42,10 @@ npm start
 | `public/js/pricing.js` | 가격 계산(화면과 서버가 함께 사용) |
 | `src/members.js` | 회원 가입, 로그인, 비밀번호 재설정, 탈퇴 |
 | `public/js/items.js` | 진열 상품 목록(용도별 크기·옵션) |
-| `public/js/maker.js` | 메인과 상세의 '직접 만들기' 화면 |
+| `public/js/home.js` | 한 화면씩 넘어가는 메인 |
+| `public/js/maker.js` | 직접 만들기 페이지(`/make`)와 상세의 '직접 만들기' 화면 |
 | `public/js/compose.js` | 고른 디자인·글자·사진을 인쇄 도안으로 조립 |
+| `public/js/shapes.js`, `photo.js` | 장식 그림, 사진 모양·색감, QR 만들기(`public/vendor/qrcode.js`, MIT) |
 | `public/js/materials.js` | 소재 설명과 화면 질감 |
 | `public/img/` | 제품 사진, 배경 장면, 디자인 그림 |
 | `public/js/editor.js` | 디자인 편집기 |
