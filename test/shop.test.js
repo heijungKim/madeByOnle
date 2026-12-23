@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { ITEMS, price } from '../public/js/items.js';
 import { cleanup } from '../src/cleanup.js';
-import { priceItem } from '../public/js/pricing.js';
+import { priceItem, defaultOptions } from '../public/js/pricing.js';
 import { defaultCatalog, defaultShop } from '../src/catalog.js';
 
 const PNG = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), Buffer.alloc(100)]);
@@ -51,9 +51,9 @@ const login = async () => (await call('/api/admin/login', { password: 'pw' })).h
 
 test('가격 계산: 면적, 최저가, 추가금, 수량 할인', () => {
   const p = id => defaultCatalog.find(x => x.id === id);
-  assert.equal(priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'rope' }, qty: 1 }, defaultShop).total, 29000); // 4.5㎡×6000 + 2000
-  assert.equal(priceItem(p('banner'), { w: 1000, h: 300, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop).total, 10000); // 최저가
-  assert.equal(priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'cut' }, qty: 10 }, defaultShop).total, 256500); // 270000의 95%
+  assert.equal(priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'rope' }, qty: 1 }, defaultShop).total, 27800); // 4.5㎡×5800 + 1700
+  assert.equal(priceItem(p('banner'), { w: 1000, h: 300, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop).total, 11300); // 최저가
+  assert.equal(priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'cut' }, qty: 10 }, defaultShop).total, 248000); // 261000의 95%, 100원 단위
   assert.throws(() => priceItem(p('banner'), { w: 5000, h: 1900, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop));
   assert.throws(() => priceItem(p('banner'), { w: 5000, h: 900, options: {}, qty: 1 }, defaultShop));
   for (const qty of [0, -1, 1.5, '2', 1001]) assert.throws(() => priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'cut' }, qty }, defaultShop));
@@ -61,7 +61,7 @@ test('가격 계산: 면적, 최저가, 추가금, 수량 할인', () => {
 
 test('주문 → 승인 → 조회, 다시 확인해도 한 번만 승인', async () => {
   const o = await newOrder();
-  assert.equal(o.amount, 33000);
+  assert.equal(o.amount, 31800);
   assert.match(o.orderId, /^[A-Za-z0-9_-]{10,64}$/);
   calls = []; confirmReply = b => [200, { ...b, totalAmount: b.amount, status: 'DONE', method: '카드' }];
   const pay = { paymentKey: 'pk1', orderId: o.orderId, amount: o.amount };
@@ -160,9 +160,15 @@ test('기성품은 디자인 없이 주문하고 크기를 표시하지 않음',
   assert.equal(d.status, 200);
   assert.equal((await call('/api/designs', design({ ...body, w: 20 }))).status, 400);
   const items = [{ designId: d.data.id, qty: 2 }], q = await call('/api/quote', { items, method: 'delivery' });
-  assert.equal(q.data.itemsTotal, 11000);
+  assert.equal(q.data.itemsTotal, 7800);
   const o = await call('/api/orders', { ...buyer, items, expectedAmount: q.data.amount });
   assert.equal(o.data.orderName, '다보');
+});
+
+test('기본 단가가 조사한 시중 평균과 크게 다르지 않음', () => {
+  const at = (id, w, h, options) => { const p = defaultCatalog.find(x => x.id === id); return priceItem(p, { w, h, options: { ...defaultOptions(p), ...options }, qty: 1 }, { discounts: [] }).unit; };
+  for (const [avg, ...a] of [[25680, 'banner', 5000, 900], [17617, 'banner', 3000, 900], [19167, 'sheet', 1000, 1000], [7400, 'sheet', 210, 297], [22600, 'print', 594, 841, { material: 'photo' }], [42333, 'print', 594, 841, { material: 'canvas' }],
+    [13517, 'xbanner', 600, 1800], [17233, 'foam', 420, 594], [27033, 'foam', 594, 841], [22600, 'pvc', 420, 594], [31333, 'pvc', 594, 841], [84825, 'rollup', 600, 1600], [109850, 'rollup', 850, 2000], [113667, 'rollup', 1000, 2000]]) assert.ok(Math.abs(at(...a) / avg - 1) < .13, `${a} ${at(...a)} / ${avg}`);
 });
 
 test('진열 상품은 모두 상품 설정으로 가격이 계산됨', () => {

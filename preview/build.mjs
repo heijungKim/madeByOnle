@@ -85,11 +85,12 @@ put('index.html', `<!DOCTYPE html>
 <link rel="icon" type="image/png" href="./img/logo-mark.png">
 ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}
 <link rel="stylesheet" href="./style.css">
+${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'validate', 'pricing', 'home'].map(f => `<link rel="modulepreload" href="./${f}.js">`).join('\n')}
 </head>
 <body>
 <div class="pvbar"><p>미리보기입니다. 실제로 주문되거나 결제되지 않습니다.</p><a href="/" data-v="shop">고객 화면</a><a href="/admin" data-v="admin">관리자 화면</a></div>
-<div id="app"><p class="wrap">불러오는 중입니다.</p></div>
-<script src="./fabric.min.js"></script>
+<div id="app"></div>
+<script defer src="./fabric.min.js"></script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
