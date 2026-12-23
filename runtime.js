@@ -1,0 +1,184 @@
+// 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
+import { defaultCatalog, defaultShop } from './catalog.js';
+import { cleanCatalog, cleanShop } from './validate.js';
+import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js';
+
+const uuid = () => crypto.randomUUID();
+const copy = x => structuredClone(x);
+let state = { catalog: copy(defaultCatalog), shop: copy(defaultShop), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {} };
+
+// 새로고침해도 남도록 이 브라우저에만 보관합니다. 막혀 있으면 메모리에만 둡니다.
+const idb = new Promise(ok => {
+  try {
+    const r = indexedDB.open('print-shop-preview-2', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('s');
+    r.onsuccess = () => ok(r.result); r.onerror = () => ok(null);
+  } catch { ok(null); }
+});
+const save = async () => {
+  const db = await idb;
+  if (db) await new Promise(ok => { try { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(state, 'state'); t.oncomplete = t.onerror = t.onabort = ok; } catch { ok(); } });
+};
+export const ready = (async () => {
+  const db = await idb;
+  if (!db) return;
+  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
+})();
+export const shop = () => state.shop;
+
+const bad = (m, status = 400) => { throw Object.assign(new Error(m), { status }); };
+const find = id => state.designs[id] ?? bad('디자인을 찾을 수 없습니다.', 404);
+export const thumbUrl = id => state.designs[id]?.preview ?? '';
+
+function quote({ items, method }) {
+  if (!items?.length) bad('장바구니가 비어 있습니다.');
+  const lines = items.map(it => {
+    const d = find(it.designId), p = state.catalog.find(x => x.id === d.productId);
+    return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, qty: it.qty, ...priceItem(p, { ...d, qty: it.qty }, state.shop) };
+  });
+  const itemsTotal = lines.reduce((s, l) => s + l.total, 0), fee = shippingFee(itemsTotal, method, state.shop);
+  return { lines, itemsTotal, shippingFee: fee, amount: itemsTotal + fee };
+}
+const order = id => state.orders.find(o => o.id === id) ?? bad('주문을 찾을 수 없습니다.', 404);
+const publicOrder = o => ({ id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '), itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount, payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, tracking: o.tracking, items: o.lines });
+const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize }; }) });
+
+// 비밀번호는 미리보기에서도 알아볼 수 없게 바꿔 이 브라우저에만 둡니다.
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('preview:' + s)))].map(x => x.toString(16).padStart(2, '0')).join('');
+const digits = s => String(s ?? '').replace(/\D/g, '');
+const self = () => state.members.find(m => m.id === state.me);
+const need = () => self() ?? bad('로그인이 필요합니다.', 401);
+function info(b) {
+  const o = { name: String(b.name ?? '').trim(), phone: digits(b.phone), zip: b.zip ?? '', addr1: b.addr1 ?? '', addr2: b.addr2 ?? '' };
+  if (!o.name) bad('이름을 입력해 주세요.');
+  if (!/^0\d{8,10}$/.test(o.phone)) bad('연락처를 확인해 주세요.');
+  return o;
+}
+export async function api(path, b, method = b ? 'POST' : 'GET') {
+  await ready;
+  b = b && { ...b };
+  for (const k of ['password', 'next', 'again']) if (b && typeof b[k] === 'string') { if (k !== 'again' && b[k].length < 8 && !/login|leave/.test(path) && !(path === '/me/password' && k === 'password')) bad('비밀번호는 8자 이상으로 만들어 주세요.'); b[k] = await sha(b[k]); }
+  const out = handle(path.split('?'), b, method);
+  if (method !== 'GET') await save();
+  return copy(out);
+}
+function handle([path, query], b, method) {
+  let m;
+  if (path === '/config') return { catalog: state.catalog, shop: state.shop, payMode: 'demo' };
+  if (path === '/me' && method === 'GET') { const u = self(); if (!u) return { member: null }; const { pass, ...rest } = u; return { member: rest }; }
+  if (path === '/me') { Object.assign(need(), info(b)); return { ok: true }; }
+  if (path === '/signup') {
+    const email = b.email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) bad('이메일 주소를 확인해 주세요.');
+    const o = info(b);
+    if (!b.agreeTerms || !b.agreePrivacy || !b.agreeAge) bad('필수 동의 항목을 확인해 주세요.');
+    if (state.members.some(x => x.email === email)) bad('이미 가입한 이메일입니다. 로그인해 주세요.', 409);
+    const u = { id: uuid(), email, pass: b.password, ...o, created: Date.now() };
+    state.members.unshift(u); state.me = u.id; return { ok: true };
+  }
+  if (path === '/login') {
+    const u = state.members.find(x => x.email === b.email.trim().toLowerCase() && x.pass === b.password) ?? bad('이메일이나 비밀번호가 맞지 않습니다.', 401);
+    state.me = u.id; return { ok: true };
+  }
+  if (path === '/logout') { state.me = null; return { ok: true }; }
+  if (path === '/me/password') { const u = need(); if (u.pass !== b.password) bad('지금 비밀번호가 맞지 않습니다.'); u.pass = b.next; return { ok: true }; }
+  if (path === '/me/leave') { const u = need(); if (u.pass !== b.password) bad('비밀번호가 맞지 않습니다.'); state.members = state.members.filter(x => x !== u); state.me = null; return { ok: true }; }
+  if (path === '/reset') { const u = state.members.find(x => x.id === state.resets[b.token]) ?? bad('만료되었거나 이미 사용한 주소입니다. 재설정을 다시 요청해 주세요.'); u.pass = b.password; delete state.resets[b.token]; return { ok: true }; }
+  if (path === '/my/orders') { const u = need(); return state.orders.filter(o => o.member === u.id && o.pay_status !== 'ready').map(publicOrder); }
+  if (path === '/my/designs') { const u = need(); return Object.values(state.designs).filter(d => d.member === u.id).reverse().map(d => ({ designId: d.id, productName: state.catalog.find(p => p.id === d.productId).name, w: d.w, h: d.h, fileName: d.fileName, created: d.created })); }
+  if (path === '/admin/members') return state.members.map(({ pass, ...u }) => ({ ...u, orders: state.orders.filter(o => o.member === u.id && o.pay_status === 'paid').length }));
+  if ((m = /^\/admin\/members\/(.+)\/reset$/.exec(path))) { const k = uuid(); state.resets[k] = m[1]; return { path: `/reset?token=${k}` }; }
+  if (path === '/designs') {
+    const p = state.catalog.find(x => x.id === b.productId), err = sizeError(p, b.w, b.h);
+    if (err) bad(err);
+    resolveOptions(p, b.options);
+    const f = state.files[b.fileId], id = uuid();
+    state.designs[id] = { id, productId: p.id, w: b.w, h: b.h, options: b.options, note: b.note ?? '', json: b.json ?? null, preview: b.preview, fileId: f?.id ?? null, fileName: f?.name ?? null, fileSize: f?.size, member: state.me, created: Date.now() };
+    return { id };
+  }
+  if ((m = /^\/designs\/([\w-]+)$/.exec(path))) return find(m[1]);
+  if (path === '/quote') return quote(b);
+  if (path === '/orders') {
+    const phone = String(b.phone).replace(/\D/g, '');
+    if (!b.name.trim()) bad('주문자 이름을 입력해 주세요.');
+    if (!/^0\d{8,10}$/.test(phone)) bad('연락처를 확인해 주세요.');
+    if (!b.agreeTerms || !b.agreeCustom || !b.agreePrivacy) bad('필수 동의 항목을 확인해 주세요.');
+    if (b.method === 'delivery' && (!b.zip || !b.addr1)) bad('배송지 주소를 입력해 주세요.');
+    const q = quote(b);
+    if (b.expectedAmount !== q.amount) bad('가격이 바뀌었습니다. 새 금액을 확인한 뒤 다시 결제해 주세요.', 409);
+    const now = new Date(), day = [now.getFullYear() % 100, now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('');
+    const id = `${day}-${Array.from({ length: 10 }, () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 32)]).join('')}`;
+    state.orders.unshift({ id, created: Date.now(), name: b.name.trim(), phone, email: b.email, method: b.method, zip: b.zip, addr1: b.addr1, addr2: b.addr2, memo: b.memo, items_total: q.itemsTotal, shipping_fee: q.shippingFee, amount: q.amount, pay_status: 'ready', work_status: 'received', pay_method: '', tracking: '', admin_memo: '', lines: q.lines, member: state.me });
+    return { orderId: id, amount: q.amount };
+  }
+  if (path === '/payments/confirm') {
+    const o = order(b.orderId);
+    if (b.amount !== o.amount) bad('결제 금액이 주문 금액과 다릅니다.');
+    if (o.pay_status === 'ready') Object.assign(o, { pay_status: 'paid', pay_method: '미리보기 결제' });
+    return publicOrder(o);
+  }
+  if (path === '/orders/lookup') {
+    const o = state.orders.find(x => x.id === b.orderId.trim().toUpperCase() && x.pay_status !== 'ready' && x.phone === b.phone.replace(/\D/g, ''));
+    return o ? publicOrder(o) : bad('일치하는 주문이 없습니다. 주문번호와 연락처를 확인해 주세요.', 404);
+  }
+  if (path === '/notices') return state.notices;
+  if (path === '/inquiries') {
+    if (!b.name.trim()) bad('이름을 입력해 주세요.');
+    if (!/^0\d{8,10}$/.test(b.phone.replace(/\D/g, ''))) bad('연락처를 확인해 주세요.');
+    if (b.message.trim().length < 5) bad('문의 내용을 입력해 주세요.');
+    if (!b.agree) bad('개인정보 수집에 동의해 주세요.');
+    state.inquiries.unshift({ ...b, id: uuid(), phone: b.phone.replace(/\D/g, ''), created: Date.now(), done: 0 });
+    return { ok: true };
+  }
+  if (path === '/admin/inquiries') return state.inquiries;
+  if ((m = /^\/admin\/inquiries\/(.+)$/.exec(path))) { state.inquiries.find(q => q.id === m[1]).done = b.done ? 1 : 0; return { ok: true }; }
+  if (path === '/admin/notices') {
+    if (!b.title.trim() || !b.body.trim()) bad('제목과 내용을 입력해 주세요.');
+    state.notices.unshift({ id: uuid(), created: Date.now(), title: b.title, body: b.body }); return { ok: true };
+  }
+  if ((m = /^\/admin\/notices\/(.+)$/.exec(path))) { state.notices = state.notices.filter(n => n.id !== m[1]); return { ok: true }; }
+  if (path === '/admin/settings') {
+    if (b?.catalog) state.catalog = cleanCatalog(b.catalog, state.catalog);
+    if (b?.shop) state.shop = cleanShop(b.shop);
+    return { catalog: state.catalog, shop: state.shop };
+  }
+  if (path === '/admin/orders') return state.orders.filter(o => query === 'all=1' || o.pay_status !== 'ready').map(o => ({ ...o, summary: o.lines.map(l => `${l.productName} ${l.qty}개`).join(', ') }));
+  if ((m = /^\/admin\/orders\/([\w-]+)(\/refund)?$/.exec(path))) {
+    const o = order(m[1]);
+    if (m[2]) o.pay_status = 'canceled';
+    else if (method === 'PATCH') Object.assign(o, { work_status: b.workStatus, tracking: b.tracking, admin_memo: b.adminMemo });
+    return adminOrder(o);
+  }
+  return bad('없는 주소입니다.', 404);
+}
+
+export async function upload(path, file) {
+  await ready;
+  if (path === '/images') {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) bad('PNG, JPG, WEBP 이미지만 넣을 수 있습니다.');
+    return { url: await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('이미지를 읽지 못했습니다.')); r.readAsDataURL(file); }) };
+  }
+  if (!/\.(ai|pdf|psd|eps|svg|png|jpe?g|tiff?|zip)$/i.test(file.name)) bad('올릴 수 있는 형식이 아닙니다.');
+  const f = { id: uuid(), name: file.name, size: file.size };
+  state.files[f.id] = f; await save();
+  return f;
+}
+
+/** 브라우저 기본 창 대신 쓰는 확인·입력 창 */
+export function ask(msg, { input = false, image = '', only = false } = {}) {
+  return new Promise(ok => {
+    const d = document.createElement('dialog');
+    const p = Object.assign(document.createElement('p'), { textContent: msg });
+    p.style.whiteSpace = 'pre-line';
+    d.append(p);
+    if (image) d.append(Object.assign(new Image(), { src: image, alt: '인쇄 파일 미리보기' }));
+    const field = input && Object.assign(document.createElement('input'), { ariaLabel: '입력' });
+    if (field) d.append(field);
+    const row = document.createElement('div');
+    const yes = Object.assign(document.createElement('button'), { className: 'btn', textContent: '확인', onclick: () => d.close('y') });
+    if (!only) row.append(Object.assign(document.createElement('button'), { className: 'btn ghost', textContent: '취소', onclick: () => d.close('') }));
+    row.append(yes); d.append(row);
+    d.onclose = () => { d.remove(); ok(d.returnValue === 'y' ? (field ? field.value : true) : null); };
+    document.body.append(d); d.showModal(); (field || yes).focus();
+  });
+}
