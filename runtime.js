@@ -19,15 +19,20 @@ const save = async () => {
   const db = await idb;
   if (db) await new Promise(ok => { try { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(state, 'state'); t.oncomplete = t.onerror = t.onabort = ok; } catch { ok(); } });
 };
-// 없앤 '뒷조명' 옵션이 예전 저장분에 남아 있으면 정리합니다.
-const unlit = v => {
-  for (const o of v.catalog.find(p => p.id === 'acrylic')?.options ?? []) o.choices = o.choices.filter(c => c.id !== 'led');
+// 예전 저장분은 새 상품 목록으로 바꾸되, 관리자 화면에서 고친 금액은 옮겨 옵니다.
+const renew = v => {
+  v.catalog = copy(defaultCatalog).map(p => {
+    const old = v.catalog.find(x => x.id === p.id); if (!old) return p;
+    p.base = old.base; p.min = old.min;
+    for (const o of p.options) for (const c of o.choices) { const x = old.options.find(y => y.key === o.key)?.choices.find(y => y.id === c.id); if (x) Object.assign(c, { perM2: x.perM2, each: x.each }); }
+    return p;
+  });
   for (const d of Object.values(v.designs)) if (d.options?.hole === 'led') d.options.hole = 'none';
 };
 export const ready = (async () => {
   const db = await idb;
   if (!db) return;
-  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; unlit(state); if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
+  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; renew(state); if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
 })();
 export const shop = () => state.shop;
 

@@ -14,7 +14,7 @@ const qs = new URLSearchParams(pv.search);
 const form = $('#spec'), board = $('#board'), props = $('#props');
 
 // ── 상태 ──
-let product = catalog.find(p => p.id === qs.get('product')) ?? catalog[0];
+let product = catalog.find(p => !p.goods && p.id === qs.get('product')) ?? catalog[0];
 let size = { ...product.size };
 let options = defaultOptions(product);
 let bg = product.id === 'acrylic' ? 'transparent' : '#ffffff';
@@ -311,7 +311,7 @@ props.addEventListener('change', () => snapshot());
 // ── 규격·옵션·가격 ──
 const state = () => ({ ...size, options, qty: Number($('#qty').value) });
 function drawSpec() {
-  form.product.innerHTML = catalog.map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  form.product.innerHTML = catalog.filter(p => !p.goods).map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   $('#sizeRow').innerHTML = sizeFields(product, size.w, size.h);
   $('#options').innerHTML = product.options.map(o => `<label class="f">${esc(o.label)}<select data-opt="${o.key}">${o.choices.map(ch => `<option value="${ch.id}" ${options[o.key] === ch.id ? 'selected' : ''}>${esc(ch.label)}</option>`).join('')}</select></label>`).join('');
   $('#hintDpi').textContent = `${product.minDpi}dpi`;

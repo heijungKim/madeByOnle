@@ -1,4 +1,5 @@
 import { $, api, cart, esc, thumb, nf } from './common.js';
+import { dim } from './pricing.js';
 import { nav as pv } from './nav.js';
 import { ask } from './runtime.js';
 
@@ -22,8 +23,8 @@ async function refresh() {
   }
   $('#empty').hidden = items.length > 0; $('#full').hidden = !items.length;
   if (!items.length) return;
-  $('#items').innerHTML = q.lines.map((l, i) => `<li>${thumb(l)}<div><h3>${esc(l.productName)} ${nf(l.w)} × ${nf(l.h)}mm</h3><p class="muted">${esc(l.optionText)}</p>
-    <div class="acts"><label>수량 <input type="number" inputmode="numeric" min="1" max="1000" value="${l.qty}" data-qty="${i}"></label><a href="/design?design=${l.designId}">수정</a><button type="button" data-del="${i}">삭제</button></div></div>
+  $('#items').innerHTML = q.lines.map((l, i) => `<li>${thumb(l)}<div><h3>${esc(l.productName)} ${dim(l.w, l.h)}</h3><p class="muted">${esc(l.optionText)}</p>
+    <div class="acts"><label>수량 <input type="number" inputmode="numeric" min="1" max="1000" value="${l.qty}" data-qty="${i}"></label>${dim(l.w, l.h) ? `<a href="/design?design=${l.designId}">수정</a>` : ''}<button type="button" data-del="${i}">삭제</button></div></div>
     <p class="amt">${nf(l.total)}원${l.rate ? `<small>${l.rate}% 할인 적용</small>` : ''}</p></li>`).join('');
   $('#sItems').textContent = `${nf(q.itemsTotal)}원`;
   $('#sShip').textContent = q.shippingFee ? `${nf(q.shippingFee)}원` : '무료';

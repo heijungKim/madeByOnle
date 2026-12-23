@@ -1,5 +1,6 @@
 import { thumbUrl, api } from './runtime.js';
 export { api, upload } from './runtime.js';
+import { dim } from './pricing.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -46,7 +47,7 @@ export function orderView(o) {
     ${o.payStatus === 'waiting' && o.vbank ? `<p class="notice">아래 계좌로 <b>${nf(o.amount)}원</b>을 입금하면 제작을 시작합니다.<br>${esc(vbankText(o.vbank))}</p>` : ''}
     ${o.payStatus === 'canceled' ? '<p class="notice">취소·환불된 주문입니다.</p>' : ''}
     ${o.payStatus === 'paid' ? `<ol class="steps">${keys.map((k, i) => `<li class="${i <= at ? 'on' : ''}" ${i === at ? 'aria-current="step"' : ''}>${WORK[k]}</li>`).join('')}</ol>` : ''}
-    <ul class="items">${o.items.map(i => `<li>${thumb(i)}<div><h3>${esc(i.productName)} ${nf(i.w)} × ${nf(i.h)}mm</h3><p class="muted">${esc(i.optionText)} / ${i.qty}개</p></div><p class="amt">${nf(i.total)}원</p></li>`).join('')}</ul>
+    <ul class="items">${o.items.map(i => `<li>${thumb(i)}<div><h3>${esc(i.productName)} ${dim(i.w, i.h)}</h3><p class="muted">${esc(i.optionText)} / ${i.qty}개</p></div><p class="amt">${nf(i.total)}원</p></li>`).join('')}</ul>
     <dl><dt>결제 금액</dt><dd><b>${nf(o.amount)}원</b> (배송비 ${nf(o.shippingFee)}원 포함)</dd>
       <dt>결제 상태</dt><dd>${PAY[o.payStatus]}${o.payMethod ? `, ${esc(o.payMethod)}` : ''}</dd>
       <dt>받는 방법</dt><dd>${o.method === 'pickup' ? '방문 수령' : `택배, ${esc(o.address)}`}</dd>

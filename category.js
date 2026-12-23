@@ -9,7 +9,7 @@ const { catalog, shop } = await api('/config');
 const qs = new URLSearchParams(pv.search);
 const c = CATS.find(x => x.id === qs.get('c')), d = PLACES.find(x => x.id === qs.get('for')), q = (qs.get('q') ?? '').trim();
 const name = i => catalog.find(p => p.id === i.product)?.name ?? '';
-let list = ITEMS.filter(i => (!c || c.products.includes(i.product)) && (!d || i.place === d.id));
+let list = ITEMS.filter(i => (!c || i.cat === c.id) && (!d || i.place === d.id));
 if (q) list = list.filter(i => q.split(/\s+/).every(w => `${i.name} ${i.desc} ${name(i)}`.includes(w)));
 const url = o => { const u = new URLSearchParams(Object.entries({ c: c?.id, for: d?.id, ...o }).filter(([, v]) => v)); return `/category${u.size ? `?${u}` : ''}`; };
 const title = q ? `‘${esc(q)}’ 찾은 제품` : [c?.name, d?.name].filter(Boolean).join(', ') || '전체 제품';

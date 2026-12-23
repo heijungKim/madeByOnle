@@ -3,7 +3,7 @@ import { nav as pv } from './nav.js';
 import { $, api, upload, cart, esc } from './common.js';
 import { priceItem, defaultOptions, sizeError, won } from './pricing.js';
 import { renderDesign, revive, loadFont } from './render.js';
-import { ITEMS } from './items.js';
+import { ITEMS, CATS } from './items.js';
 import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js';
 import { matOf, matKey, MATS } from './materials.js';
 import { SHAPES, icon, shapeObject } from './shapes.js';
@@ -21,6 +21,7 @@ const PHRASES = {
 const BGS = [['#ffffff', '흰색'], ['#f0e8dd', '모래색'], ['#2b2622', '먹색'], ['#5d604d', '올리브'], ['#7a3b30', '벽돌색'], ['#8fa9ad', '물빛']];
 const OUT = [['', '없음'], ['#ffffff', '흰색'], ['#2b2622', '먹색']];
 const EXTRA = ['role', 'orig', 'cut', 'tone', 'name', 'lock'];
+const designs = cat => ITEMS.filter(i => i.cat === cat && !i.goods);
 const srcPath = s => s.replace(/^.*\/img\/d-/, './img/d-');
 const PAD = 26; // 가장자리 손잡이가 보이도록 그림판을 판보다 넓게 둡니다.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -29,7 +30,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   let s, product, showPhoto = photo, turn = 0, busy = false, moved = false, dpi = Infinity, ink = '#2b2622', guides = [], tab = '', big = false;
   const fresh = it => {
     product = catalog.find(p => p.id === it.product);
-    return { it, w: it.w, h: it.h, options: { ...defaultOptions(product), ...it.options }, des: it.des, text: it.text, font: it.font, ink: 'auto', bg: '', pos: [.5, .5], zoom: 1, qty: s?.qty ?? 1, photo: s?.photo ?? null, qr: s?.qr ?? null, own: false, msg: '' };
+    return { it, w: it.w, h: it.h, options: { ...defaultOptions(product), ...it.options }, des: it.des, text: it.text, font: it.font, ink: 'auto', bg: it.bg ?? '', pos: [.5, .5], zoom: 1, qty: s?.qty ?? 1, photo: s?.photo ?? null, qr: s?.qr ?? null, own: false, msg: '' };
   };
   s = fresh(item);
   const H = t => `<${heading}>${t}</${heading}>`;
@@ -148,9 +149,10 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   }
 
   function scene() {
-    const o = s.options, a = s.w / s.h, m = matOf(product.id, o), stand = ['base', 'wood'].includes(o.hole), floor = product.id === 'xbanner' && o.stand !== 'none', up = !big && (stand || o.hole === 'easel' || floor), wide = a > 2.2;
+    const o = s.options, a = s.w / s.h, m = matOf(product.id, o), stand = ['base', 'wood'].includes(o.hole), floor = ['xbanner', 'rollup'].includes(product.id) && o.stand !== 'none', up = !big && (stand || o.hole === 'easel' || floor), wide = a > 2.2;
     const env = stand || floor || o.hole === 'easel' ? 'desk' : s.it.env === 'desk' ? 'wall' : s.it.env;
     const rad = { oval: '50%', arch: `50% 50% 0 0 / ${Math.min(50 * a, 60)}% ${Math.min(50 * a, 60)}% 0 0`, round: '3%' }[shape()] ?? '1px';
+    const rod = { wood: 'wood', hanger: 'hanger', pole: 'hanger' }[o.finish];
     const pins = o.hole === 'standoff' || o.hole === 'hole4' ? [[4.2, 4.2 * a], [95.8, 4.2 * a], [4.2, 100 - 4.2 * a], [95.8, 100 - 4.2 * a]] : ['eyelet', 'rope'].includes(o.finish) ? [[1.4, 5], [98.6, 5], [1.4, 95], [98.6, 95]] : [];
     const bw = big ? `min(92cqw, ${(90 * a).toFixed(1)}cqh)` : `min(${wide ? 80 : 66}cqw, ${((up ? 68 : 70) * a).toFixed(1)}cqh)`;
     q('#mkBg').src = `./img/s-${env}.jpg`; q('#mkStage').classList.toggle('big', big);
@@ -158,7 +160,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     plate.className = `plate ${up ? 'stands' : ''}`;
     plate.style.cssText = `width:${bw};aspect-ratio:${s.w}/${s.h};border-radius:${rad};background:${m.bg}`;
     q('.tex').style.cssText = `border-radius:${rad};background:${m.tex};background-size:${m.texs}`;
-    q('#mkPins').innerHTML = `${s.it.kind === 'qr' && !s.qr && !objs('add').some(x => x.name === 'QR') ? '<span class="qrph">QR 자리</span>' : ''}${pins.map(([x, y]) => `<i class="pin" style="left:${x}%;top:${y}%"></i>`).join('')}${['wood', 'hanger'].includes(o.finish) ? `<i class="rod ${o.finish}"></i><i class="rod ${o.finish} b"></i>` : ''}`;
+    q('#mkPins').innerHTML = `${s.it.kind === 'qr' && !s.qr && !objs('add').some(x => x.name === 'QR') ? '<span class="qrph">QR 자리</span>' : ''}${pins.map(([x, y]) => `<i class="pin" style="left:${x}%;top:${y}%"></i>`).join('')}${rod ? `<i class="rod ${rod}"></i><i class="rod ${rod} b"></i>` : ''}`;
     q('#mkFoot').innerHTML = big ? '' : stand ? `<div class="base ${o.hole}" style="width:calc(${bw} * 1.05)"></div>` : floor ? '<div class="feet"></div>' : '';
     q('#mkBig').setAttribute('aria-pressed', big);
     const shot = q('#mkShot'); shot.hidden = !showPhoto; if (showPhoto) { shot.src = s.it.img; shot.alt = s.it.name; }
@@ -195,7 +197,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   // ── 오른쪽 고르기 ──
   function panels() {
     const key = matKey[product.id], mat = product.options.find(o => o.key === key), rest = product.options.filter(o => o !== mat);
-    q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line">${ITEMS.map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>` : '';
+    q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line kinds">${CATS.filter(c => designs(c.id).length).map(c => btn('cat', c.id, c.name, c.id === s.it.cat)).join('')}</div><div class="line subs">${designs(s.it.cat).map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>` : '';
     const custom = s.own || !s.it.sizes.some(([a, b]) => a === s.w && b === s.h), plain = ['plain', 'line'].includes(s.des);
     q('#mkDes').innerHTML = `${H('배경 디자인')}<div class="sws">${DESIGNS.map(d => `<button type="button" class="sw" data-des="${d.id}" aria-pressed="${d.id === s.des}"><span>${d.img ? `<img src="${d.img}" alt="" loading="lazy">` : d.id === 'line' ? '<i></i>' : '가나'}</span>${d.n}</button>`).join('')}
         <button type="button" class="sw up" data-act="${s.photo && s.des !== 'photo' ? 'usephoto' : 'bgphoto'}" aria-pressed="${s.des === 'photo'}"><span>${s.photo ? `<img src="${esc(s.photo)}" alt="">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'}</span><b>${s.photo ? (s.des === 'photo' ? '사진 바꾸기' : '내 사진') : '내 사진 깔기'}</b></button></div>
@@ -317,6 +319,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
         touch(one); deco(); commit(); back();
       });
     }
+    if (d.cat) return move(designs(d.cat)[0], {}, back);
     if (d.item) return move(ITEMS.find(i => i.id === d.item), {}, back);
     if (d.act === 'usephoto') s.des = 'photo';
     else if (d.des) s.des = d.des;

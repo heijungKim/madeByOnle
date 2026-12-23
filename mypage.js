@@ -1,4 +1,5 @@
 import { $, api, me, cart, esc, nf, orderView, thumb, WORK, PAY } from './common.js';
+import { dim } from './pricing.js';
 import { nav as pv } from './nav.js';
 import { ask } from './runtime.js';
 
@@ -17,8 +18,8 @@ else {
     const l = await api('/my/orders');
     my.innerHTML = `<h2>주문 내역</h2>${l.map((o, i) => `<details class="ordercard" ${i ? '' : 'open'}><summary><b>${esc(o.items[0]?.productName)}${o.items.length > 1 ? ` 외 ${o.items.length - 1}건` : ''}</b><span>${nf(o.amount)}원</span><span class="badge ${o.payStatus}">${o.payStatus === 'paid' ? WORK[o.workStatus] : PAY[o.payStatus]}</span><small>${date(o.created)}</small></summary>${orderView(o)}</details>`).join('') || '<div class="empty"><p>아직 주문한 상품이 없습니다.</p><a class="btn" href="/category">제품 둘러보기</a></div>'}`;
   } else if (tab === 'designs') {
-    const l = await api('/my/designs');
-    my.innerHTML = `<h2>내 도안</h2><p class="muted">로그인하고 만든 도안입니다. 주문하지 않은 도안은 30일 뒤에 지워집니다.</p>${l.length ? `<ul class="items" style="margin-top:18px">${l.map(d => `<li>${thumb(d)}<div><h3>${esc(d.productName)} ${nf(d.w)} × ${nf(d.h)}mm</h3><p class="muted">${date(d.created)}</p><div class="acts"><a href="/design?design=${d.designId}">열어서 고치기</a><button type="button" data-add="${d.designId}">장바구니에 담기</button></div></div></li>`).join('')}</ul>` : '<div class="empty"><p>아직 만든 도안이 없습니다.</p><a class="btn" href="/design">디자인 시작하기</a></div>'}`;
+    const l = (await api('/my/designs')).filter(d => dim(d.w, d.h));
+    my.innerHTML = `<h2>내 도안</h2><p class="muted">로그인하고 만든 도안입니다. 주문하지 않은 도안은 30일 뒤에 지워집니다.</p>${l.length ? `<ul class="items" style="margin-top:18px">${l.map(d => `<li>${thumb(d)}<div><h3>${esc(d.productName)} ${dim(d.w, d.h)}</h3><p class="muted">${date(d.created)}</p><div class="acts"><a href="/design?design=${d.designId}">열어서 고치기</a><button type="button" data-add="${d.designId}">장바구니에 담기</button></div></div></li>`).join('')}</ul>` : '<div class="empty"><p>아직 만든 도안이 없습니다.</p><a class="btn" href="/design">디자인 시작하기</a></div>'}`;
     my.onclick = e => {
       const id = e.target.dataset.add; if (!id) return;
       if (!cart.get().some(i => i.designId === id)) cart.set([...cart.get(), { designId: id, qty: 1 }]);
