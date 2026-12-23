@@ -72,14 +72,14 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .ready { --soft: cubic-bezier(.22,.8,.24,1); }
   .ready .say > p, .ready .say > .btn, .ready .strip .head, .ready .strip .after { opacity: 0; transform: translateY(18px); } .ready .ln > span { opacity: 0; }
-  .ready .on .say > p, .ready .on .say > .btn, .ready .on.strip .head, .ready .on.strip .after { opacity: 1; transform: none; transition: opacity .72s .41s, transform .83s .41s var(--soft); } .ready .on .say > .btn { transition-delay: .55s; }
-  .ready .on .ln > span { opacity: 1; transform: none; filter: none; transition: opacity .72s .17s, transform .83s .17s var(--soft), filter .77s .17s; } .ready .on .ln + .ln > span { transition-delay: .28s; }
-  .ready .framed .pic img { transform: scale(1.1); } .ready .on.framed .pic img { transform: none; transition: transform 1.98s var(--soft); }
-  .ready .on.framed .pic { opacity: 1; transform: none; clip-path: inset(0); filter: none; transition: clip-path .99s .06s var(--soft), transform .99s .06s var(--soft), opacity .77s .06s, filter .94s .06s; }
+  .ready .on .say > p, .ready .on .say > .btn, .ready .on.strip .head, .ready .on.strip .after { opacity: 1; transform: none; transition: opacity .43s .25s, transform .5s .25s var(--soft); } .ready .on .say > .btn { transition-delay: .33s; }
+  .ready .on .ln > span { opacity: 1; transform: none; filter: none; transition: opacity .43s .1s, transform .5s .1s var(--soft), filter .46s .1s; } .ready .on .ln + .ln > span { transition-delay: .17s; }
+  .ready .framed .pic img { transform: scale(1.1); } .ready .on.framed .pic img { transform: none; transition: transform 1.19s var(--soft); }
+  .ready .on.framed .pic { opacity: 1; transform: none; clip-path: inset(0); filter: none; transition: clip-path .59s .04s var(--soft), transform .59s .04s var(--soft), opacity .46s .04s, filter .56s .04s; }
   /* 첫 화면: 커튼이 걷히듯 */
   .ready [data-fx=open]:not(.on) .pic { clip-path: inset(0 0 0 100%); } [data-fx=open] .ln, [data-fx=slide] .ln { overflow: hidden; } .ready [data-fx=open]:not(.on) .ln > span, .ready [data-fx=slide]:not(.on) .ln > span { transform: translateY(105%); }
   /* 분류: 카드가 차례로 */
-  .ready [data-fx=rise] li { opacity: 0; transform: translateY(54px); } .ready [data-fx=rise] li img { transform: none; } .ready [data-fx=rise].on li { opacity: 1; transform: none; transition: opacity .61s, transform .83s var(--soft); transition-delay: calc(.19s + var(--i) * .06s); } .ready [data-fx=rise].on .after { transition-delay: .72s; } .ready [data-fx=rise].on .head { transition-delay: .11s; }
+  .ready [data-fx=rise] li { opacity: 0; transform: translateY(54px); } .ready [data-fx=rise] li img { transform: none; } .ready [data-fx=rise].on li { opacity: 1; transform: none; transition: opacity .37s, transform .5s var(--soft); transition-delay: calc(.11s + var(--i) * .04s); } .ready [data-fx=rise].on .after { transition-delay: .43s; } .ready [data-fx=rise].on .head { transition-delay: .07s; }
   /* 현수막: 가운데에서 양옆으로 펼치기 */
   .ready [data-fx=unfurl]:not(.on) .pic { clip-path: inset(0 50%); } .ready [data-fx=unfurl]:not(.on) .ln > span { transform: translateX(-46px); }
   /* 배너: 바닥에서 위로 세우기 */
@@ -87,13 +87,13 @@ button { cursor: pointer; }
   /* 유리창: 김이 걷히듯 또렷해지기 */
   .ready [data-fx=focus]:not(.on) .pic { opacity: 0; filter: blur(16px); } .ready [data-fx=focus]:not(.on) .ln > span { filter: blur(10px); }
   /* 스티커: 살짝 기울었다가 붙기 */
-  .ready [data-fx=press]:not(.on) .pic { opacity: 0; transform: rotate(-4deg) scale(1.07); } .ready [data-fx=press].on .pic { transition: transform .88s .06s cubic-bezier(.3,1.25,.4,1), opacity .5s .06s; } .ready [data-fx=press]:not(.on) .ln > span { transform: scale(1.08); transform-origin: 0 60%; }
+  .ready [data-fx=press]:not(.on) .pic { opacity: 0; transform: rotate(-4deg) scale(1.07); } .ready [data-fx=press].on .pic { transition: transform .53s .04s cubic-bezier(.3,1.25,.4,1), opacity .3s .04s; } .ready [data-fx=press]:not(.on) .ln > span { transform: scale(1.08); transform-origin: 0 60%; }
   /* 안내판: 옆에서 밀어 넣기 */
   .ready [data-fx=slide]:not(.on) .pic { opacity: 0; transform: translateX(110px); } .ready [data-fx=slide]:not(.on) .pic img { transform: scale(1.1) translateX(-5%); }
   /* 주문 안내: 선을 긋고 단계가 차례로 */
   .ready [data-fx=draw] .flow li { position: relative; border-top-color: transparent; } .ready [data-fx=draw] .flow li::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: 0 0; } .ready [data-fx=draw] .flow li { clip-path: inset(-2px 0 100%); }
-  .ready [data-fx=draw].on .flow li { clip-path: inset(-2px 0 0); transition: clip-path .88s var(--soft); } .ready [data-fx=draw].on .flow li::before { transform: none; transition: transform .77s var(--soft); }
-  .ready [data-fx=draw].on .flow li:nth-child(1), .ready [data-fx=draw].on .flow li:nth-child(1)::before { transition-delay: .28s; } .ready [data-fx=draw].on .flow li:nth-child(2), .ready [data-fx=draw].on .flow li:nth-child(2)::before { transition-delay: .44s; } .ready [data-fx=draw].on .flow li:nth-child(3), .ready [data-fx=draw].on .flow li:nth-child(3)::before { transition-delay: .61s; } .ready [data-fx=draw].on .say > .btn { transition-delay: .94s; }
+  .ready [data-fx=draw].on .flow li { clip-path: inset(-2px 0 0); transition: clip-path .53s var(--soft); } .ready [data-fx=draw].on .flow li::before { transform: none; transition: transform .46s var(--soft); }
+  .ready [data-fx=draw].on .flow li:nth-child(1), .ready [data-fx=draw].on .flow li:nth-child(1)::before { transition-delay: .17s; } .ready [data-fx=draw].on .flow li:nth-child(2), .ready [data-fx=draw].on .flow li:nth-child(2)::before { transition-delay: .26s; } .ready [data-fx=draw].on .flow li:nth-child(3), .ready [data-fx=draw].on .flow li:nth-child(3)::before { transition-delay: .37s; } .ready [data-fx=draw].on .say > .btn { transition-delay: .56s; }
 }
 .makepage { max-width: 1360px; margin: 0 auto; padding: 0 var(--g); }
 .sec { max-width: 1360px; margin: 0 auto; padding: 140px var(--g) 0; } .sec > h2, .pagehead h1, .pdhead h1 { text-align: center; font: 400 34px/1.35 var(--title); letter-spacing: -.01em; }
@@ -146,7 +146,7 @@ button { cursor: pointer; }
 .crumb { font-size: 14px; color: var(--muted); padding: 18px 0; } .crumb a { padding: 10px 0; text-decoration: none; }
 .pd { max-width: 1360px; margin: 0 auto; padding: 0 var(--g) 120px; } .pdhead { position: relative; padding: 34px 54px 14px; text-align: center; } .pdhead .heart { right: 0; top: 34px; } .pdship { margin-top: 34px; text-align: right; }
 .pdsec { padding-top: 110px; } .pdsec h2 { font: 400 28px/1.4 var(--title); margin-bottom: 26px; } .pdsec h3 { font: 700 19px/1.5 var(--title); margin-bottom: 6px; } .pdsec p { color: var(--muted); } .pdsec .hints + p { margin-top: 14px; } .pdsec .twocol { margin-top: 0; } .pdsec .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.pdjump { justify-content: center; margin-top: 60px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } .pdsec .matlist { margin-top: 0; } .pdsec .sample { height: 220px; } .pdsec .sample div { height: 134px; } .pdsec .flow + .tablewrap { margin-top: 34px; } .pdsec .tablewrap + p { margin-top: 18px; }
+.pdjump { justify-content: center; margin-top: 60px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } .pdsec .matlist { margin-top: 0; } .pdmore { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 640px)); gap: 28px 20px; } .pdmore img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; margin-bottom: 12px; } .pdsec .sample { height: 220px; } .pdsec .sample div { height: 134px; } .pdsec .flow + .tablewrap { margin-top: 34px; } .pdsec .tablewrap + p { margin-top: 18px; }
 .uses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; } .uses li { padding-top: 16px; border-top: 1px solid var(--ink); }
 .auth { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 700px; } .auth .pic { position: relative; background: var(--stage); } .auth .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .auth .box { width: 100%; max-width: 460px; margin: 0 auto; padding: 84px 24px 96px; align-self: center; } .auth h1, .checkout h1, .narrowpage h1, .doc h1 { font: 400 34px/1.4 var(--title); letter-spacing: -.01em; } .auth h1 { margin-bottom: 10px; } .auth h1 + p { color: var(--muted); margin-bottom: 30px; } .auth .btn { width: 100%; margin-top: 8px; } .auth .agree { margin: 6px 0 14px; }

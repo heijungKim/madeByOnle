@@ -22,6 +22,7 @@ $('#pd').innerHTML = `<p class="crumb"><a href="/">홈</a> / <a href="/category?
   <p class="muted pdship">${esc(shop.leadTime)}, 배송비 ${won(shop.shippingFee)} (${won(shop.freeShippingOver)} 이상 무료)</p>
   <nav class="line pdjump" aria-label="상세 안내">${mats.length ? '<a class="txt" href="#material">소재</a>' : ''}<a class="txt" href="#how">고르는 방법</a><a class="txt" href="#size">${p.goods ? '규격과 가격' : '크기와 가격'}</a><a class="txt" href="#order">주문 안내</a></nav>
   <section class="pdsec"><h2>이런 곳에 씁니다</h2><ul class="uses">${i.use.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
+  ${item.more ? `<section class="pdsec"><h2>이렇게도 씁니다</h2><ul class="pdmore">${item.more.map(([n, t]) => `<li><img src="/img/${n}.jpg" alt="" loading="lazy"><span>${t}</span></li>`).join('')}</ul></section>` : ''}
   ${mats.length ? `<section class="pdsec" id="material"><h2>소재</h2><ul class="matlist">${mats.map(c => { const m = MATS[`${p.id}.${c.id}`]; return `<li><div class="sample"><div style="background:${m.bg};color:${m.ink}">좋은 하루<i style="background:${m.tex};background-size:${m.texs}"></i></div></div><b>${esc(c.label)}</b><span>${m.d}</span><small>${m.use}</small></li>`; }).join('')}</ul></section>` : ''}
   <section class="pdsec" id="how"><h2>고르는 방법</h2><div class="twocol">${i.points.map(([a, b]) => `<div><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join('')}</div></section>
   <section class="pdsec" id="size"><h2>${p.goods ? '규격과 가격' : '크기와 가격 기준'}</h2><div class="tablewrap"><table><tbody>
