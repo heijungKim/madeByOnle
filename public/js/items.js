@@ -3,7 +3,7 @@ import { priceItem, defaultOptions, won, dim } from './pricing.js';
 
 export const CATS = [
   { id: 'banner', name: '현수막', img: 'banner', desc: '개업과 행사, 거리 안내까지. 걸 곳에 맞는 천과 마감을 고르세요.' },
-  { id: 'print', name: '켈지·실사출력', img: 'kelji', desc: '벽과 바닥, 차량에 붙이는 켈지와 포스터를 출력합니다.' },
+  { id: 'print', name: '켈지·실사출력', img: 'mural', desc: '벽과 바닥, 차량에 붙이는 켈지와 포스터를 출력합니다.' },
   { id: 'stand', name: '배너·거치대', img: 'xbanner', desc: '문 앞과 행사장에 세우는 배너입니다. 거치대만 따로 살 수도 있습니다.' },
   { id: 'glass', name: '유리창·시트지', img: 'window', desc: '유리창에 글자를 붙이고, 안개 시트로 시선을 가립니다.' },
   { id: 'label', name: '스티커·라벨', img: 'stick', desc: '포장과 제품에 붙이는 스티커와 라벨을 만듭니다.' },
@@ -20,6 +20,7 @@ const A = (color, hole, shape = 'rect', thick = '5t') => ({ thick, color, shape,
 export const ITEMS = [
   // banner
   it('banner', 'banner', 'street', '일반 현수막', '일반 현수막', '개업과 행사, 거리에 가장 많이 거는 천 현수막입니다.', [[3000, 900], [5000, 900], [5000, 1500]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'sea', text: '오늘, 문을 엽니다', env: 'street' }),
+  it('event', 'banner', 'street', '행사 현수막', '행사', '축제와 모임을 알리는 높이가 넉넉한 현수막입니다.', [[2400, 1200], [3000, 1500], [2000, 1000]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '봄 축제', env: 'street', bg: '#b9573c' }),
   it('guerrilla', 'banner', 'street', '게릴라 현수막', '게릴라', '양쪽에 각목을 대어 기둥 사이에 빠르게 겁니다.', [[1800, 600], [2400, 600], [3000, 700]], { material: 'cloth', finish: 'wood' }, { cat: 'banner', des: 'plain', text: '이번 주말 할인 행사', env: 'street', bg: '#7a3b30' }),
   it('mesh', 'banner', 'street', '메쉬 현수막', '메쉬', '구멍으로 바람이 통해 건물 외벽에 걸기 좋습니다.', [[5000, 1500], [3000, 1500], [8000, 1800]], { material: 'mesh', finish: 'rope' }, { cat: 'banner', des: 'mist', text: '새로운 공간을 준비합니다', env: 'street' }),
   it('tarp', 'banner', 'shop', '타포린 현수막', '타포린', '두꺼운 방수 원단이라 밖에 오래 걸어 둡니다.', [[3000, 1500], [2000, 1000], [5000, 1500]], { material: 'tarp', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '주말 장터', env: 'street', bg: '#5d604d' }),
@@ -27,11 +28,13 @@ export const ITEMS = [
   it('hang', 'banner', 'shop', '족자형 현수막', '족자형', '위아래에 봉을 넣어 세로로 늘어뜨립니다.', [[600, 1800], [900, 1800], [900, 2400]], { material: 'cloth', finish: 'pole' }, { cat: 'banner', des: 'stem', text: '어서 오세요', env: 'street' }),
   // print
   it('kelji', 'sheet', 'wall', '켈지 출력', '켈지', '벽과 안내판에 바로 붙이는 흰색 접착 출력물입니다.', [[600, 400], [900, 600], [1200, 900]], { material: 'solvent', coat: 'matte', cut: 'sheet' }, { cat: 'print', des: 'arch', text: '새로 들어왔어요', env: 'wall' }),
+  it('mural', 'sheet', 'wall', '벽면 그래픽', '벽면', '벽 한 면을 그림으로 채웁니다. 높이 1,200mm가 넘으면 나누어 이어 붙입니다.', [[3000, 1200], [2400, 1200], [4000, 1200]], { material: 'remove', coat: 'matte', cut: 'sheet' }, { cat: 'print', des: 'stem', text: '오늘도 좋은 하루', env: 'wall' }),
   it('floor', 'sheet', 'wall', '바닥 켈지', '바닥', '미끄럼 방지 코팅을 더해 바닥에 붙입니다.', [[600, 400], [500, 500], [900, 600]], { material: 'gray', coat: 'floor', cut: 'sheet' }, { cat: 'print', des: 'plain', text: '여기에서 기다려 주세요', env: 'wall', bg: '#2b2622' }),
   it('car', 'sheet', 'street', '차량 켈지', '차량', '아래가 비치지 않는 회색 켈지로 만드는 차량용 문구입니다.', [[600, 200], [900, 300], [1200, 400]], { material: 'gray', coat: 'gloss', cut: 'kiss' }, { cat: 'print', des: 'plain', text: '천천히 가는 중입니다', env: 'wall', bg: '#f0e8dd' }),
   it('print', 'print', 'wall', '포스터 출력', '포스터', '포스터와 그림을 원하는 크기로 출력합니다.', [[420, 594], [594, 841], [594, 420]], { material: 'yupo', coat: 'none', finish: 'hanger' }, { cat: 'print', des: 'stem', text: '행복은 언제나 여기', env: 'wall' }),
   // stand
-  it('xbanner', 'xbanner', 'shop', '문 앞 X배너', 'X배너', '거치대에 걸어 문 앞에 세우는 세로 배너입니다.', [[600, 1800], [500, 1600]], { material: 'pet', stand: 'outdoor' }, { cat: 'stand', des: 'stem', text: '어서 오세요', env: 'wall' }),
+  it('xbanner', 'xbanner', 'shop', 'X배너', 'X배너', '가벼운 X자 거치대에 걸어 세우는 세로 배너입니다.', [[600, 1800], [500, 1600]], { material: 'pet', stand: 'indoor' }, { cat: 'stand', des: 'stem', text: '어서 오세요', env: 'wall' }),
+  it('water', 'xbanner', 'shop', '실외 물통 배너', '실외 배너', '받침에 물을 채워 문 앞에 세우는 배너입니다.', [[600, 1800], [500, 1600]], { material: 'pet', stand: 'outdoor' }, { cat: 'stand', des: 'stem', text: '오늘의 메뉴', env: 'wall' }),
   it('rollup', 'rollup', 'street', '롤업 배너', '롤업 배너', '당겨 올려 세우고 말아 넣어 옮기는 배너입니다.', [[850, 2000], [600, 1600], [1000, 2000]], { stand: 'std' }, { cat: 'stand', des: 'mist', text: '봄날의 전시', env: 'wall' }),
   it('standonly', 'stand', '', '배너 거치대', '거치대', 'X배너 출력물만 있을 때 함께 쓰는 거치대입니다.', [[1, 1]], {}, { cat: 'stand', goods: 1 }),
   // glass
