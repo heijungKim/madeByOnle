@@ -1,11 +1,13 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { ITEMS, price } from '../public/js/items.js';
+import { EXAMPLES, OPTIONS, READY, exKey } from '../public/js/examples.js';
+import { pending, SCENE } from '../tools/image-list.mjs';
 import { cleanup } from '../src/cleanup.js';
 import { priceItem, defaultOptions } from '../public/js/pricing.js';
 import { defaultCatalog, defaultShop } from '../src/catalog.js';
@@ -174,6 +176,15 @@ test('기본 단가가 조사한 시중 평균과 크게 다르지 않음', () =
 test('진열 상품은 모두 상품 설정으로 가격이 계산됨', () => {
   for (const i of ITEMS) assert.ok(price(i, defaultCatalog, defaultShop) > 0, i.id);
   assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length);
+});
+
+test('예시 사진: 모든 상품에 목록이 있고, 사진 파일이나 만들 장면이 있음', () => {
+  for (const i of ITEMS) assert.ok(EXAMPLES[exKey(i)]?.uses.length, i.id);
+  for (const k of Object.keys(OPTIONS)) { const [p, o, c] = k.split('.'); assert.ok(defaultCatalog.find(x => x.id === p).options.find(x => x.key === o).choices.some(x => x.id === c), k); }
+  const file = n => existsSync(new URL(`../public/img/${n}.jpg`, import.meta.url));
+  for (const n of [...Object.values(EXAMPLES).flatMap(e => e.uses.map(x => x.img)), ...Object.values(OPTIONS).map(x => x[1])].filter(Boolean)) assert.ok(file(n), n);
+  for (const id of READY) assert.ok(file(`ex/${id}`), id);
+  for (const [, , id] of pending()) assert.ok(SCENE[id], id);
 });
 
 test('회원: 가입, 주문 연결, 비밀번호 변경·재설정, 탈퇴', async () => {

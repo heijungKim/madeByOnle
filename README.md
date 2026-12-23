@@ -49,6 +49,7 @@ npm start
 | `public/js/compose.js` | 고른 디자인·글자·사진을 인쇄 도안으로 조립 |
 | `public/js/shapes.js`, `photo.js` | 장식 그림, 사진 모양·색감, QR 만들기(`public/vendor/qrcode.js`, MIT) |
 | `public/js/materials.js` | 소재 설명과 화면 질감 |
+| `public/js/examples.js` | 상세 페이지의 활용·옵션·크기 사진 자리. 만들 사진은 `docs/예시이미지-예정목록.md` |
 | `public/img/` | 제품 사진, 배경 장면, 디자인 그림 |
 | `public/js/editor.js` | 디자인 편집기 |
 | `public/js/render.js` | 미리보기와 인쇄용 PNG 생성 |
