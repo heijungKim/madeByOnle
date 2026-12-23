@@ -54,5 +54,8 @@ npm start
 
 테스트: `npm test`
 
+## 글꼴
+화면은 G마켓 산스(제목, `public/fonts/gmarket`)와 프리텐다드(본문, npm `pretendard`)를 씁니다. 편집기의 다른 글꼴까지 모두 SIL Open Font License 1.1이며, 글꼴 파일만 따로 판매할 수 없습니다. G마켓 산스 라이선스는 `public/fonts/gmarket/OFL.txt`에 있습니다.
+
 ## 링크로 보는 미리보기
 `node preview/build.mjs`로 `preview/dist`에 서버 없이 도는 미리보기를 만들고, 그 내용을 `gh-pages` 브랜치에 올립니다. 주문과 결제는 실제로 처리되지 않습니다.

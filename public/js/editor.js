@@ -169,8 +169,8 @@ function place(o) {
 }
 async function addText() {
   const text = '글자를 입력하세요', fontSize = Math.max(3, Math.round(Math.min(size.h * 0.25, (size.w * 0.7) / 8)));
-  await loadFont('Noto Sans KR', 700, text);
-  place(new fabric.IText(text, { fontFamily: 'Noto Sans KR', fontWeight: 700, fontSize, fill: bg === '#ffffff' || bg === 'transparent' ? '#2b2622' : '#ffffff', lineHeight: 1.15 }));
+  await loadFont('Gmarket Sans', 700, text);
+  place(new fabric.IText(text, { fontFamily: 'Gmarket Sans', fontWeight: 700, fontSize, fill: bg === '#ffffff' || bg === 'transparent' ? '#2b2622' : '#ffffff', lineHeight: 1.15 }));
   const ta = $('#pText'); if (ta && matchMedia('(pointer: fine)').matches) { ta.focus(); ta.select(); }
 }
 async function addImage(f) {

@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(roo
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 const src = p => read(join(root, p), 'utf8');
 // 그림 주소는 미리보기에서 상대 주소로 바꿉니다.
-const put = (n, s) => write(join(out, n), s.replace(/(?<!\\)\/img\//g, './img/'));
+const put = (n, s) => write(join(out, n), s.replace(/(?<!\\)\/img\//g, './img/').replace(/url\(\/fonts\//g, 'url(./fonts/'));
 cpSync(join(root, 'public/img'), join(out, 'img'), { recursive: true });
 function swap(s, name, pairs) {
   for (const [a, b] of pairs) { if (!s.includes(a)) throw new Error(`${name}: 바꿀 내용을 찾지 못함: ${a}`); s = s.replaceAll(a, b); }
@@ -61,7 +61,8 @@ put('pages.js', `export const PAGES = ${JSON.stringify(pages, null, 1)};\n`);
 
 const ver = p => JSON.parse(src(`node_modules/${p}/package.json`)).version, cdn = 'https://cdn.jsdelivr.net/npm/';
 const fonts = [...src('public/css/fonts.css').matchAll(/\/fonts\/([\w-]+)\/(\d+)\.css/g)].map(([, f, w]) => `${cdn}@fontsource/${f}@${ver(`@fontsource/${f}`)}/${w}.css`);
-fonts.unshift(...['gothic-a1/500', 'gothic-a1/600'].map(f => `${cdn}@fontsource/gothic-a1@${ver('@fontsource/gothic-a1')}/${f.split('/')[1]}.css`));
+fonts.unshift(`${cdn}pretendard@${ver('pretendard')}/dist/web/variable/pretendardvariable-dynamic-subset.css`);
+cpSync(join(root, 'public/fonts'), join(out, 'fonts'), { recursive: true });
 put('style.css', src('public/css/style.css') + `
 :root { color-scheme: light; }
 .pvbar { display: flex; align-items: center; gap: 4px 16px; min-height: 44px; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }
@@ -77,7 +78,7 @@ put('index.html', `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>오늘을만들다 미리보기</title>
-<meta name="claude:search" content="현수막, 실사 출력물, 스티커, X배너, 아크릴, 폼보드, 포맥스를 직접 디자인해 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 가는 바탕체 제목, 넓은 여백을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
+<meta name="claude:search" content="현수막, 실사 출력물, 스티커, X배너, 아크릴, 폼보드, 포맥스를 직접 디자인해 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 반듯한 고딕 제목(G마켓 산스), 넓은 여백을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}

@@ -1,8 +1,10 @@
 // 편집기 미리보기와 관리자 인쇄 파일이 같은 코드로 그려지도록 모아 둔 모듈. 좌표 1단위 = 1mm.
 export const FONTS = [
+  ['G마켓 산스', 'Gmarket Sans', 500], ['G마켓 산스 굵게', 'Gmarket Sans', 700], ['G마켓 산스 가늘게', 'Gmarket Sans', 300],
+  ['프리텐다드', 'Pretendard Variable', 400], ['프리텐다드 굵게', 'Pretendard Variable', 700], ['프리텐다드 아주 굵게', 'Pretendard Variable', 900],
   ['고딕 굵게', 'Noto Sans KR', 700], ['고딕 아주 굵게', 'Noto Sans KR', 900], ['고딕 보통', 'Noto Sans KR', 400],
   ['블랙한산스', 'Black Han Sans', 400], ['도현', 'Do Hyeon', 400], ['주아', 'Jua', 400], ['고운돋움', 'Gowun Dodum', 400],
-  ['나눔명조', 'Nanum Myeongjo', 400], ['나눔명조 굵게', 'Nanum Myeongjo', 800], ['고운바탕', 'Gowun Batang', 400], ['고운바탕 굵게', 'Gowun Batang', 700], ['송명', 'Song Myung', 400], ['고딕 A1', 'Gothic A1', 400], ['나눔손글씨 펜', 'Nanum Pen Script', 400], ['나눔손글씨 붓', 'Nanum Brush Script', 400],
+  ['나눔명조', 'Nanum Myeongjo', 400], ['나눔명조 굵게', 'Nanum Myeongjo', 800], ['고운바탕', 'Gowun Batang', 400], ['고운바탕 굵게', 'Gowun Batang', 700], ['송명', 'Song Myung', 400], ['나눔손글씨 펜', 'Nanum Pen Script', 400], ['나눔손글씨 붓', 'Nanum Brush Script', 400],
 ].map(([label, family, weight]) => ({ label, family, weight, id: `${family}|${weight}` }));
 
 export async function loadFont(family, weight, text) {
