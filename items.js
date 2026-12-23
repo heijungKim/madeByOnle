@@ -12,7 +12,7 @@ export const PLACES = [
   { id: 'desk', name: '책상이나 계산대', first: 'qr' }, { id: 'wall', name: '벽 꾸미기', first: 'panel' }, { id: 'gift', name: '선물하기', first: 'frame' },
 ];
 // sizes: 바로 고를 수 있는 크기(mm), des: 첫 디자인(compose.js), env: 미리보기 배경
-const it = (id, product, place, name, short, desc, sizes, options, o) => ({ id, product, place, name, short, desc, sizes, w: sizes[0][0], h: sizes[0][1], options, img: `./img/${id}.jpg`, font: 'bat', ...o });
+const it = (id, product, place, name, short, desc, sizes, options, o) => ({ id, product, place, name, short, desc, sizes, w: sizes[0][0], h: sizes[0][1], options, img: `./img/${id}.jpg`, font: 'gm', ...o });
 const A = (color, hole, shape = 'rect', thick = '5t') => ({ thick, color, shape, hole });
 export const ITEMS = [
   it('frame', 'acrylic', 'gift', '아크릴 포토액자', '포토액자', '사진을 유리처럼 맑은 판에 담아 세워 두는 액자입니다.', [[210, 148], [297, 210], [200, 200]], A('clear', 'base'), { des: 'dune', text: '우리 가족', env: 'desk' }),

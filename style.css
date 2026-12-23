@@ -1,7 +1,10 @@
-/* 흰 바탕, 나무와 모래빛, 가는 바탕체 제목 */
+/* 흰 바탕, 나무와 모래빛. 제목은 G마켓 산스, 본문은 프리텐다드(모두 SIL OFL 1.1) */
+@font-face { font-family: "Gmarket Sans"; font-weight: 300; font-display: swap; src: url(./fonts/gmarket/GmarketSansLight.woff2) format("woff2"); }
+@font-face { font-family: "Gmarket Sans"; font-weight: 500; font-display: swap; src: url(./fonts/gmarket/GmarketSansMedium.woff2) format("woff2"); }
+@font-face { font-family: "Gmarket Sans"; font-weight: 700; font-display: swap; src: url(./fonts/gmarket/GmarketSansBold.woff2) format("woff2"); }
 :root {
   --ink: #2b2622; --muted: #6f645a; --line: #e6ddd2; --edge: #94877a; --sand: #f4eee6; --ground: #faf7f2; --stage: #efe8de; --wood: #7d5f3e; --paper: #fff; --red: #a03522;
-  --font: "Gothic A1", "Apple SD Gothic Neo", sans-serif; --title: "Gowun Batang", "Nanum Myeongjo", serif; --g: 40px;
+  --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif; --title: "Gmarket Sans", "Pretendard Variable", sans-serif; --g: 40px;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 20px; }

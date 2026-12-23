@@ -7,15 +7,15 @@ export const TEMPLATES = [
   { name: '문 여는 날', make: async (w, h) => ({
     background: '#2b2622',
     objects: [
-      await text(w > h * 1.4 ? '오늘, 문을 엽니다' : '오늘,\n문을\n엽니다', 'Gowun Batang', 700, w / 2, h * 0.44, w * 0.8, h * 0.5, '#f3e8da'),
-      await text('가게 이름을 적어 주세요', 'Gowun Batang', 700, w / 2, h * 0.83, w * 0.6, h * 0.11, '#cdb798'),
+      await text(w > h * 1.4 ? '오늘, 문을 엽니다' : '오늘,\n문을\n엽니다', 'Gmarket Sans', 700, w / 2, h * 0.44, w * 0.8, h * 0.5, '#f3e8da'),
+      await text('가게 이름을 적어 주세요', 'Gmarket Sans', 700, w / 2, h * 0.83, w * 0.6, h * 0.11, '#cdb798'),
     ] }) },
   { name: '축하하는 날', make: async (w, h) => ({
     background: '#f4eee6',
     objects: [
       new fabric.Ellipse({ originX: 'left', originY: 'top', left: w / 2 - Math.min(w, h) * 0.46, top: h / 2 - Math.min(w, h) * 0.46, rx: Math.min(w, h) * 0.46, ry: Math.min(w, h) * 0.46, fill: '#ffffff' }),
-      await text(w > h * 1.4 ? '생일 축하해' : '생일\n축하해', 'Gowun Batang', 700, w / 2, h * 0.46, w * 0.78, h * 0.42, '#7a3b30'),
-      await text('늘 고마운 마음을 담아', 'Gowun Batang', 700, w / 2, h * 0.8, w * 0.5, h * 0.09, '#6f645a'),
+      await text(w > h * 1.4 ? '생일 축하해' : '생일\n축하해', 'Gmarket Sans', 700, w / 2, h * 0.46, w * 0.78, h * 0.42, '#7a3b30'),
+      await text('늘 고마운 마음을 담아', 'Gmarket Sans', 700, w / 2, h * 0.8, w * 0.5, h * 0.09, '#6f645a'),
     ] }) },
   { name: '임대 문의', make: async (w, h) => ({
     background: '#ffd21f',

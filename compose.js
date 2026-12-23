@@ -24,7 +24,8 @@ export const DESIGNS = [
   { id: 'char', n: '먹색', ink: '#efe4d4', at: .5 },
 ].map(d => (['plain', 'line'].includes(d.id) ? d : { ...d, img: `./img/d-${d.id}.jpg` }));
 export const MAKER_FONTS = [
-  { id: 'bat', n: '바탕체', family: 'Gowun Batang', spacing: 40 }, { id: 'sans', n: '고딕체', family: 'Gothic A1', spacing: 0 }, { id: 'serif', n: '명조체', family: 'Song Myung', spacing: 40 },
+  { id: 'gm', n: 'G마켓 산스', family: 'Gmarket Sans', w: 500, spacing: 0 }, { id: 'sans', n: '프리텐다드', family: 'Pretendard Variable', spacing: 0 },
+  { id: 'bat', n: '바탕체', family: 'Gowun Batang', spacing: 40 }, { id: 'serif', n: '명조체', family: 'Song Myung', spacing: 40 },
   { id: 'pen', n: '손글씨', family: 'Nanum Pen Script', spacing: 0 }, { id: 'brush', n: '붓글씨', family: 'Nanum Brush Script', spacing: 0 },
 ];
 export const INKS = [['auto', '자동'], ['#2b2622', '먹색'], ['#ffffff', '흰색'], ['#7d5f3e', '브론즈'], ['#5d604d', '올리브'], ['#7a3b30', '벽돌']];
@@ -64,20 +65,20 @@ export async function compose(s) {
   const put = async (...a) => objs.push(await text(...a, ink, { ...o, cap: w * .14 }));
   if (s.kind === 'qr') {
     const q = Math.min(w * .58, h * .5), y = h * .56;
-    if (body) await put(body, f.family, 400, w / 2, h * .16, w * .8, h * .13);
+    if (body) await put(body, f.family, f.w ?? 400, w / 2, h * .16, w * .8, h * .13);
     if (s.qr) objs.push(await cover(s.qr, w / 2 - q / 2, y - q / 2, q, q));
   } else if (rows.length > 1 && rows.slice(1).every(r => /\S\s+[\d,]+원?$/.test(r))) {
     // 메뉴판: 이름은 왼쪽, 가격은 오른쪽으로 맞춥니다.
     const sp = rows.slice(1).map(r => /^(.*\S)\s+([\d,]+원?)$/.exec(r)), n = sp.length, bh = Math.min(h * (d.side && !side ? .38 : .5), n * h * .1), bw = side ? w * .42 : w * .72, x0 = cx - bw / 2, top = h * .3;
-    await put(rows[0], f.family, 400, cx, h * .17, bw, h * .11);
+    await put(rows[0], f.family, f.w ?? 400, cx, h * .17, bw, h * .11);
     objs.push(new fabric.Rect({ ...LT, left: x0, top: h * .245, width: bw, height: Math.max(.3, h * .0015), fill: ink, strokeWidth: 0 }));
-    const l = await text(sp.map(x => x[1]).join('\n'), f.family, 400, cx, top + bh / 2, bw * .66, bh, ink, { ...o, lineHeight: 1.5, textAlign: 'left', cap: w * .07 });
-    const r = await text(sp.map(x => x[2]).join('\n'), f.family, 400, cx, top + bh / 2, bw, bh, ink, { ...o, lineHeight: 1.5, textAlign: 'right', cap: l.fontSize });
+    const l = await text(sp.map(x => x[1]).join('\n'), f.family, f.w ?? 400, cx, top + bh / 2, bw * .66, bh, ink, { ...o, lineHeight: 1.5, textAlign: 'left', cap: w * .07 });
+    const r = await text(sp.map(x => x[2]).join('\n'), f.family, f.w ?? 400, cx, top + bh / 2, bw, bh, ink, { ...o, lineHeight: 1.5, textAlign: 'right', cap: l.fontSize });
     l.setPositionByOrigin(new fabric.Point(x0, top + bh / 2), 'left', 'center'); r.setPositionByOrigin(new fabric.Point(x0 + bw, top + bh / 2), 'right', 'center');
     l.setCoords(); r.setCoords(); objs.push(l, r);
   } else if (body) {
     const mid = !d.img || wide || s.options.shape === 'oval', hand = f.id === 'pen' || f.id === 'brush';
-    await put(body, f.family, 400, cx, h * (mid ? .5 : d.at), tw, h * (wide ? (hand ? .7 : .46) : d.at === .5 || !d.img ? .5 : .24));
+    await put(body, f.family, f.w ?? 400, cx, h * (mid ? .5 : d.at), tw, h * (wide ? (hand ? .7 : .46) : d.at === .5 || !d.img ? .5 : .24));
   }
   return { json: { background, objects: objs.map(toJson) }, dpi, ink };
 }
