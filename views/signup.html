@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko">
+<head><!--head--><title>회원가입 | {{shop}}</title></head>
+<body>
+<!--header-->
+<main class="auth"><div class="pic"><img src="/img/frame.jpg" alt="" style="object-position:50% 70%"></div><div class="box"><h1>회원가입</h1><p>한 번 가입해 두면 다음 주문부터 주소를 다시 쓰지 않아도 됩니다.</p>
+<form id="auth" data-go="/signup" novalidate><label class="f">이메일<input name="email" type="email" autocomplete="username" required></label><label class="f">비밀번호<input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="8자 이상"></label><label class="f">비밀번호 확인<input name="again" type="password" autocomplete="new-password" required></label>
+<label class="f">이름<input name="name" autocomplete="name" maxlength="50" required></label><label class="f">연락처<input name="phone" type="tel" autocomplete="tel" placeholder="01012345678" required></label>
+<fieldset class="agree"><legend class="sr">필수 동의</legend><label><input type="checkbox" name="agreeAge"> <span>(필수) 만 14세 이상입니다.</span></label><label><input type="checkbox" name="agreeTerms"> <span>(필수) <a href="/terms" target="_blank">이용약관</a>에 동의합니다.</span></label>
+<label><input type="checkbox" name="agreePrivacy"> <span>(필수) 회원 관리를 위해 이메일, 이름, 연락처를 탈퇴할 때까지 보관하는 데 동의합니다. 동의하지 않아도 비회원으로 주문할 수 있습니다. <a href="/privacy" target="_blank">개인정보처리방침</a></span></label></fieldset>
+<p class="error" id="err" role="alert"></p><button class="btn">가입하기</button></form><p class="links"><a href="/login">이미 회원입니다</a></p></div></main>
+<!--footer-->
+<script type="module" src="/js/auth.js"></script>
+</body></html>

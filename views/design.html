@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head><!--head--><title>디자인 | {{shop}}</title>
+<link rel="stylesheet" href="/css/fonts.css"></head>
+<body class="editor-page">
+<!--header-->
+<main class="editor">
+  <aside class="panel spec">
+    <h1 class="sr">디자인 편집기</h1>
+    <form id="spec">
+      <label class="f">상품<select name="product"></select></label>
+      <div class="row" id="sizeRow"></div>
+      <div id="options"></div>
+      <label class="f">제작 요청사항<textarea name="note" rows="3" maxlength="1000" placeholder="예: 로고 색은 원본 그대로 맞춰 주세요"></textarea></label>
+    </form>
+  </aside>
+
+  <section class="work">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabDraw" aria-selected="true">직접 디자인</button>
+      <button role="tab" id="tabFile" aria-selected="false">완성 파일 올리기</button>
+    </div>
+    <div id="drawPane" class="draw">
+      <div class="tools" role="toolbar" aria-label="편집 도구">
+        <button data-act="text">글자</button>
+        <label class="toolbtn">사진·로고<input type="file" id="imgInput" accept=".png,.jpg,.jpeg,.webp" class="sr"></label>
+        <button data-act="rect">사각형</button>
+        <button data-act="ellipse">원</button>
+        <label class="toolbtn">배경색<input type="color" id="bg" value="#ffffff"></label>
+        <button data-act="bgnone" id="bgnone">배경 없음</button>
+        <span class="sep"></span>
+        <button data-act="undo" id="undo" aria-label="실행 취소">되돌리기</button>
+        <button data-act="redo" id="redo" aria-label="다시 실행">다시</button>
+      </div>
+      <div class="board mat" id="board">
+        <canvas id="cv"></canvas>
+        <div class="zoom"><button data-act="zoomout" aria-label="축소">−</button><button data-act="fit">맞춤</button><button data-act="zoomin" aria-label="확대">+</button></div>
+        <p class="legend" id="legend"></p>
+      </div>
+    </div>
+    <div id="filePane" class="filepane" hidden>
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" class="sr" accept=".ai,.pdf,.psd,.eps,.svg,.png,.jpg,.jpeg,.tif,.tiff,.zip">
+        <strong>완성된 파일을 여기에 놓거나 눌러서 선택하세요</strong>
+        <span>AI, PDF, PSD, EPS, SVG, PNG, JPG, TIF, ZIP / 300MB까지</span>
+      </label>
+      <p id="fileState" class="filestate" role="status"></p>
+      <ul class="hints">
+        <li>글자는 윤곽선(아웃라인)으로 바꿔 주세요.</li>
+        <li>왼쪽에 입력한 크기와 파일의 비율이 같아야 합니다.</li>
+        <li>사진은 실제 크기 기준 <b id="hintDpi"></b> 이상을 권장합니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <aside class="panel props" id="props"></aside>
+
+  <div class="buybar">
+    <p class="price"><span id="price">-</span><small id="priceNote"></small></p>
+    <label class="f qty">수량<input id="qty" type="number" inputmode="numeric" min="1" max="1000" value="1"></label>
+    <button class="btn" id="add">장바구니에 담기</button>
+  </div>
+</main>
+<script src="/vendor/fabric.min.js"></script>
+<script type="module" src="/js/editor.js"></script>
+</body></html>

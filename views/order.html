@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<head><!--head--><title>주문 조회 | {{shop}}</title></head>
+<body>
+<!--header-->
+<main class="wrap narrowpage">
+  <h1>주문 조회</h1>
+  <form id="look" class="look">
+    <label class="f">주문번호<input name="orderId" required autocomplete="off" placeholder="260101-ABCDEFGHJK"></label>
+    <label class="f">주문할 때 입력한 연락처<input name="phone" type="tel" required autocomplete="tel"></label>
+    <button class="btn">조회하기</button>
+    <p class="error" role="alert" id="err"></p>
+  </form>
+  <div id="out"></div>
+</main>
+<!--footer-->
+<script type="module" src="/js/order.js"></script>
+</body></html>

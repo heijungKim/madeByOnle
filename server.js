@@ -1,0 +1,35 @@
+import { existsSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { createApp } from './src/app.js';
+import { cleanup } from './src/cleanup.js';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
+const e = process.env;
+const production = e.NODE_ENV === 'production';
+const payMode = e.TOSS_CLIENT_KEY && e.TOSS_SECRET_KEY ? 'toss' : 'demo';
+
+if (production && payMode === 'demo') {
+  console.error('운영 모드에서는 TOSS_CLIENT_KEY와 TOSS_SECRET_KEY가 필요합니다. (없으면 결제 없이 주문이 완료됩니다)');
+  process.exit(1);
+}
+if (production && !e.ADMIN_PASSWORD) {
+  console.error('운영 모드에서는 ADMIN_PASSWORD가 필요합니다.');
+  process.exit(1);
+}
+const adminPassword = e.ADMIN_PASSWORD || randomBytes(6).toString('hex');
+const dataDir = e.DATA_DIR || 'data';
+
+const app = createApp({
+  dataDir, adminPassword, payMode,
+  tossClientKey: e.TOSS_CLIENT_KEY, tossSecretKey: e.TOSS_SECRET_KEY,
+  secureCookie: production, trustProxy: e.TRUST_PROXY === '1',
+});
+const runCleanup = () => cleanup(app.locals.db, dataDir).catch(err => console.error('[정리 실패]', err));
+runCleanup();
+setInterval(runCleanup, 86_400_000).unref();
+
+const port = Number(e.PORT) || 3000;
+app.listen(port, () => {
+  console.log(`http://localhost:${port}  (결제: ${payMode === 'toss' ? '토스페이먼츠' : '테스트 모드, 실제 결제 없음'})`);
+  if (!e.ADMIN_PASSWORD) console.log(`관리자 임시 비밀번호: ${adminPassword}`);
+});
