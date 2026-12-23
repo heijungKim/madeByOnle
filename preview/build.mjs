@@ -88,7 +88,7 @@ ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}
 ${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'validate', 'pricing', 'home'].map(f => `<link rel="modulepreload" href="./${f}.js">`).join('\n')}
 </head>
 <body>
-<div class="pvbar"><p>미리보기입니다. 실제로 주문되거나 결제되지 않습니다.</p><a href="/" data-v="shop">고객 화면</a><a href="/admin" data-v="admin">관리자 화면</a></div>
+<aside class="pvbar" aria-label="미리보기 안내"><p>미리보기입니다. 실제로 주문되거나 결제되지 않습니다.</p><a href="/" data-v="shop">고객 화면</a><a href="/admin" data-v="admin">관리자 화면</a></aside>
 <div id="app"></div>
 <script defer src="./fabric.min.js"></script>
 <script type="module" src="./main.js"></script>

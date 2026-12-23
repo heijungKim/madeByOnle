@@ -5,7 +5,7 @@
 <body class="editor-page">
 <!--header-->
 <main class="editor">
-  <aside class="panel spec">
+  <aside class="panel spec" aria-label="제품과 크기">
     <h1 class="sr">디자인 편집기</h1>
     <form id="spec">
       <label class="f">상품<select name="product"></select></label>
@@ -29,7 +29,7 @@
         <label class="toolbtn">배경색<input type="color" id="bg" value="#ffffff"></label>
         <button data-act="bgnone" id="bgnone">배경 없음</button>
         <span class="sep"></span>
-        <button data-act="undo" id="undo" aria-label="실행 취소">되돌리기</button>
+        <button data-act="undo" id="undo">되돌리기</button>
         <button data-act="redo" id="redo" aria-label="다시 실행">다시</button>
       </div>
       <div class="board mat" id="board">

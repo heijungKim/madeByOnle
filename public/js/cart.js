@@ -19,7 +19,7 @@ async function refresh() {
   }
   $('#empty').hidden = items.length > 0; $('#full').hidden = !items.length;
   if (!items.length) return;
-  $('#items').innerHTML = q.lines.map((l, i) => `<li>${thumb(l)}<div><h3>${esc(l.productName)} ${dim(l.w, l.h)}</h3><p class="muted">${esc(l.optionText)}</p>
+  $('#items').innerHTML = q.lines.map((l, i) => `<li>${thumb(l)}<div><h3 aria-level="2">${esc(l.productName)} ${dim(l.w, l.h)}</h3><p class="muted">${esc(l.optionText)}</p>
     <div class="acts"><label>수량 <input type="number" inputmode="numeric" min="1" max="1000" value="${l.qty}" data-qty="${i}"></label>${dim(l.w, l.h) ? `<a href="/design?design=${l.designId}">수정</a>` : ''}<button type="button" data-del="${i}">삭제</button></div></div>
     <p class="amt">${nf(l.total)}원${l.rate ? `<small>${l.rate}% 할인 적용</small>` : ''}</p></li>`).join('');
   $('#sItems').textContent = `${nf(q.itemsTotal)}원`;

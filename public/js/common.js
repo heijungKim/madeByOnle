@@ -34,7 +34,7 @@ export function upload(path, file, onProgress) {
 export const cart = {
   get() { try { const c = JSON.parse(localStorage.getItem('cart')); return Array.isArray(c) ? c : []; } catch { return []; } },
   set(items) { localStorage.setItem('cart', JSON.stringify(items)); this.badge(); },
-  badge() { const el = $('#cartCount'), n = this.get().length; if (el) { el.textContent = n; el.hidden = !n; } },
+  badge() { const el = $('#cartCount'), n = this.get().length; if (el) { el.textContent = n; el.hidden = !n; el.parentElement.setAttribute('aria-label', n ? `장바구니 ${n}` : '장바구니'); } },
 };
 
 // 머리글: 로그인 상태와 장바구니 수
