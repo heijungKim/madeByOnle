@@ -47,3 +47,5 @@ export function shippingFee(itemsTotal, method, shop) {
 export const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
 /** 크기 표기. 디자인 없는 기성품(1×1)은 규격 옵션으로 보이므로 비웁니다. */
 export const dim = (w, h) => (w === 1 && h === 1 ? '' : `${Number(w).toLocaleString('ko-KR')} × ${Number(h).toLocaleString('ko-KR')}mm`);
+const BANK = { '03': '기업', '06': '국민', '07': '수협', '11': '농협', '20': '우리', '23': 'SC제일', '31': 'iM뱅크', '32': '부산', '34': '광주', '35': '제주', '37': '전북', '39': '경남', '45': '새마을금고', '48': '신협', '71': '우체국', '81': '하나', '88': '신한', '89': '케이뱅크', '90': '카카오뱅크', '92': '토스뱅크' };
+export const vbankText = v => `${BANK[v.bankCode] ?? `은행코드 ${v.bankCode}`} ${v.accountNumber}, ${String(v.dueDate ?? '').replace('T', ' ').slice(0, 16)}까지`;

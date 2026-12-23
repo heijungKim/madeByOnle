@@ -23,11 +23,22 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/song-myung@5.3.2/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nanum-brush-script@5.3.1/400.css">
 <link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./pages.js">
+<link rel="modulepreload" href="./common.js">
+<link rel="modulepreload" href="./items.js">
+<link rel="modulepreload" href="./runtime.js">
+<link rel="modulepreload" href="./nav.js">
+<link rel="modulepreload" href="./vars.js">
+<link rel="modulepreload" href="./catalog.js">
+<link rel="modulepreload" href="./validate.js">
+<link rel="modulepreload" href="./pricing.js">
+<link rel="modulepreload" href="./home.js">
 </head>
 <body>
 <div class="pvbar"><p>미리보기입니다. 실제로 주문되거나 결제되지 않습니다.</p><a href="/" data-v="shop">고객 화면</a><a href="/admin" data-v="admin">관리자 화면</a></div>
-<div id="app"><p class="wrap">불러오는 중입니다.</p></div>
-<script src="./fabric.min.js"></script>
+<div id="app"></div>
+<script defer src="./fabric.min.js"></script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
