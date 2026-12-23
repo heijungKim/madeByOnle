@@ -14,7 +14,7 @@ const toMake = () => $('#make').scrollIntoView();
 $('#places').innerHTML = PLACES.map(p => `<button type="button" class="txt" data-first="${p.first}">${p.name}</button>`).join('');
 $('#places').onclick = e => { const id = e.target.dataset.first; if (id) maker.pick(id); };
 
-const TABS = [['banner', '현수막', 'material', 'banner'], ['sheet', '켈지', 'material', 'kelji'], ['print', '포스터', 'material', 'print'], ['acrylic', '아크릴', 'color', 'frame']];
+const TABS = [['banner', '현수막', 'material', 'banner'], ['sheet', '켈지', 'material', 'kelji'], ['print', '포스터', 'material', 'print'], ['acrylic', '아크릴', 'color', 'panel']];
 function guide(id) {
   const [, , key, item] = TABS.find(t => t[0] === id), p = catalog.find(x => x.id === id);
   $('#matTabs').innerHTML = TABS.map(([k, n]) => `<button type="button" class="txt" data-tab="${k}" aria-pressed="${k === id}">${n}</button>`).join('');

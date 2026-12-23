@@ -5,12 +5,12 @@ import { ask } from './runtime.js';
 
 export default async function () {
 
-// 화면 이동은 여기서 천천히 움직이고, 멈춘 뒤의 위치 고정은 CSS 스크롤 스냅이 맡습니다. 등장 효과는 CSS의 data-fx별 규칙입니다.
+// 화면 이동은 여기서 움직이고, 멈춘 뒤의 위치 고정은 CSS 스크롤 스냅이 맡습니다. 등장 효과는 CSS의 data-fx별 규칙입니다.
 const box = $('.slides'), root = box.closest('.home'), dots = $('.dots'), all = [...box.querySelectorAll('.slide')];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const PACE = 1500; // 한 화면이 넘어가는 시간(ms)
+const PACE = 450; // 한 화면이 넘어가는 시간(ms)
 let now = 0, run = 0;
-const ease = t => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const ease = t => 1 - (1 - t) ** 3; // 굴리는 즉시 움직이고 끝에서 부드럽게 멈춥니다.
 const topOf = i => all[i].getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
 const halt = () => { cancelAnimationFrame(run); run = 0; box.style.scrollSnapType = ''; };
 const rest = () => all.forEach((s, k) => k !== now && s.classList.remove('on'));
@@ -18,12 +18,12 @@ function go(i, ms = PACE) {
   i = Math.max(0, Math.min(all.length - 1, i)); halt();
   const from = box.scrollTop, way = topOf(i) - from;
   if (calm.matches || Math.abs(way) < 2) { box.scrollTop = from + way; return show(i); }
-  ms += Math.min(700, Math.max(0, Math.abs(i - now) - 1) * 150);
+  ms += Math.min(200, Math.max(0, Math.abs(i - now) - 1) * 40);
   box.style.scrollSnapType = 'none';
   const t0 = performance.now(); let shown = false;
   const step = t => {
     const k = Math.min(1, Math.max(0, (t - t0) / ms)); box.scrollTop = from + way * ease(k);
-    if (!shown && k > .2) { shown = true; show(i); }
+    if (!shown) { shown = true; show(i); }
     if (k < 1) run = requestAnimationFrame(step); else { halt(); rest(); }
   };
   run = requestAnimationFrame(step);
@@ -65,17 +65,17 @@ box.addEventListener('wheel', e => {
   e.preventDefault();
   const fresh = t - last > 140 || n > size * 1.6; last = t; size = n;
   if (t < quiet || !fresh || !d) return;
-  quiet = t + PACE + 100; go(now + d);
+  quiet = t + PACE + 30; go(now + d);
 }, { passive: false });
 
-// 손가락으로 밀면 화면이 따라오다가, 놓으면 같은 속도로 천천히 넘어갑니다. 화면보다 긴 슬라이드와 가로 밀기는 브라우저에 맡깁니다.
+// 손가락으로 밀면 화면이 따라오다가, 놓으면 바로 넘어갑니다. 화면보다 긴 슬라이드와 가로 밀기는 브라우저에 맡깁니다.
 let hold = null;
 box.addEventListener('touchstart', e => {
   hold = e.touches.length > 1 || box.clientHeight <= 560 || calm.matches ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now(), busy: !!run };
 }, { passive: true });
 box.addEventListener('touchmove', e => {
   if (!hold) return;
-  if (e.touches.length > 1) { if (hold.on) go(now, 500); hold = null; return; }
+  if (e.touches.length > 1) { if (hold.on) go(now, 250); hold = null; return; }
   const dx = e.touches[0].clientX - hold.x, dy = e.touches[0].clientY - hold.y;
   if (hold.busy) { if (e.cancelable) e.preventDefault(); return; }
   if (!hold.on) {
@@ -90,7 +90,7 @@ const drop = e => {
   const h = hold; hold = null; if (!h?.on) return;
   if (e.cancelable) e.preventDefault();
   const far = -h.dy * h.on, quick = performance.now() - h.t < 300;
-  e.type === 'touchend' && far > (quick ? 24 : 70) ? go(now + h.on, 1250) : go(now, 500);
+  e.type === 'touchend' && far > (quick ? 24 : 70) ? go(now + h.on, 380) : go(now, 250);
 };
 box.addEventListener('touchend', drop); box.addEventListener('touchcancel', drop);
 
