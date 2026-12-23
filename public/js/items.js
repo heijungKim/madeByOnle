@@ -8,7 +8,7 @@ export const CATS = [
   { id: 'board', name: '보드·안내판', products: ['foam', 'pvc'], desc: '전시장 안에서도, 가게 바깥에서도 반듯하게 섭니다.' },
 ];
 export const PLACES = [
-  { id: 'shop', name: '가게 앞에 걸기', first: 'sign' }, { id: 'street', name: '거리나 행사장', first: 'banner' },
+  { id: 'shop', name: '가게 앞에 걸기', first: 'xbanner' }, { id: 'street', name: '거리나 행사장', first: 'banner' },
   { id: 'desk', name: '책상이나 계산대', first: 'qr' }, { id: 'wall', name: '벽 꾸미기', first: 'panel' }, { id: 'gift', name: '선물하기', first: 'frame' },
 ];
 // sizes: 바로 고를 수 있는 크기(mm), des: 첫 디자인(compose.js), env: 미리보기 배경
@@ -16,7 +16,6 @@ const it = (id, product, place, name, short, desc, sizes, options, o) => ({ id, 
 const A = (color, hole, shape = 'rect', thick = '5t') => ({ thick, color, shape, hole });
 export const ITEMS = [
   it('frame', 'acrylic', 'gift', '아크릴 포토액자', '포토액자', '사진을 유리처럼 맑은 판에 담아 세워 두는 액자입니다.', [[210, 148], [297, 210], [200, 200]], A('clear', 'base'), { des: 'dune', text: '우리 가족', env: 'desk' }),
-  it('sign', 'acrylic', 'shop', '아크릴 간판', '간판', '뒤에서 은은하게 빛이 번지는 실내외 간판입니다.', [[1200, 300], [2000, 500], [2400, 600]], A('white', 'led', 'rect', '10t'), { des: 'plain', text: '오늘 왔어요', env: 'shop', wide: 1 }),
   it('banner', 'banner', 'street', '실사 현수막', '현수막', '행사와 개업, 거리에 거는 큰 천 출력물입니다.', [[3000, 900], [5000, 900], [5000, 1500]], { material: 'cloth', finish: 'eyelet' }, { des: 'sea', text: '오늘도, 좋은 하루', env: 'street', wide: 1 }),
   it('name', 'acrylic', 'desk', '아크릴 명패', '명패', '책상 위에 두는 맑고 도톰한 이름표입니다.', [[200, 60], [250, 70], [300, 80]], A('clear', 'base', 'rect', '10t'), { des: 'plain', text: '대표이사 홍길동', env: 'desk', wide: 1 }),
   it('menu', 'acrylic', 'desk', '아크릴 메뉴판', '메뉴판', '계산대와 테이블에 세워 두는 차분한 메뉴판입니다.', [[210, 297], [297, 420], [250, 250]], A('black', 'easel'), { des: 'char', text: '오늘의 메뉴\n아메리카노 4,500\n카페라떼 5,000\n레몬에이드 6,000\n치즈케이크 7,000', env: 'desk', kind: 'menu' }),

@@ -1,6 +1,6 @@
 // 상품·가격 기본값. 최초 실행 때 DB에 저장되며 이후에는 관리자 > 가격 설정에서 수정합니다.
 // 금액은 모두 부가세 포함 원 단위입니다. 2026년 12월에 공개된 업체 가격을 참고한 시세 수준의 임시 단가이며,
-// 시트·아크릴·타공, 메쉬·타포린·출력물 소재, 받침대·뒷조명·칼선·나무 걸이는 자료가 적어 추정한 값입니다. 오픈 전에 원가와 맞는지 확인하세요.
+// 시트·아크릴·타공, 메쉬·타포린·출력물 소재, 받침대·칼선·나무 걸이는 자료가 적어 추정한 값입니다. 오픈 전에 원가와 맞는지 확인하세요.
 // perM2: 1㎡당 금액, each: 1개당 금액
 const c = (id, label, perM2 = 0, each = 0) => ({ id, label, perM2, each });
 
@@ -35,7 +35,7 @@ export const defaultCatalog = [
     ],
   },
   {
-    id: 'xbanner', name: 'X배너', desc: '매장 앞과 전시장에 세우는 입간판',
+    id: 'xbanner', name: 'X배너', desc: '매장 앞과 전시장에 세우는 세로 배너',
     base: 0, min: 0, size: { w: 600, h: 1800 }, fixedSizes: [[600, 1800], [500, 1600]],
     safe: 30, bleed: 0, minDpi: 72, exportDpi: 150,
     options: [
@@ -51,7 +51,7 @@ export const defaultCatalog = [
       { key: 'thick', label: '두께', choices: [c('3t', '3T', 200000), c('5t', '5T', 260000), c('10t', '10T', 450000)] },
       { key: 'color', label: '소재', choices: [c('clear', '투명 아크릴'), c('frost', '반투명 아크릴', 26000), c('white', '유백 아크릴'), c('black', '블랙 아크릴'), c('gold', '골드 미러', 130000)] },
       { key: 'shape', label: '재단 모양', choices: [c('rect', '사각'), c('round', '둥근 모서리', 0, 2000), c('oval', '원·타원', 0, 4000), c('arch', '위쪽 아치', 0, 4000), c('custom', '도안 모양대로', 0, 8000)] },
-      { key: 'hole', label: '고정 방식', choices: [c('none', '판만'), c('base', '투명 받침대', 0, 4000), c('wood', '나무 받침', 0, 5000), c('easel', '뒷받침으로 세우기', 0, 4000), c('hole4', '모서리 4곳 타공', 0, 4000), c('standoff', '벽에 나사 고정', 0, 8000), c('led', '뒷조명', 0, 60000)] },
+      { key: 'hole', label: '고정 방식', choices: [c('none', '판만'), c('base', '투명 받침대', 0, 4000), c('wood', '나무 받침', 0, 5000), c('easel', '뒷받침으로 세우기', 0, 4000), c('hole4', '모서리 4곳 타공', 0, 4000), c('standoff', '벽에 나사 고정', 0, 8000)] },
     ],
   },
   {
@@ -64,7 +64,7 @@ export const defaultCatalog = [
     ],
   },
   {
-    id: 'pvc', name: '포맥스', desc: '실외에도 쓰는 단단한 PVC 보드 간판',
+    id: 'pvc', name: '포맥스', desc: '실외에도 쓰는 단단한 PVC 보드',
     base: 0, min: 11000, size: { w: 900, h: 600 }, minSide: 100, maxShort: 1200, maxLong: 2400,
     safe: 5, bleed: 3, minDpi: 100, exportDpi: 150,
     options: [

@@ -199,7 +199,7 @@ test('회원: 가입, 주문 연결, 비밀번호 변경·재설정, 탈퇴', as
 });
 
 test('문의와 공지', async () => {
-  const q = { kind: '견적', name: '홍길동', phone: '010-1234-5678', email: '', message: '간판 문의합니다', agree: true };
+  const q = { kind: '견적', name: '홍길동', phone: '010-1234-5678', email: '', message: '명패 문의합니다', agree: true };
   assert.equal((await call('/api/inquiries', { ...q, agree: false })).status, 400);
   assert.equal((await call('/api/inquiries', q)).status, 200);
   assert.equal((await call('/api/admin/inquiries')).status, 401);
