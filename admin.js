@@ -176,18 +176,19 @@ function prices(id) {
   show();
 }
 
-const KIND = { 'owner-paid': '사장님 메일', discord: '디스코드', 'buyer-paid': '손님 주문 확인 메일', 'buyer-waiting': '손님 입금 안내 메일' };
+const HOOKS = { discord: ['discordUrl', '새 주문', '새 주문이 결제되면 알림'], discordInquiry: ['discordInquiryUrl', '문의', '새 문의가 들어오면 알림'], discordSignup: ['discordSignupUrl', '회원가입', '새 회원이 가입하면 알림'] };
+const KIND = { inquiry: '문의 디스코드', signup: '가입 디스코드', 'owner-paid': '사장님 메일', discord: '주문 디스코드', 'buyer-paid': '손님 주문 확인 메일', 'buyer-waiting': '손님 입금 안내 메일' };
 async function notify(given, msg = '') {
   const { settings: s, shopEmail, log, preview } = given ?? await api('/admin/notify');
   const off = preview ? 'disabled' : '';
-  const secret = (k, has, label, ph, help) => `<label class="f">${label}<input name="${k}" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? '저장되어 있습니다. 바꿀 때만 입력하세요.' : ph}" ${off}></label><p class="muted help">${help}</p>${has ? `<label class="chk"><input type="checkbox" name="clear-${k}"> 저장된 값 지우기</label>` : ''}`;
+  const secret = (k, has, label, ph, help) => `<label class="f">${label}<input name="${k}" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? '저장되어 있습니다. 바꿀 때만 입력하세요.' : ph}" ${off}></label>${help ? `<p class="muted help">${help}</p>` : ''}${has ? `<label class="chk"><input type="checkbox" name="clear-${k}"> 저장된 값 지우기</label>` : ''}`;
   const state = ok => `<span class="badge ${ok ? 'paid' : 'waiting'}">${ok ? '연결됨' : '연결 안 됨'}</span>`;
   const chk = (k, label) => `<label class="chk"><input type="checkbox" name="${k}" ${s[k] ? 'checked' : ''} ${off}> ${label}</label>`;
   main.innerHTML = `<h1>알림</h1>${preview ? '<p class="notice">둘러보기용 화면이라 여기서는 설정할 수 없습니다. 실제 쇼핑몰 서버의 관리자 화면에서 입력해 주세요.</p>' : ''}
   <form id="nf"><div class="ncols">
-    <section><h2>디스코드 ${state(s.hasDiscordUrl)}</h2>${chk('discord', '새 주문이 결제되면 디스코드로 알림')}
-      ${secret('discordUrl', s.hasDiscordUrl, '웹훅 주소', 'https://discord.com/api/webhooks/...', '디스코드에서 채널 편집 &gt; 연동 &gt; 웹후크 &gt; 새 웹후크 &gt; URL 복사')}
-      <button type="button" class="btn ghost small" data-test="discord" ${s.hasDiscordUrl ? '' : 'disabled'}>시험 알림 보내기</button></section>
+    <section><h2>디스코드</h2><p class="muted help">웹훅 주소는 디스코드에서 채널 편집 &gt; 연동 &gt; 웹후크 &gt; 새 웹후크 &gt; URL 복사로 가져옵니다. 채널마다 따로 만들 수 있습니다.</p>
+      ${Object.entries(HOOKS).map(([k, [url, name, label]]) => { const has = s[`has${url[0].toUpperCase()}${url.slice(1)}`]; return `<h3 style="margin-top:36px">${name} ${state(has)}</h3>${chk(k, label)}${secret(url, has, `${name} 웹훅 주소`, 'https://discord.com/api/webhooks/...')}
+      <button type="button" class="btn ghost small" data-test="${k}" ${has ? '' : 'disabled'}>${name} 시험 알림 보내기</button>`; }).join('')}</section>
     <section><h2>메일 ${state(s.hasResendKey && s.mailFrom)}</h2>${chk('mailOwner', '새 주문이 결제되면 나에게 메일')}${chk('mailBuyer', '손님에게 주문 확인과 입금 안내 메일')}
       <label class="f">알림 받을 메일<input name="mailTo" type="email" value="${esc(s.mailTo)}" placeholder="${esc(shopEmail || 'me@example.com')}" ${off}></label><p class="muted help">비워 두면 상점 정보의 이메일로 갑니다.</p>
       <label class="f">보내는 메일 주소<input name="mailFrom" type="email" value="${esc(s.mailFrom)}" placeholder="order@onle.kr" ${off}></label><p class="muted help">Resend에 등록된 도메인의 주소여야 합니다. 손님이 답장하면 상점 정보의 이메일로 옵니다.</p>
@@ -195,17 +196,17 @@ async function notify(given, msg = '') {
       <button type="button" class="btn ghost small" data-test="mail" ${s.hasResendKey && s.mailFrom ? '' : 'disabled'}>시험 메일 보내기</button></section></div>
     <label class="f" style="max-width:420px">쇼핑몰 주소 (알림 속 버튼이 여는 곳)<input name="siteUrl" type="url" value="${esc(s.siteUrl)}" ${off}></label>
     <button class="btn" ${off}>저장</button> <span id="saved" role="status">${esc(msg)}</span></form>
-  <h2>최근 보낸 알림</h2>${log.length ? `<div class="tablewrap"><table><thead><tr><th>시각</th><th>주문번호</th><th>종류</th><th>결과</th><th></th></tr></thead><tbody>${log.map(m => `<tr><td>${date(m.sent ?? m.created)}</td><td><a href="#orders/${m.order_id}">${m.order_id}</a></td><td>${KIND[m.kind]}</td><td class="w">${m.sent ? '보냄' : m.error ? `${m.next ? '다시 시도 예정' : '실패'}: ${esc(m.error)}` : '보내는 중'}</td><td>${m.sent ? '' : `<button class="btn ghost small" data-re="${m.id}">지금 다시 보내기</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">아직 보낸 알림이 없습니다.</p>'}`;
+  <h2>최근 보낸 알림</h2>${log.length ? `<div class="tablewrap"><table><thead><tr><th>시각</th><th>대상</th><th>종류</th><th>결과</th><th></th></tr></thead><tbody>${log.map(m => `<tr><td>${date(m.sent ?? m.created)}</td><td>${m.inquiry_id ? '<a href="#inquiries">문의</a>' : m.member_id ? '<a href="#members">회원</a>' : `<a href="#orders/${m.order_id}">${m.order_id}</a>`}</td><td>${KIND[m.kind]}</td><td class="w">${m.sent ? '보냄' : m.error ? `${m.next ? '다시 시도 예정' : '실패'}: ${esc(m.error)}` : '보내는 중'}</td><td>${m.sent ? '' : `<button class="btn ghost small" data-re="${m.id}">지금 다시 보내기</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">아직 보낸 알림이 없습니다.</p>'}`;
   const said = $('#saved');
   $('#nf').onsubmit = async e => {
-    e.preventDefault(); const f = e.target.elements, body = { clear: ['discordUrl', 'resendKey'].filter(k => f[`clear-${k}`]?.checked) };
-    for (const k of ['discord', 'mailOwner', 'mailBuyer']) body[k] = f[k].checked;
-    for (const k of ['discordUrl', 'mailTo', 'mailFrom', 'resendKey', 'siteUrl']) body[k] = f[k].value;
+    e.preventDefault(); const f = e.target.elements, body = { clear: [...Object.values(HOOKS).map(x => x[0]), 'resendKey'].filter(k => f[`clear-${k}`]?.checked) };
+    for (const k of [...Object.keys(HOOKS), 'mailOwner', 'mailBuyer']) body[k] = f[k].checked;
+    for (const k of [...Object.values(HOOKS).map(x => x[0]), 'mailTo', 'mailFrom', 'resendKey', 'siteUrl']) body[k] = f[k].value;
     try { await api('/admin/notify', body, 'PUT'); await notify(undefined, '저장했습니다. 시험 알림을 보내 확인해 보세요.'); } catch (x) { said.textContent = x.message; }
   };
   for (const b of main.querySelectorAll('[data-test]')) b.onclick = async () => {
     b.disabled = true; said.textContent = '보내는 중입니다.';
-    try { await api('/admin/notify/test', { channel: b.dataset.test }); said.textContent = b.dataset.test === 'discord' ? '보냈습니다. 디스코드를 확인해 주세요.' : '보냈습니다. 받은 메일함과 스팸함을 확인해 주세요.'; } catch (x) { said.textContent = x.message; }
+    try { await api('/admin/notify/test', { channel: b.dataset.test }); said.textContent = HOOKS[b.dataset.test] ? '보냈습니다. 디스코드를 확인해 주세요.' : '보냈습니다. 받은 메일함과 스팸함을 확인해 주세요.'; } catch (x) { said.textContent = x.message; }
     b.disabled = false;
   };
   for (const b of main.querySelectorAll('[data-re]')) b.onclick = async () => { b.disabled = true; try { await api(`/admin/notify/${b.dataset.re}/retry`, {}); await notify(); } catch (x) { said.textContent = x.message; } };
