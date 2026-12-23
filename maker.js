@@ -21,7 +21,7 @@ const PHRASES = {
 const BGS = [['#ffffff', '흰색'], ['#f0e8dd', '모래색'], ['#2b2622', '먹색'], ['#5d604d', '올리브'], ['#7a3b30', '벽돌색'], ['#8fa9ad', '물빛']];
 const OUT = [['', '없음'], ['#ffffff', '흰색'], ['#2b2622', '먹색']];
 const EXTRA = ['role', 'orig', 'cut', 'tone', 'name', 'lock'];
-const srcPath = s => s.replace(/^.*\/img\/d-/, '../img/d-');
+const srcPath = s => s.replace(/^.*\/img\/d-/, './img/d-');
 const PAD = 26; // 가장자리 손잡이가 보이도록 그림판을 판보다 넓게 둡니다.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 

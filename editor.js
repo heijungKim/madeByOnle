@@ -116,7 +116,7 @@ cv.on('object:moving', ({ target }) => {
 });
 
 // ── 저장·되돌리기 ──
-const srcPath = s => s.replace(/^.*\/img\/d-/, '../img/d-');
+const srcPath = s => s.replace(/^.*\/img\/d-/, './img/d-');
 const serialize = () => ({
   background: bg,
   objects: cv.toObject().objects.map(o => (o.src ? { ...o, src: srcPath(o.src) } : o)),
