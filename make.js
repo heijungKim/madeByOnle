@@ -9,7 +9,7 @@ export default async function () {
 
 const { catalog, shop } = await api('/config');
 const of = id => ITEMS.find(i => i.id === id);
-const maker = mountMaker($('#maker'), { catalog, shop, item: of('banner'), chooser: true });
+const maker = mountMaker($('#maker'), { catalog, shop, item: of('banner'), chooser: true, heading: 'h2' });
 const toMake = () => $('#make').scrollIntoView();
 $('#places').innerHTML = PLACES.map(p => `<button type="button" class="txt" data-first="${p.first}">${p.name}</button>`).join('');
 $('#places').onclick = e => { const id = e.target.dataset.first; if (id) maker.pick(id); };

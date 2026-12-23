@@ -17,6 +17,6 @@ export async function openDrawer() {
     const i = e.target.dataset.del; if (i === undefined) return;
     const items = cart.get(); items.splice(Number(i), 1); cart.set(items); await draw();
   };
-  d.onclose = () => d.remove();
+  d.onclose = () => setTimeout(() => d.remove(), 280); // 닫히는 움직임이 끝난 뒤 치웁니다.
   await draw(); d.showModal();
 }
