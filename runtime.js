@@ -5,7 +5,7 @@ import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js'
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);
-let state = { catalog: copy(defaultCatalog), shop: copy(defaultShop), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {}, priceV: 3 };
+let state = { catalog: copy(defaultCatalog), shop: copy(defaultShop), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {} };
 
 // 새로고침해도 남도록 이 브라우저에만 보관합니다. 막혀 있으면 메모리에만 둡니다.
 const idb = new Promise(ok => {
@@ -19,11 +19,10 @@ const save = async () => {
   const db = await idb;
   if (db) await new Promise(ok => { try { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(state, 'state'); t.oncomplete = t.onerror = t.onabort = ok; } catch { ok(); } });
 };
-// 기본 단가를 새로 맞추면 priceV를 올립니다. 그러면 전에 저장된 금액 대신 새 단가가 보입니다.
 // 예전 저장분은 새 상품 목록으로 바꾸되, 관리자 화면에서 고친 금액은 옮겨 옵니다.
-const renew = (v, keep) => {
+const renew = v => {
   v.catalog = copy(defaultCatalog).map(p => {
-    const old = v.catalog.find(x => x.id === p.id); if (!old || !keep) return p;
+    const old = v.catalog.find(x => x.id === p.id); if (!old) return p;
     p.base = old.base; p.min = old.min;
     for (const o of p.options) for (const c of o.choices) { const x = old.options.find(y => y.key === o.key)?.choices.find(y => y.id === c.id); if (x) Object.assign(c, { perM2: x.perM2, each: x.each }); }
     return p;
@@ -33,7 +32,7 @@ const renew = (v, keep) => {
 export const ready = (async () => {
   const db = await idb;
   if (!db) return;
-  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; renew(state, r.result?.priceV === 3); state.priceV = 3; if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
+  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; renew(state); if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
 })();
 export const shop = () => state.shop;
 
@@ -151,11 +150,8 @@ function handle([path, query], b, method) {
   if (path === '/admin/settings') {
     if (b?.catalog) state.catalog = cleanCatalog(b.catalog, state.catalog);
     if (b?.shop) state.shop = cleanShop(b.shop);
-    return { catalog: state.catalog, shop: state.shop, market: defaultCatalog };
+    return { catalog: state.catalog, shop: state.shop };
   }
-  // 둘러보기용이라 알림 키와 주소는 받지 않습니다. 이 브라우저에도 저장하지 않습니다.
-  if (path === '/admin/notify' && method === 'GET') return { preview: true, shopEmail: state.shop.email, log: [], settings: { mailOwner: true, mailBuyer: true, discord: true, discordInquiry: true, discordSignup: true, mailTo: '', mailFrom: '', siteUrl: 'https://shop.onle.kr', hasResendKey: false, hasDiscordUrl: false } };
-  if (path.startsWith('/admin/notify')) bad('둘러보기용 화면에서는 알림을 설정할 수 없습니다.');
   if (path === '/admin/orders') return state.orders.filter(o => query === 'all=1' || o.pay_status !== 'ready').map(o => ({ ...o, summary: o.lines.map(l => `${l.productName} ${l.qty}개`).join(', ') }));
   if ((m = /^\/admin\/orders\/([\w-]+)(\/refund)?$/.exec(path))) {
     const o = order(m[1]);

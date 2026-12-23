@@ -1,5 +1,5 @@
 import { $, api, esc, nf, WORK, PAY, thumb, vbankText } from './common.js';
-import { dim, priceItem, defaultOptions } from './pricing.js';
+import { dim } from './pricing.js';
 import { renderDesign, pngWithDpi } from './render.js';
 import { nav as pv } from './nav.js';
 import { ask } from './runtime.js';
@@ -24,10 +24,8 @@ async function route() {
   try {
     settings = await api('/admin/settings');
     nav.hidden = false;
-    for (const a of nav.querySelectorAll('a')) a.hash === `#${view}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
     if (view === 'orders' && id) await order(id);
-    else if (view === 'prices') prices(id);
-    else if (view === 'notify') await notify();
+    else if (view === 'prices') prices();
     else if (view === 'shop') shopInfo();
     else if (view === 'members') await members();
     else if (view === 'inquiries') await inquiries();
@@ -126,90 +124,22 @@ async function notices() {
   for (const b of main.querySelectorAll('[data-n]')) b.onclick = async () => { if (!await ask('이 공지를 삭제할까요?')) return; await api(`/admin/notices/${b.dataset.n}`, undefined, 'DELETE'); notices(); };
 }
 
-// 가격 설정: 상품을 하나씩 골라 고칩니다. 저장하기 전에 견적 예시로 바뀔 금액을 볼 수 있습니다.
-let draft = null; // 저장하지 않은 가격. 다른 상품으로 옮겨도 남습니다.
-const sizes = p => p.fixedSizes ?? [[p.size.w, p.size.h], ...{ banner: [[3000, 900], [1000, 1000]], sheet: [[1000, 1000], [100, 100]], print: [[594, 841], [297, 420]], acrylic: [[210, 297], [100, 100]], foam: [[594, 841], [420, 594]], pvc: [[594, 841], [420, 594]] }[p.id] ?? []];
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function prices(id) {
-  draft ??= structuredClone(settings.catalog);
-  const p = draft.find(x => x.id === id) ?? draft[0], saved = settings.catalog.find(x => x.id === p.id), market = settings.market.find(x => x.id === p.id);
-  const goods = p.goods;
-  const at = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
-  const isEst = path => { const v = at(market, path.replace(/\.?\w+$/, '')); return path.includes('.') ? !!v?.est : !!market.est; }; // 자료가 적어 추정한 단가
-  const cell = (path, label) => `<td class="n" data-l="${label.split(', ').at(-1)}"><input aria-label="${esc(label)}" type="number" inputmode="numeric" min="0" step="100" required data-p="${path}" value="${at(p, path)}">${at(market, path) ? `<small>${isEst(path) ? '추정' : '시중'} ${nf(at(market, path))}</small>` : ''}</td>`;
-  main.innerHTML = `<h1>가격 설정</h1>
-  <nav class="ptabs" aria-label="상품">${draft.map(x => `<a href="#prices/${x.id}" ${x === p ? 'aria-current="page"' : ''}>${esc(x.name)}${same(x, settings.catalog.find(y => y.id === x.id)) ? '' : ' <b aria-label="저장 안 함">•</b>'}</a>`).join('')}</nav>
-  <div class="admincols"><form id="pf"><div class="tablewrap"><table class="ptable"><thead><tr><th>항목</th>${goods ? '' : '<th class="n">1㎡당 (원)</th>'}<th class="n">1개당 (원)</th></tr></thead><tbody>
-    ${goods ? '' : `<tr><td>기본 인쇄 가격</td>${cell('base', '기본, 1㎡당')}<td></td></tr><tr><td>최저 인쇄 가격</td><td></td>${cell('min', '최저, 1개당')}</tr>`}
-    ${p.options.map((o, b) => `<tr class="grp"><th colspan="${goods ? 2 : 3}">${esc(o.label)}</th></tr>` + o.choices.map((x, d) => `<tr><td>${esc(x.label)}</td>${(goods ? ['each'] : ['perM2', 'each']).map(k => cell(`options.${b}.choices.${d}.${k}`, `${o.label} ${x.label}, ${k === 'each' ? '1개당' : '1㎡당'}`)).join('')}</tr>`).join('')).join('')}</tbody></table></div>
-    <div class="pbar"><button class="btn">바뀐 가격 모두 저장</button><button type="button" class="btn ghost" id="undo">이 상품 되돌리기</button><button type="button" class="btn ghost" id="market">시중 평균 넣기</button><span id="saved" role="status"></span></div></form>
-  <aside class="sum"><h2 style="margin-top:0">견적 예시</h2><div id="eg"></div>
-    <label class="f" style="margin-top:20px">이 상품 전체를 한 번에 조정 (%)<input id="pct" type="number" min="-90" max="300" step="1" placeholder="예: 10 또는 -5"></label><button type="button" class="btn ghost wide" id="apply">조정하기</button>
-    <p class="muted">1개 가격은 (면적 × 1㎡당 금액)과 최저 가격 중 큰 쪽에 1개당 금액을 더해 계산합니다. 부가세 포함이고, 이미 들어온 주문의 금액은 바뀌지 않습니다.</p><p class="muted">‘시중’은 2026년 12월에 조사한 판매 사이트 평균이고, ‘추정’은 비교할 자료가 적었던 값입니다.</p></aside></div>`;
-  const quote = (cat, w, h) => { try { return priceItem(cat, { w, h, options: defaultOptions(cat), qty: 1 }, { discounts: [] }).unit; } catch { return null; } };
-  const show = () => {
-    for (const i of main.querySelectorAll('[data-p]')) i.classList.toggle('changed', Number(i.value) !== at(saved, i.dataset.p));
-    $('#eg').innerHTML = (goods ? [[1, 1]] : sizes(p)).map(([w, h]) => {
-      const now = quote(saved, w, h), next = quote(p, w, h);
-      return `<div class="eg"><span>${dim(w, h) || esc(p.options[0].choices[0].label)}</span><b>${next === null ? '-' : `${nf(next)}원`}</b>${now !== next ? `<small>지금 ${nf(now)}원</small>` : ''}</div>`;
-    }).join('') + `<p class="muted">${esc(p.options.map(o => o.choices[0].label).join(', '))} 기준</p>`;
-  };
-  const fill = src => { p.base = src.base; p.min = src.min; p.options.forEach((o, b) => o.choices.forEach((x, d) => Object.assign(x, { perM2: src.options[b].choices[d].perM2, each: src.options[b].choices[d].each }))); prices(p.id); };
-  $('#pf').oninput = e => {
-    const path = e.target.dataset.p?.split('.'); if (!path) return;
-    const last = path.pop();
-    path.reduce((o, k) => o[k], p)[last] = e.target.value === '' ? NaN : Number(e.target.value);
-    show();
-  };
-  $('#undo').onclick = () => fill(saved);
-  $('#market').onclick = () => { fill(market); $('#saved').textContent = '시중 평균을 넣었습니다. 저장해야 반영됩니다.'; };
-  $('#apply').onclick = () => {
-    const pct = Number($('#pct').value); if (!pct || pct < -90 || pct > 300) return;
-    const up = v => Math.round(v * (100 + pct) / 100 / 100) * 100, src = structuredClone(p);
-    src.base = up(src.base); src.min = up(src.min); for (const o of src.options) for (const x of o.choices) { x.perM2 = up(x.perM2); x.each = up(x.each); }
-    fill(src); $('#saved').textContent = `${pct}% 조정했습니다. 저장해야 반영됩니다.`;
-  };
+function prices() {
+  const c = settings.catalog;
+  main.innerHTML = `<h1>가격 설정</h1><p class="notice">개당 가격 = (면적 × ㎡당 금액의 합, 최저가보다 작으면 최저가) + 개당 추가금. 모두 부가세 포함입니다. 이미 접수된 주문의 금액은 바뀌지 않습니다.</p><form id="pf">
+  ${c.map((p, a) => `<h2>${esc(p.name)}</h2><div class="tablewrap"><table><thead><tr><th>항목</th><th class="n">㎡당 금액</th><th class="n">개당 금액</th></tr></thead><tbody>
+    <tr><td>기본 (개당 칸은 최저가)</td><td class="n"><input aria-label="${esc(p.name)} 기본 ㎡당" type="number" min="0" data-p="${a}.base" value="${p.base}"></td><td class="n"><input aria-label="${esc(p.name)} 최저가" type="number" min="0" data-p="${a}.min" value="${p.min}"></td></tr>
+    ${p.options.map((o, b) => o.choices.map((x, d) => `<tr><td>${esc(o.label)}: ${esc(x.label)}</td>${['perM2', 'each'].map(k => `<td class="n"><input aria-label="${esc(p.name)} ${esc(x.label)} ${k === 'each' ? '개당' : '㎡당'}" type="number" min="0" data-p="${a}.options.${b}.choices.${d}.${k}" value="${x[k]}"></td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>`).join('')}
+  <p style="margin-top:24px"><button class="btn">가격 저장</button> <span id="saved" role="status"></span></p></form>`;
   $('#pf').onsubmit = async e => {
     e.preventDefault();
-    try { settings = await api('/admin/settings', { catalog: draft }, 'PUT'); draft = null; prices(p.id); $('#saved').textContent = '저장했습니다. 쇼핑몰에 바로 반영됩니다.'; } catch (x) { $('#saved').textContent = x.message; }
+    const next = structuredClone(c);
+    for (const i of e.target.querySelectorAll('[data-p]')) {
+      const path = i.dataset.p.split('.'), last = path.pop();
+      path.reduce((o, k) => o[k], next)[last] = i.value === '' ? NaN : Number(i.value);
+    }
+    try { settings = await api('/admin/settings', { catalog: next }, 'PUT'); $('#saved').textContent = '저장했습니다.'; } catch (x) { $('#saved').textContent = x.message; }
   };
-  show();
-}
-
-const HOOKS = { discord: ['discordUrl', '새 주문', '새 주문이 결제되면 알림'], discordInquiry: ['discordInquiryUrl', '문의', '새 문의가 들어오면 알림'], discordSignup: ['discordSignupUrl', '회원가입', '새 회원이 가입하면 알림'] };
-const KIND = { inquiry: '문의 디스코드', signup: '가입 디스코드', 'owner-paid': '사장님 메일', discord: '주문 디스코드', 'buyer-paid': '손님 주문 확인 메일', 'buyer-waiting': '손님 입금 안내 메일' };
-async function notify(given, msg = '') {
-  const { settings: s, shopEmail, log, preview } = given ?? await api('/admin/notify');
-  const off = preview ? 'disabled' : '';
-  const secret = (k, has, label, ph, help) => `<label class="f">${label}<input name="${k}" type="password" autocomplete="off" spellcheck="false" placeholder="${has ? '저장되어 있습니다. 바꿀 때만 입력하세요.' : ph}" ${off}></label>${help ? `<p class="muted help">${help}</p>` : ''}${has ? `<label class="chk"><input type="checkbox" name="clear-${k}"> 저장된 값 지우기</label>` : ''}`;
-  const state = ok => `<span class="badge ${ok ? 'paid' : 'waiting'}">${ok ? '연결됨' : '연결 안 됨'}</span>`;
-  const chk = (k, label) => `<label class="chk"><input type="checkbox" name="${k}" ${s[k] ? 'checked' : ''} ${off}> ${label}</label>`;
-  main.innerHTML = `<h1>알림</h1>${preview ? '<p class="notice">둘러보기용 화면이라 여기서는 설정할 수 없습니다. 실제 쇼핑몰 서버의 관리자 화면에서 입력해 주세요.</p>' : ''}
-  <form id="nf"><div class="ncols">
-    <section><h2>디스코드</h2><p class="muted help">웹훅 주소는 디스코드에서 채널 편집 &gt; 연동 &gt; 웹후크 &gt; 새 웹후크 &gt; URL 복사로 가져옵니다. 채널마다 따로 만들 수 있습니다.</p>
-      ${Object.entries(HOOKS).map(([k, [url, name, label]]) => { const has = s[`has${url[0].toUpperCase()}${url.slice(1)}`]; return `<h3 style="margin-top:36px">${name} ${state(has)}</h3>${chk(k, label)}${secret(url, has, `${name} 웹훅 주소`, 'https://discord.com/api/webhooks/...')}
-      <button type="button" class="btn ghost small" data-test="${k}" ${has ? '' : 'disabled'}>${name} 시험 알림 보내기</button>`; }).join('')}</section>
-    <section><h2>메일 ${state(s.hasResendKey && s.mailFrom)}</h2>${chk('mailOwner', '새 주문이 결제되면 나에게 메일')}${chk('mailBuyer', '손님에게 주문 확인과 입금 안내 메일')}
-      <label class="f">알림 받을 메일<input name="mailTo" type="email" value="${esc(s.mailTo)}" placeholder="${esc(shopEmail || 'me@example.com')}" ${off}></label><p class="muted help">비워 두면 상점 정보의 이메일로 갑니다.</p>
-      <label class="f">보내는 메일 주소<input name="mailFrom" type="email" value="${esc(s.mailFrom)}" placeholder="order@onle.kr" ${off}></label><p class="muted help">Resend에 등록된 도메인의 주소여야 합니다. 손님이 답장하면 상점 정보의 이메일로 옵니다.</p>
-      ${secret('resendKey', s.hasResendKey, 'Resend API 키', 're_...', 'resend.com &gt; API Keys에서 보내기 권한만 있는 키를 만들어 넣으세요.')}
-      <button type="button" class="btn ghost small" data-test="mail" ${s.hasResendKey && s.mailFrom ? '' : 'disabled'}>시험 메일 보내기</button></section></div>
-    <label class="f" style="max-width:420px">쇼핑몰 주소 (알림 속 버튼이 여는 곳)<input name="siteUrl" type="url" value="${esc(s.siteUrl)}" ${off}></label>
-    <button class="btn" ${off}>저장</button> <span id="saved" role="status">${esc(msg)}</span></form>
-  <h2>최근 보낸 알림</h2>${log.length ? `<div class="tablewrap"><table><thead><tr><th>시각</th><th>대상</th><th>종류</th><th>결과</th><th></th></tr></thead><tbody>${log.map(m => `<tr><td>${date(m.sent ?? m.created)}</td><td>${m.inquiry_id ? '<a href="#inquiries">문의</a>' : m.member_id ? '<a href="#members">회원</a>' : `<a href="#orders/${m.order_id}">${m.order_id}</a>`}</td><td>${KIND[m.kind]}</td><td class="w">${m.sent ? '보냄' : m.error ? `${m.next ? '다시 시도 예정' : '실패'}: ${esc(m.error)}` : '보내는 중'}</td><td>${m.sent ? '' : `<button class="btn ghost small" data-re="${m.id}">지금 다시 보내기</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">아직 보낸 알림이 없습니다.</p>'}`;
-  const said = $('#saved');
-  $('#nf').onsubmit = async e => {
-    e.preventDefault(); const f = e.target.elements, body = { clear: [...Object.values(HOOKS).map(x => x[0]), 'resendKey'].filter(k => f[`clear-${k}`]?.checked) };
-    for (const k of [...Object.keys(HOOKS), 'mailOwner', 'mailBuyer']) body[k] = f[k].checked;
-    for (const k of [...Object.values(HOOKS).map(x => x[0]), 'mailTo', 'mailFrom', 'resendKey', 'siteUrl']) body[k] = f[k].value;
-    try { await api('/admin/notify', body, 'PUT'); await notify(undefined, '저장했습니다. 시험 알림을 보내 확인해 보세요.'); } catch (x) { said.textContent = x.message; }
-  };
-  for (const b of main.querySelectorAll('[data-test]')) b.onclick = async () => {
-    b.disabled = true; said.textContent = '보내는 중입니다.';
-    try { await api('/admin/notify/test', { channel: b.dataset.test }); said.textContent = HOOKS[b.dataset.test] ? '보냈습니다. 디스코드를 확인해 주세요.' : '보냈습니다. 받은 메일함과 스팸함을 확인해 주세요.'; } catch (x) { said.textContent = x.message; }
-    b.disabled = false;
-  };
-  for (const b of main.querySelectorAll('[data-re]')) b.onclick = async () => { b.disabled = true; try { await api(`/admin/notify/${b.dataset.re}/retry`, {}); await notify(); } catch (x) { said.textContent = x.message; } };
 }
 
 function shopInfo() {

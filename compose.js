@@ -18,8 +18,8 @@ export const DESIGNS = [
   { id: 'dune', n: '모래 언덕', ink: '#4a3524', at: .2, op: [.5, .45], wop: [.5, .24] },
   { id: 'sea', n: '고요한 바다', ink: '#ffffff', at: .8, op: [.5, .92] },
   { id: 'mist', n: '안개 산', ink: '#3a3e3a', at: .17, op: [.6, .4] },
-  { id: 'arch', n: '아치', ink: '#4a3a2d', at: .22, op: [.55, 1], side: '#f1e8dd' },
-  { id: 'stem', n: '잎가지', ink: '#45443a', at: .22, op: [.54, 1], side: '#f2ebe1' },
+  { id: 'arch', n: '아치', ink: '#4a3a2d', at: .22, op: [.55, 1], side: '#f0e8dd' },
+  { id: 'stem', n: '잎가지', ink: '#45443a', at: .22, op: [.54, 1], side: '#f1ebe2' },
   { id: 'stone', n: '트래버틴', ink: '#3b2f25', at: .5 }, { id: 'linen', n: '리넨', ink: '#3b2f25', at: .5 },
   { id: 'char', n: '먹색', ink: '#efe4d4', at: .5 },
 ].map(d => (['plain', 'line'].includes(d.id) ? d : { ...d, img: `./img/d-${d.id}.jpg` }));

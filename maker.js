@@ -221,7 +221,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   }
   // 고른 요소에 맞는 조절판
   function deco() {
-    const o = cv.getActiveObject(), many = o?.type === 'activeselection', mine = o && !many, main = objs('main').filter(isText), menu = s.it.kind === 'menu' || main.length > 1;
+    const o = cv.getActiveObject(), many = o?.type === 'activeselection', mine = o && !many, main = objs('main').filter(isText), menu = s.it.id === 'menu' || main.length > 1;
     let title = '글자', html = '';
     const order = mine ? `<div class="optrow"><span class="ol">정리</span><div class="line">${act('cx', '가로 가운데')}${act('cy', '세로 가운데')}${act('up', '앞으로')}${act('down', '뒤로')}${act('dup', '복제')}${act('del', '지우기')}</div></div>` : '';
     if (many) { title = `${o.size()}개 선택`; html = `<div class="line">${act('cx', '함께 가로 가운데')}${act('cy', '함께 세로 가운데')}${act('del', '지우기')}</div>`; }
