@@ -4,6 +4,7 @@ import { CATS, ITEMS, findItem, card, heartBtn, bindHearts } from './items.js';
 import { mountMaker } from './maker.js';
 import { mountGoods } from './goods.js';
 import { INFO } from './product-info.js';
+import { EXAMPLES, OPTIONS, exKey, optId, photo } from './examples.js';
 import { MATS, matKey } from './materials.js';
 import { nav as pv } from './nav.js';
 import { ask } from './runtime.js';
@@ -18,18 +19,21 @@ const range = p.fixedSizes ? p.fixedSizes.map(([w, h]) => `${w}×${h}mm`).join('
 const extra = c => [c.perM2 && `1㎡당 ${won(c.perM2)}`, c.each && `개당 ${won(c.each)}`].filter(Boolean).join(' + ') || '추가금 없음';
 
 const mats = (p.options.find(o => o.key === matKey[p.id])?.choices ?? []).filter(c => MATS[`${p.id}.${c.id}`]);
+const ex = EXAMPLES[exKey(item)], uses = ex.uses.filter(x => x.img !== item.id);
+const opts = p.options.map(o => [o, o.choices.filter(c => OPTIONS[`${p.id}.${o.key}.${c.id}`])]).filter(([, c]) => c.length);
 const steps = [['고르기', p.goods ? '규격과 수량을 고릅니다. 회원 가입 없이도 주문할 수 있습니다.' : '크기와 소재를 고르고, 화면에서 직접 만들거나 완성된 파일을 올립니다.'],
   ...(p.goods ? [] : [['도안 확인', '결제하면 담당자가 인쇄 품질을 살피고, 고칠 곳이 있으면 제작 전에 연락드립니다.']]), [p.goods ? '배송' : '제작과 배송', `${esc(shop.leadTime)}. 방문해서 받으면 배송비가 없습니다.`]];
 
 $('#pd').innerHTML = `<p class="crumb"><a href="/">홈</a> / <a href="/category?c=${cat.id}">${cat.name}</a> / ${item.name}</p>
   <header class="pdhead"><h1>${item.name}</h1><p>${item.desc}</p>${heartBtn(item)}</header><div id="maker"></div>
   <p class="muted pdship">${esc(shop.leadTime)}, 배송비 ${won(shop.shippingFee)} (${won(shop.freeShippingOver)} 이상 무료)</p>
-  <nav class="line pdjump" aria-label="상세 안내">${mats.length ? '<a class="txt" href="#material">소재</a>' : ''}<a class="txt" href="#how">고르는 방법</a><a class="txt" href="#size">${p.goods ? '규격과 가격' : '크기와 가격'}</a><a class="txt" href="#order">주문 안내</a></nav>
-  <section class="pdsec"><h2>이런 곳에 씁니다</h2><ul class="uses">${i.use.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
+  <nav class="line pdjump" aria-label="상세 안내"><a class="txt" href="#uses">활용</a>${mats.length ? '<a class="txt" href="#material">소재</a>' : ''}${opts.length ? '<a class="txt" href="#options">옵션</a>' : ''}<a class="txt" href="#how">고르는 방법</a><a class="txt" href="#size">${p.goods ? '규격과 가격' : '크기와 가격'}</a><a class="txt" href="#order">주문 안내</a></nav>
+  <section class="pdsec" id="uses"><h2>${p.goods ? '이렇게 씁니다' : '이렇게 활용하세요'}</h2><ul class="exlist">${uses.map(x => `<li>${photo(x.id, x.img, x.title)}<b>${x.title}</b><span>${x.desc}</span></li>`).join('')}</ul></section>
   ${item.more ? `<section class="pdsec"><h2>이렇게도 씁니다</h2><ul class="pdmore">${item.more.map(([n, t]) => `<li><img src="./img/${n}.jpg" alt="" loading="lazy"><span>${t}</span></li>`).join('')}</ul></section>` : ''}
   ${mats.length ? `<section class="pdsec" id="material"><h2>소재</h2><ul class="matlist">${mats.map(c => { const m = MATS[`${p.id}.${c.id}`]; return `<li><div class="sample"><div style="background:${m.bg};color:${m.ink}">좋은 하루<i style="background:${m.tex};background-size:${m.texs}"></i></div></div><b>${esc(c.label)}</b><span>${m.d}</span><small>${m.use}</small></li>`; }).join('')}</ul></section>` : ''}
+  ${opts.length ? `<section class="pdsec" id="options"><h2>옵션</h2>${opts.map(([o, list]) => `<h3>${esc(o.label)}</h3><ul class="exlist small">${list.map(c => { const k = `${p.id}.${o.key}.${c.id}`, [d, img] = OPTIONS[k]; return `<li>${photo(optId(k), img, esc(c.label))}<b>${esc(c.label)}</b><span>${d}</span><small>${extra(c)}</small></li>`; }).join('')}</ul>`).join('')}</section>` : ''}
   <section class="pdsec" id="how"><h2>고르는 방법</h2><div class="twocol">${i.points.map(([a, b]) => `<div><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join('')}</div></section>
-  <section class="pdsec" id="size"><h2>${p.goods ? '규격과 가격' : '크기와 가격 기준'}</h2><div class="tablewrap"><table><tbody>
+  <section class="pdsec" id="size"><h2>${p.goods ? '규격과 가격' : '크기와 가격 기준'}</h2>${ex.size ? `<div class="exsize">${photo(`z-${exKey(item)}`, '', ex.size)}</div>` : ''}<div class="tablewrap"><table><tbody>
     ${p.goods ? '' : `<tr><th>제작 크기</th><td class="w">${esc(range)}</td></tr>`}
     ${p.min ? `<tr><th>최저 가격</th><td class="w">추가금을 뺀 1개 기준 ${won(p.min)}</td></tr>` : ''}
     ${p.base ? `<tr><th>기본 단가</th><td class="w">1㎡당 ${won(p.base)}</td></tr>` : ''}
