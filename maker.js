@@ -149,13 +149,13 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
 
   function scene() {
     const o = s.options, a = s.w / s.h, m = matOf(product.id, o), stand = ['base', 'wood'].includes(o.hole), floor = product.id === 'xbanner' && o.stand !== 'none', up = !big && (stand || o.hole === 'easel' || floor), wide = a > 2.2;
-    const env = stand || floor || o.hole === 'easel' ? 'desk' : o.hole === 'led' ? 'shop' : s.it.env === 'desk' ? 'wall' : s.it.env;
+    const env = stand || floor || o.hole === 'easel' ? 'desk' : s.it.env === 'desk' ? 'wall' : s.it.env;
     const rad = { oval: '50%', arch: `50% 50% 0 0 / ${Math.min(50 * a, 60)}% ${Math.min(50 * a, 60)}% 0 0`, round: '3%' }[shape()] ?? '1px';
     const pins = o.hole === 'standoff' || o.hole === 'hole4' ? [[4.2, 4.2 * a], [95.8, 4.2 * a], [4.2, 100 - 4.2 * a], [95.8, 100 - 4.2 * a]] : ['eyelet', 'rope'].includes(o.finish) ? [[1.4, 5], [98.6, 5], [1.4, 95], [98.6, 95]] : [];
     const bw = big ? `min(92cqw, ${(90 * a).toFixed(1)}cqh)` : `min(${wide ? 80 : 66}cqw, ${((up ? 68 : 70) * a).toFixed(1)}cqh)`;
     q('#mkBg').src = `./img/s-${env}.jpg`; q('#mkStage').classList.toggle('big', big);
     q('#mkSb').className = `sb ${up ? 'up' : ''} ${big ? '' : env}`;
-    plate.className = `plate ${o.hole === 'led' ? 'led' : ''} ${up ? 'stands' : ''}`;
+    plate.className = `plate ${up ? 'stands' : ''}`;
     plate.style.cssText = `width:${bw};aspect-ratio:${s.w}/${s.h};border-radius:${rad};background:${m.bg}`;
     q('.tex').style.cssText = `border-radius:${rad};background:${m.tex};background-size:${m.texs}`;
     q('#mkPins').innerHTML = `${s.it.kind === 'qr' && !s.qr && !objs('add').some(x => x.name === 'QR') ? '<span class="qrph">QR 자리</span>' : ''}${pins.map(([x, y]) => `<i class="pin" style="left:${x}%;top:${y}%"></i>`).join('')}${['wood', 'hanger'].includes(o.finish) ? `<i class="rod ${o.finish}"></i><i class="rod ${o.finish} b"></i>` : ''}`;

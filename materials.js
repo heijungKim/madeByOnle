@@ -6,8 +6,8 @@ const m = (d, use, bg, tex = 'none', o = {}) => ({ d, use, bg, tex, texs: 'auto'
 export const MATS = {
   'acrylic.clear': m('유리처럼 맑고 잘 깨지지 않습니다', '액자, 명패, 패널', 'rgba(255,255,255,.42)', GLOSS),
   'acrylic.frost': m('뒤가 은은하게 비칩니다', '명패, 실내 안내판', 'rgba(240,245,243,.84)'),
-  'acrylic.white': m('하얀 바탕이라 글자가 또렷합니다', '간판, QR 안내판', '#f8f5ef', GLOSS, { plate: '#f8f5ef' }),
-  'acrylic.black': m('묵직하고 차분합니다', '메뉴판, 간판', '#24211f', 'linear-gradient(118deg, rgba(255,255,255,.14) 0 12%, rgba(255,255,255,0) 32%)', { ink: '#f3e8da', plate: '#24211f' }),
+  'acrylic.white': m('하얀 바탕이라 글자가 또렷합니다', '명패, QR 안내판', '#f8f5ef', GLOSS, { plate: '#f8f5ef' }),
+  'acrylic.black': m('묵직하고 차분합니다', '메뉴판, 명패', '#24211f', 'linear-gradient(118deg, rgba(255,255,255,.14) 0 12%, rgba(255,255,255,0) 32%)', { ink: '#f3e8da', plate: '#24211f' }),
   'acrylic.gold': m('거울처럼 반사되는 금색입니다', '명패, 상패, 매장 로고', 'linear-gradient(115deg, #a98a5c, #eddfc1 28%, #bd9f70 50%, #f3e8cf 72%, #a88857)', 'none', { ink: '#3a2408', plate: '#d9c39a' }),
   'banner.cloth': m('가볍고 가장 많이 씁니다', '행사, 개업, 거리 게시', '#fdfdfb', CLOTH),
   'banner.mesh': m('구멍으로 바람이 통해 덜 날립니다', '건물 외벽, 바람 센 곳', '#f7f7f4', 'radial-gradient(circle, rgba(40,45,40,.42) 24%, rgba(0,0,0,0) 30%)', { texs: '5px 5px' }),
