@@ -9,7 +9,7 @@ import { createToss, TossError } from './toss.js';
 import { memberRoutes } from './members.js';
 import { pageVars } from './vars.js';
 import { cleanDesign, cleanCatalog, cleanShop } from './validate.js';
-import { priceItem, shippingFee, sizeError, resolveOptions } from '../public/js/pricing.js';
+import { priceItem, shippingFee, sizeError, resolveOptions, dim } from '../public/js/pricing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const UUID = /^[0-9a-f-]{36}$/;
@@ -191,7 +191,7 @@ export function createApp(cfg) {
       const ins = db.prepare('INSERT INTO order_items (order_id, design_id, product_name, option_text, qty, unit, rate, total) VALUES (?,?,?,?,?,?,?,?)');
       for (const l of q.lines) ins.run(id, l.designId, l.productName, l.optionText, l.qty, l.unit, l.rate, l.total);
     });
-    const name = `${q.lines[0].productName} ${q.lines[0].w}x${q.lines[0].h}mm` + (q.lines.length > 1 ? ` 외 ${q.lines.length - 1}건` : '');
+    const name = `${q.lines[0].productName} ${dim(q.lines[0].w, q.lines[0].h)}`.trim() + (q.lines.length > 1 ? ` 외 ${q.lines.length - 1}건` : '');
     res.json({ orderId: id, orderName: name, amount: q.amount });
   });
 

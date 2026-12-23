@@ -1,8 +1,9 @@
 // 상품·가격 기본값. 최초 실행 때 DB에 저장되며 이후에는 관리자 > 가격 설정에서 수정합니다.
 // 금액은 모두 부가세 포함 원 단위입니다. 2026년 12월에 공개된 업체 가격을 참고한 시세 수준의 임시 단가이며,
-// 시트·아크릴·타공, 메쉬·타포린·출력물 소재, 받침대·칼선·나무 걸이는 자료가 적어 추정한 값입니다. 오픈 전에 원가와 맞는지 확인하세요.
+// 켈지·아크릴·타공, 메쉬·타포린·출력물 소재, 받침대·칼선·나무 걸이·족자 봉·바닥 코팅은 자료가 적어 추정한 값입니다. 오픈 전에 원가와 맞는지 확인하세요.
 // perM2: 1㎡당 금액, each: 1개당 금액
 const c = (id, label, perM2 = 0, each = 0) => ({ id, label, perM2, each });
+const goods = (id, name, desc, options) => ({ id, name, desc, goods: true, base: 0, min: 0, size: { w: 1, h: 1 }, fixedSizes: [[1, 1]], safe: 0, bleed: 0, minDpi: 0, exportDpi: 72, options });
 
 export const defaultCatalog = [
   {
@@ -11,16 +12,16 @@ export const defaultCatalog = [
     safe: 30, bleed: 0, minDpi: 50, exportDpi: 100,
     options: [
       { key: 'material', label: '소재', choices: [c('cloth', '현수막 천'), c('mesh', '메쉬 천', 2100), c('tarp', '타포린', 3600)] },
-      { key: 'finish', label: '마감', choices: [c('cut', '열재단만'), c('eyelet', '아일렛(고리) 4곳', 0, 1000), c('rope', '아일렛 + 로프', 0, 2000), c('wood', '양쪽 각목 + 로프', 0, 4000)] },
+      { key: 'finish', label: '마감', choices: [c('cut', '열재단만'), c('eyelet', '아일렛(고리) 4곳', 0, 1000), c('rope', '아일렛 + 로프', 0, 2000), c('wood', '양쪽 각목 + 로프', 0, 4000), c('pole', '위아래 봉 + 끈', 0, 6000)] },
     ],
   },
   {
-    id: 'sheet', name: '실사 시트·스티커', desc: '유리창, 벽면, 차량에 붙이는 접착 출력',
+    id: 'sheet', name: '켈지·스티커', desc: '유리창, 벽면, 바닥, 차량에 붙이는 접착 출력',
     base: 0, min: 8000, size: { w: 600, h: 400 }, minSide: 50, maxShort: 1200, maxLong: 5000,
     safe: 5, bleed: 3, minDpi: 100, exportDpi: 150,
     options: [
-      { key: 'material', label: '소재', choices: [c('solvent', '일반 접착 시트', 12000), c('yupo', '유포지', 13000), c('clear', '투명 시트', 14000), c('holo', '홀로그램', 19500)] },
-      { key: 'coat', label: '코팅', choices: [c('none', '코팅 없음'), c('matte', '무광 코팅', 3000), c('gloss', '유광 코팅', 3000)] },
+      { key: 'material', label: '소재', choices: [c('solvent', '백색 켈지', 12000), c('gray', '회색 켈지', 14000), c('clear', '투명 켈지', 14000), c('remove', '재접착 켈지', 15000), c('frost', '안개 시트', 16000), c('yupo', '유포지', 13000), c('holo', '홀로그램', 19500)] },
+      { key: 'coat', label: '코팅', choices: [c('none', '코팅 없음'), c('matte', '무광 코팅', 3000), c('gloss', '유광 코팅', 3000), c('floor', '바닥용 미끄럼 방지', 8000)] },
       { key: 'cut', label: '재단', choices: [c('sheet', '사각 재단'), c('kiss', '도안 모양대로 칼선', 0, 4000)] },
     ],
   },
@@ -72,6 +73,18 @@ export const defaultCatalog = [
       { key: 'hole', label: '타공', choices: [c('none', '타공 없음'), c('hole4', '모서리 4곳 타공', 0, 3000)] },
     ],
   },
+  {
+    id: 'rollup', name: '롤업 배너', desc: '당겨 올려 세우는 세로 배너',
+    base: 30000, min: 0, size: { w: 850, h: 2000 }, fixedSizes: [[850, 2000], [600, 1600], [1000, 2000]],
+    safe: 40, bleed: 0, minDpi: 72, exportDpi: 150,
+    options: [{ key: 'stand', label: '거치대', choices: [c('std', '롤업 거치대 포함', 0, 25000), c('none', '출력물만')] }],
+  },
+  // 디자인 없이 파는 기성품(goods). 크기 대신 규격 옵션으로 고르고, 가로·세로는 1로 둡니다. 단가는 모두 추정값입니다.
+  goods('stand', '배너 거치대', 'X배너 출력물을 거는 거치대', [{ key: 'size', label: '맞는 출력물', choices: [c('600', '600 × 1800mm'), c('500', '500 × 1600mm')] }, { key: 'kind', label: '종류', choices: [c('indoor', '실내용', 0, 9500), c('outdoor', '실외용 물통', 0, 18400)] }]),
+  goods('dabo', '다보', '판을 벽에서 띄워 고정하는 금속 부속', [{ key: 'size', label: '규격', choices: [c('12', '지름 12 × 길이 20mm', 0, 3000), c('15', '지름 15 × 길이 25mm', 0, 4000), c('19', '지름 19 × 길이 25mm', 0, 5000), c('25', '지름 25 × 길이 25mm', 0, 7000)] }, { key: 'color', label: '색상', choices: [c('silver', '은색'), c('gold', '금색', 0, 500), c('black', '검정', 0, 500)] }, { key: 'pack', label: '포장', choices: [c('4', '4개 1세트')] }]),
+  goods('suction', '흡착 고리', '유리에 붙여 거는 고리', [{ key: 'size', label: '규격', choices: [c('45', '지름 45mm', 0, 3000), c('60', '지름 60mm', 0, 4500)] }, { key: 'pack', label: '포장', choices: [c('10', '10개 1세트')] }]),
+  goods('rope', '현수막 로프', '현수막을 묶는 흰색 끈', [{ key: 'size', label: '길이', choices: [c('10', '10m', 0, 2000), c('50', '50m', 0, 7000), c('100', '100m', 0, 12000)] }]),
+  goods('tape', '폼 양면테이프', '아크릴과 보드를 벽에 붙이는 테이프', [{ key: 'size', label: '규격', choices: [c('12', '폭 12mm × 10m', 0, 3000), c('25', '폭 25mm × 10m', 0, 5000)] }]),
 ];
 
 export const defaultShop = {

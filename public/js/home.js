@@ -1,6 +1,5 @@
-import { $, api } from './common.js';
-import { ITEMS, price } from './items.js';
-import { won } from './pricing.js';
+import { $ } from './common.js';
+import { CATS } from './items.js';
 
 // 한 화면씩 넘기는 동작은 CSS 스크롤 스냅이 맡고, 여기서는 현재 화면 표시와 버튼·키보드 이동만 합니다.
 const box = $('.slides'), root = box.closest('.home'), dots = $('.dots'), all = [...box.querySelectorAll('.slide')];
@@ -45,8 +44,7 @@ box.addEventListener('wheel', e => {
 }, { passive: false });
 
 const strip = $('#strip'), arrows = [...document.querySelectorAll('[data-by]')];
-const { catalog, shop } = await api('/config');
-strip.innerHTML = ITEMS.map(i => `<li><a href="/product?item=${i.id}"><img src="${i.img}" alt="" loading="lazy"><span class="cn"><b>${i.name}</b><span>${won(price(i, catalog, shop))}</span></span></a></li>`).join('');
+strip.innerHTML = CATS.map(c => `<li><a href="/category?c=${c.id}"><img src="/img/${c.img}.jpg" alt="" loading="lazy"><span class="cn"><b>${c.name}</b></span></a></li>`).join('');
 const ends = () => { arrows[0].disabled = strip.scrollLeft < 4; arrows[1].disabled = strip.scrollLeft > strip.scrollWidth - strip.clientWidth - 4; };
 arrows.forEach(b => { b.onclick = () => strip.scrollBy({ left: Number(b.dataset.by) * strip.clientWidth * .8, behavior: calm.matches ? 'instant' : 'smooth' }); });
 strip.onscroll = ends; ends();

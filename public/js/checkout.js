@@ -1,4 +1,5 @@
 import { $, api, me, cart, esc, thumb, nf } from './common.js';
+import { dim } from './pricing.js';
 
 const cfg = await api('/config');
 const form = $('#form'), notice = $('#notice'), err = $('#err');
@@ -35,7 +36,7 @@ async function refresh() {
   $('#empty').hidden = items.length > 0; $('#full').hidden = !items.length;
   if (!items.length) return;
   $('#pay').disabled = false;
-  $('#mini').innerHTML = q.lines.map(l => `<li>${thumb(l)}<p><b>${esc(l.productName)}</b> ${nf(l.w)}×${nf(l.h)}mm<br><span class="muted">${l.qty}개, ${nf(l.total)}원</span></p></li>`).join('');
+  $('#mini').innerHTML = q.lines.map(l => `<li>${thumb(l)}<p><b>${esc(l.productName)}</b> ${dim(l.w, l.h)}<br><span class="muted">${l.qty}개, ${nf(l.total)}원</span></p></li>`).join('');
   $('#sItems').textContent = `${nf(q.itemsTotal)}원`;
   $('#sShip').textContent = q.shippingFee ? `${nf(q.shippingFee)}원` : '무료';
   $('#sTotal').textContent = `${nf(q.amount)}원`;

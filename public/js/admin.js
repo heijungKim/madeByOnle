@@ -1,4 +1,5 @@
 import { $, api, esc, nf, WORK, PAY, thumb, vbankText } from './common.js';
+import { dim } from './pricing.js';
 import { renderDesign, pngWithDpi } from './render.js';
 
 const main = $('#main'), nav = $('#nav');
@@ -47,9 +48,9 @@ async function order(id, given) {
   main.innerHTML = `<div class="bar"><h1>${o.id}</h1>${badge(o.pay_status)}<a href="#orders">목록으로</a></div>
   <div class="admincols"><div><ul class="items">${o.items.map((i, n) => {
     const p = settings.catalog.find(x => x.id === i.product_id);
-    return `<li>${thumb({ designId: i.design_id, fileName: i.file_name, productName: i.product_name })}<div><h3>${esc(i.product_name)} ${nf(i.w)} × ${nf(i.h)}mm, ${i.qty}개</h3>
+    return `<li>${thumb({ designId: i.design_id, fileName: i.file_name, productName: i.product_name })}<div><h3>${esc(i.product_name)} ${dim(i.w, i.h)} ${i.qty}개</h3>
       <p>${esc(i.option_text)}</p>${i.note ? `<p class="notice">요청: ${esc(i.note)}</p>` : ''}
-      <div class="acts">${i.file_id ? `<a href="/api/admin/files/${i.file_id}">고객 파일 받기 (${(i.file_size / 1048576).toFixed(1)}MB)</a>`
+      <div class="acts">${p?.goods ? '인쇄 없는 기성품' : i.file_id ? `<a href="/api/admin/files/${i.file_id}">고객 파일 받기 (${(i.file_size / 1048576).toFixed(1)}MB)</a>`
         : `<label>해상도 <select data-dpi="${n}">${[72, 100, 150, 200, 300].map(d => `<option ${d === (p?.exportDpi ?? 150) ? 'selected' : ''}>${d}</option>`).join('')}</select> dpi</label>
         <label><input type="checkbox" data-bleed="${n}" ${p?.bleed ? 'checked' : 'disabled'} style="width:auto"> 재단 여백 ${p?.bleed ?? 0}mm</label>
         <button class="btn small" data-png="${n}">인쇄용 PNG 받기</button>`}</div></div><p class="amt">${nf(i.total)}원</p></li>`;

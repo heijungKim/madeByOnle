@@ -45,3 +45,5 @@ export function shippingFee(itemsTotal, method, shop) {
 }
 
 export const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
+/** 크기 표기. 디자인 없는 기성품(1×1)은 규격 옵션으로 보이므로 비웁니다. */
+export const dim = (w, h) => (w === 1 && h === 1 ? '' : `${Number(w).toLocaleString('ko-KR')} × ${Number(h).toLocaleString('ko-KR')}mm`);

@@ -151,6 +151,17 @@ test('모든 화면이 열리고 빈칸이 남지 않음', async () => {
   }
 });
 
+test('기성품은 디자인 없이 주문하고 크기를 표시하지 않음', async () => {
+  const body = { productId: 'dabo', w: 1, h: 1, options: { size: '19', color: 'gold', pack: '4' } };
+  const d = await call('/api/designs', design({ ...body, json: { background: '#ffffff', objects: [] } }));
+  assert.equal(d.status, 200);
+  assert.equal((await call('/api/designs', design({ ...body, w: 20 }))).status, 400);
+  const items = [{ designId: d.data.id, qty: 2 }], q = await call('/api/quote', { items, method: 'delivery' });
+  assert.equal(q.data.itemsTotal, 11000);
+  const o = await call('/api/orders', { ...buyer, items, expectedAmount: q.data.amount });
+  assert.equal(o.data.orderName, '다보');
+});
+
 test('진열 상품은 모두 상품 설정으로 가격이 계산됨', () => {
   for (const i of ITEMS) assert.ok(price(i, defaultCatalog, defaultShop) > 0, i.id);
   assert.equal(new Set(ITEMS.map(i => i.id)).size, ITEMS.length);

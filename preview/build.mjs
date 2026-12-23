@@ -46,7 +46,7 @@ let common = src('public/js/common.js');
 common = common.slice(0, common.indexOf('export async function api(')) + common.slice(common.indexOf('export const cart'));
 put('common.js', "import { thumbUrl, api } from './runtime.js';\nexport { api, upload } from './runtime.js';\n" + swap(common, 'common.js', [['/api/designs/${esc(i.designId)}/preview.png', '${esc(thumbUrl(i.designId))}']]));
 put('nav.js', '// 주소 대신 쓰는 화면 이동 상태\nexport const nav = { search: \'\', hash: \'\', go() {}, set next(url) { this.go(url); } };\n');
-for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'drawer.js', 'product-info.js', 'items.js']) put(f, src(`public/js/${f}`));
+for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'drawer.js', 'product-info.js', 'items.js']) put(f, src(`public/js/${f}`));
 put('validate.js', src('src/validate.js')); put('catalog.js', src('src/catalog.js')); put('vars.js', src('src/vars.js'));
 for (const f of ['runtime.js', 'main.js']) copyFileSync(join(root, 'preview', f), join(out, f));
 put('photo.js', swap(src('public/js/photo.js'), 'photo.js', [["'/vendor/qrcode.js'", "'./qrcode.js'"]])); copyFileSync(join(root, 'public/vendor/qrcode.js'), join(out, 'qrcode.js'));
@@ -79,7 +79,7 @@ put('index.html', `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>오늘을만들다 미리보기</title>
-<meta name="claude:search" content="현수막, 실사 출력물, 스티커, X배너, 아크릴, 폼보드, 포맥스를 직접 디자인해 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 반듯한 고딕 제목(G마켓 산스), 한 화면씩 넘어가는 메인을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
+<meta name="claude:search" content="현수막, 켈지, 배너, 유리창 시트지, 스티커, 안내판, 다보를 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 반듯한 고딕 제목(G마켓 산스), 한 화면씩 넘어가는 메인을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}

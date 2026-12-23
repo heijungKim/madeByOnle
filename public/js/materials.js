@@ -17,7 +17,10 @@ export const MATS = {
   'print.yupo': m('물에 젖지 않고 잘 찢어지지 않습니다', '포스터, 안내문', '#ffffff'),
   'print.photo': m('사진 색이 선명합니다', '사진, 전시', '#ffffff', GLOSS),
   'print.canvas': m('그림 같은 천 질감입니다', '인테리어 그림, 선물', '#f7f2e8', WEAVE, { ink: '#2b241a' }),
-  'sheet.solvent': m('두루 쓰는 접착 시트입니다', '벽면, 안내판', '#ffffff'),
+  'sheet.solvent': m('가장 많이 쓰는 흰색 접착 시트입니다', '벽면, 안내판, 창문', '#ffffff'),
+  'sheet.gray': m('뒷면이 회색이라 아래가 비치지 않습니다', '차량, 기존 안내판 덮기', '#ffffff'),
+  'sheet.remove': m('떼어 낼 때 자국이 적게 남습니다', '기간 행사, 매장 벽', '#ffffff'),
+  'sheet.frost': m('빛은 들이고 시선은 가립니다', '상담실, 유리문', 'rgba(244,246,244,.8)'),
   'sheet.yupo': m('물에 강하고 잘 찢어지지 않습니다', '포장, 제품, 병', '#fbf9f4'),
   'sheet.clear': m('인쇄한 부분만 보입니다', '유리창, 병', 'rgba(255,255,255,.4)'),
   'sheet.holo': m('보는 각도마다 색이 다릅니다', '굿즈, 이벤트', 'linear-gradient(120deg, #c9f1f5, #f3d5f2 25%, #fbf3c4 45%, #c8f0d2 62%, #cfd8fb 82%, #f6d3e4)', GLOSS, { ink: '#2a2140', plate: '#e6e4ee' }),
@@ -26,4 +29,4 @@ const BOARD = { d: '', use: '', bg: '#ffffff', tex: 'none', texs: 'auto', ink: '
 export const matKey = { acrylic: 'color', banner: 'material', xbanner: 'material', print: 'material', sheet: 'material' };
 export const matOf = (product, options) => MATS[`${product}.${options[matKey[product]]}`] ?? BOARD;
 // 도안의 바탕을 칠하지 않고 소재가 비치게 두는 경우
-export const seeThrough = (product, options) => product === 'acrylic' || (product === 'sheet' && ['clear', 'holo'].includes(options.material));
+export const seeThrough = (product, options) => product === 'acrylic' || (product === 'sheet' && ['clear', 'holo', 'frost'].includes(options.material));

@@ -1,6 +1,6 @@
 import { PAGES } from './pages.js';
 import { headerState } from './common.js';
-import { ITEMS } from './items.js';
+import { ITEMS, CATS } from './items.js';
 import { ready, shop } from './runtime.js';
 import { nav } from './nav.js';
 import { pageVars } from './vars.js';
@@ -62,7 +62,7 @@ listen.call(document, 'submit', e => { if (e.target.matches('.find')) { e.preven
 function deep() {
   const [, kind, id] = /^#(product|category)-([\w-]+)$/.exec(location.hash) ?? [];
   if (kind === 'product') return ITEMS.some(i => i.id === id) ? `/product?item=${id}` : `/product?id=${id}`;
-  return kind && (['banner', 'sheet', 'acrylic', 'board'].includes(id) ? `/category?c=${id}` : `/category?for=${id}`);
+  return kind && (CATS.some(c => c.id === id) ? `/category?c=${id}` : `/category?for=${id}`);
 }
 const fromHash = () => deep() ?? Object.keys(PATHS).find(p => HASH[PATHS[p]] === location.hash.slice(1) && p !== '/complete') ?? '/';
 listen.call(window, 'hashchange', () => { if (location.hash.slice(1) !== shown) nav.go(fromHash()); });
