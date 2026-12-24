@@ -1,15 +1,15 @@
-import { nav as pv } from './nav.js?v=6d668958';
+import { nav as pv } from './nav.js?v=75be6da9';
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
-import { $, api, upload, cart, esc, nf, num } from './common.js?v=6d668958';
-import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js?v=6d668958';
-import { mountTips } from './tip.js?v=6d668958';
-import { renderDesign, revive, loadFont } from './render.js?v=6d668958';
-import { TYPES, CATS } from './items.js?v=6d668958';
-import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=6d668958';
-import { matOf, matKey, MATS } from './materials.js?v=6d668958';
-import { SHAPES, icon, shapeObject } from './shapes.js?v=6d668958';
-import { bakePhoto, qrFile } from './photo.js?v=6d668958';
-import { openDrawer } from './drawer.js?v=6d668958';
+import { $, api, upload, cart, esc, nf, num } from './common.js?v=75be6da9';
+import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js?v=75be6da9';
+import { mountTips } from './tip.js?v=75be6da9';
+import { renderDesign, revive, loadFont, sharpen } from './render.js?v=75be6da9';
+import { TYPES, CATS } from './items.js?v=75be6da9';
+import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=75be6da9';
+import { matOf, matKey, MATS } from './materials.js?v=75be6da9';
+import { SHAPES, icon, shapeObject } from './shapes.js?v=75be6da9';
+import { bakePhoto, qrFile } from './photo.js?v=75be6da9';
+import { openDrawer } from './drawer.js?v=75be6da9';
 
 const swatch = m => `<span class="msw" aria-hidden="true"><i style="background:${m.bg}"></i><i style="background:${m.tex};background-size:${m.texs}"></i></span>`;
 const btn = (attr, v, label, on, more = '') => `<button type="button" class="txt" data-${attr}="${v}" aria-pressed="${on}" ${more}>${label}</button>`;
@@ -69,11 +69,11 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   }
   function fit() {
     const pw = plate.clientWidth, ph = plate.clientHeight; if (!pw || !root.isConnected) return;
-    cv.setDimensions({ width: pw + PAD * 2, height: ph + PAD * 2 });
+    sharpen(); cv.setDimensions({ width: pw + PAD * 2, height: ph + PAD * 2 });
     cv.setViewportTransform([pw / s.w, 0, 0, pw / s.w, PAD, PAD]); cv.requestRenderAll();
   }
   const watch = new ResizeObserver(() => { if (!root.isConnected) { watch.disconnect(); return cv.dispose(); } fit(); });
-  watch.observe(plate);
+  watch.observe(plate); addEventListener('resize', () => { if (root.isConnected) fit(); });
   cv.on('after:render', ({ ctx }) => {
     if (ctx !== cv.contextContainer || !guides.length) return;
     ctx.save(); ctx.transform(...cv.viewportTransform); ctx.lineWidth = 1 / k(); ctx.strokeStyle = '#c0533a';

@@ -1,6 +1,6 @@
-import { $, api, orderView } from './common.js?v=6d668958';
-import { nav as pv } from './nav.js?v=6d668958';
-import { ask } from './runtime.js?v=6d668958';
+import { $, api, orderView } from './common.js?v=75be6da9';
+import { nav as pv } from './nav.js?v=75be6da9';
+import { ask } from './runtime.js?v=75be6da9';
 
 export default async function () {
 $('#look').onsubmit = async e => {

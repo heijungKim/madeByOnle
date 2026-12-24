@@ -1,5 +1,5 @@
 // 진열 상품: 상품 설정(가격·옵션) 위에 용도별 크기와 옵션, 첫 도안을 미리 골라 둔 목록입니다.
-import { priceItem, defaultOptions, won, dim } from './pricing.js?v=6d668958';
+import { priceItem, defaultOptions, won, dim } from './pricing.js?v=75be6da9';
 
 export const CATS = [
   { id: 'banner', name: '현수막', img: 'banner', desc: '개업과 행사, 거리 안내까지. 걸 곳에 맞는 천과 마감을 고르세요.' },

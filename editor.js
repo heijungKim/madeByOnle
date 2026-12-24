@@ -1,11 +1,11 @@
-import { $, api, upload, cart, esc, sizeFields, readSize, nf, num } from './common.js?v=6d668958';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=6d668958';
-import { FONTS, loadFont, revive, renderDesign, shapePath } from './render.js?v=6d668958';
-import { TEMPLATES } from './templates.js?v=6d668958';
-import { DESIGNS, cover } from './compose.js?v=6d668958';
-import { matOf } from './materials.js?v=6d668958';
-import { nav as pv } from './nav.js?v=6d668958';
-import { ask } from './runtime.js?v=6d668958';
+import { $, api, upload, cart, esc, sizeFields, readSize, nf, num } from './common.js?v=75be6da9';
+import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=75be6da9';
+import { FONTS, loadFont, revive, renderDesign, shapePath, sharpen } from './render.js?v=75be6da9';
+import { TEMPLATES } from './templates.js?v=75be6da9';
+import { DESIGNS, cover } from './compose.js?v=75be6da9';
+import { matOf } from './materials.js?v=75be6da9';
+import { nav as pv } from './nav.js?v=75be6da9';
+import { ask } from './runtime.js?v=75be6da9';
 
 export default async function () {
 
@@ -35,7 +35,7 @@ fabric.FabricObject.ownDefaults.objectCaching = false; // 화면 글자를 또�
 const cv = new fabric.Canvas('cv', { selection: false, preserveObjectStacking: true, backgroundColor: 'transparent' });
 let fitZoom = 1;
 function fit() {
-  cv.setDimensions({ width: board.clientWidth, height: board.clientHeight });
+  sharpen(); cv.setDimensions({ width: board.clientWidth, height: board.clientHeight });
   const pad = Math.min(48, board.clientWidth * 0.06);
   fitZoom = Math.min((cv.width - pad * 2) / size.w, (cv.height - pad * 2 - 40) / size.h);
   cv.setViewportTransform([fitZoom, 0, 0, fitZoom, (cv.width - size.w * fitZoom) / 2, (cv.height - 40 - size.h * fitZoom) / 2]);

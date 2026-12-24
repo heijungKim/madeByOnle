@@ -59,3 +59,28 @@ export async function pngWithDpi(canvas, dpi) {
   chunk.setUint32(17, crc(new Uint8Array(chunk.buffer, 4, 13)));
   return new Blob([blob.slice(0, 33), chunk.buffer, blob.slice(33)], { type: 'image/png' });
 }
+
+/** 편집 화면을 화면 배율보다 촘촘하게(최소 2배) 그립니다. 브라우저를 확대해도 흐려지지 않게 크기를 맞출 때마다 부릅니다. */
+export const sharpen = () => fabric.config.configure({ devicePixelRatio: Math.min(4, Math.max(2, window.devicePixelRatio || 1)) });
+
+// 큰 사진을 화면 크기로 한 번에 줄이면 가는 선과 글자가 깨져 보입니다. 절반씩 줄인 그림을 만들어 두고, 그릴 크기에 가장 가까운 것을 씁니다.
+// 원본은 그대로 두므로 저장하는 도안과 인쇄 파일의 화질은 바뀌지 않습니다.
+const halves = new WeakMap();
+function half(el, n) {
+  const list = halves.get(el) ?? [el]; halves.set(el, list);
+  while (list.length <= n) {
+    const a = list.at(-1), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((a.naturalWidth || a.width) / 2)); c.height = Math.max(1, Math.round((a.naturalHeight || a.height) / 2));
+    const x = c.getContext('2d'); if (!x) return a;
+    x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, c.width, c.height); list.push(c);
+  }
+  return list[n];
+}
+const drawOriginal = fabric.FabricImage.prototype._renderFill;
+fabric.FabricImage.prototype._renderFill = function (ctx) {
+  const el = this._element, m = ctx.getTransform(), shown = Math.min(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); // 원본 1px이 화면에서 차지하는 px
+  const W = el?.naturalWidth || el?.width, H = el?.naturalHeight || el?.height, n = Math.min(6, Math.floor(Math.log2(1 / shown) + .01));
+  ctx.imageSmoothingQuality = 'high';
+  if (!W || !(n >= 1) || this._filterScalingX !== 1 || this._filterScalingY !== 1 || el !== this._originalElement) return drawOriginal.call(this, ctx);
+  const pic = half(el, n), x = Math.max(0, this.cropX), y = Math.max(0, this.cropY), w = Math.min(this.width, W - x), h = Math.min(this.height, H - y), kx = pic.width / W, ky = pic.height / H;
+  ctx.drawImage(pic, x * kx, y * ky, w * kx, h * ky, -this.width / 2, -this.height / 2, w, h);
+};
