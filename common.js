@@ -1,6 +1,6 @@
-import { thumbUrl, api } from './runtime.js?v=9ba71179';
-export { api, upload } from './runtime.js?v=9ba71179';
-import { dim, vbankText } from './pricing.js?v=9ba71179';
+import { thumbUrl, api } from './runtime.js?v=6d668958';
+export { api, upload } from './runtime.js?v=6d668958';
+import { dim, vbankText } from './pricing.js?v=6d668958';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -33,12 +33,12 @@ export function sizeFields(p, w, h) {
   if (p.fixedSizes) {
     return `<label class="f">규격<select name="fixed">${p.fixedSizes.map(([a, b]) => `<option value="${a}x${b}" ${a === w && b === h ? 'selected' : ''}>${a} × ${b}mm</option>`).join('')}</select></label>`;
   }
-  return `<label class="f">가로(mm)<input name="w" type="number" inputmode="numeric" min="1" value="${w}"></label><span class="x">×</span>
-    <label class="f">세로(mm)<input name="h" type="number" inputmode="numeric" min="1" value="${h}"></label>`;
+  return `<label class="f">가로(mm)<input name="w" type="text" inputmode="numeric" autocomplete="off" data-num data-min="1" required value="${nf(w)}"></label><span class="x">×</span>
+    <label class="f">세로(mm)<input name="h" type="text" inputmode="numeric" autocomplete="off" data-num data-min="1" required value="${nf(h)}"></label>`;
 }
 export function readSize(form) {
   if (form.elements.fixed) { const [w, h] = form.elements.fixed.value.split('x').map(Number); return { w, h }; }
-  return { w: Number(form.elements.w.value), h: Number(form.elements.h.value) };
+  return { w: num(form.elements.w.value), h: num(form.elements.h.value) };
 }
 
 export const WORK = { received: '접수', proof: '도안 확인', producing: '제작 중', shipped: '출고', done: '완료' };
@@ -46,6 +46,27 @@ export const PAY = { ready: '결제 전', waiting: '입금 대기', paid: '결�
 export { vbankText };
 export const thumb = i => (i.fileName ? `<div class="thumb">${esc(i.fileName.length > 24 ? i.fileName.slice(0, 20) + '…' : i.fileName)}</div>` : `<div class="thumb"><img src="${esc(thumbUrl(i.designId))}" alt="${esc(i.productName)} 도안"></div>`);
 export const nf = n => Number(n).toLocaleString('ko-KR');
+
+// 숫자 칸(data-num)에는 1,000처럼 콤마를 찍어 보여 줍니다. 값을 읽을 때는 num(), 코드로 넣을 때는 nf()를 씁니다. 빈칸은 NaN입니다.
+export const num = v => { const d = String(v ?? '').split('.')[0].replace(/\D/g, '').slice(0, 10); return d ? Number(d) : NaN; };
+const range = el => { const n = num(el.value), { min, max } = el.dataset; el.setCustomValidity(n < Number(min) ? `${nf(min)} 이상으로 입력해 주세요.` : n > Number(max) ? `${nf(max)} 이하로 입력해 주세요.` : ''); };
+const commas = e => {
+  const el = e.target; if (!el.matches?.('[data-num]') || e.isComposing) return;
+  const n = num(el.value), text = Number.isNaN(n) ? '' : nf(n);
+  if (text !== el.value) {
+    let left = el.value.slice(el.selectionEnd ?? el.value.length).replace(/\D/g, '').length, at = text.length; // 커서 오른쪽 숫자 개수를 지켜 커서가 튀지 않게 합니다.
+    while (left > 0 && at > 0) if (/\d/.test(text[--at])) left--;
+    el.value = text; if (document.activeElement === el) el.setSelectionRange(at, at);
+  }
+  range(el);
+};
+for (const t of ['input', 'compositionend', 'change']) document.addEventListener(t, commas, true);
+// 위아래 화살표로 올리고 내리기
+document.addEventListener('keydown', e => {
+  const el = e.target, way = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!way || !el.matches?.('[data-num]')) return;
+  e.preventDefault(); el.value = nf(Math.min(Number(el.dataset.max ?? 1e9), Math.max(Number(el.dataset.min ?? 0), (num(el.value) || 0) + way * Number(el.dataset.step ?? 1))));
+  for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true }));
+});
 
 export function orderView(o) {
   const keys = Object.keys(WORK), at = keys.indexOf(o.workStatus);

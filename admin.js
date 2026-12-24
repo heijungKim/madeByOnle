@@ -1,9 +1,9 @@
-import { $, api, upload, esc, nf, WORK, PAY, thumb, vbankText } from './common.js?v=9ba71179';
-import { dim, priceItem, defaultOptions } from './pricing.js?v=9ba71179';
-import { renderDesign, pngWithDpi } from './render.js?v=9ba71179';
-import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js?v=9ba71179';
-import { nav as pv } from './nav.js?v=9ba71179';
-import { ask } from './runtime.js?v=9ba71179';
+import { $, api, upload, esc, nf, num, WORK, PAY, thumb, vbankText } from './common.js?v=6d668958';
+import { dim, priceItem, defaultOptions } from './pricing.js?v=6d668958';
+import { renderDesign, pngWithDpi } from './render.js?v=6d668958';
+import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js?v=6d668958';
+import { nav as pv } from './nav.js?v=6d668958';
+import { ask } from './runtime.js?v=6d668958';
 
 export default async function () {
 
@@ -200,7 +200,7 @@ function prices(id) {
   const goods = p.goods;
   const at = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
   const isEst = path => { const v = at(market, path.replace(/\.?\w+$/, '')); return path.includes('.') ? !!v?.est : !!market.est; }; // 자료가 적어 추정한 단가
-  const cell = (path, label) => `<td class="n" data-l="${label.split(', ').at(-1)}"><input aria-label="${esc(label)}" type="number" inputmode="numeric" min="0" step="100" required data-p="${path}" value="${at(p, path)}">${at(market, path) ? `<small>${isEst(path) ? '추정' : '시중'} ${nf(at(market, path))}</small>` : ''}</td>`;
+  const cell = (path, label) => `<td class="n" data-l="${label.split(', ').at(-1)}"><input aria-label="${esc(label)}" type="text" inputmode="numeric" autocomplete="off" data-num data-step="100" required data-p="${path}" value="${Number.isNaN(at(p, path)) ? '' : nf(at(p, path))}">${at(market, path) ? `<small>${isEst(path) ? '추정' : '시중'} ${nf(at(market, path))}</small>` : ''}</td>`;
   const tabs = l => l.map(x => `<a href="#prices/${x.id}" ${x === p ? 'aria-current="page"' : ''}>${esc(x.name)}${same(x, settings.catalog.find(y => y.id === x.id)) ? '' : ' <b aria-label="저장 안 함">•</b>'}</a>`).join('');
   main.innerHTML = `${head('가격 설정', '제품을 고르고 금액을 바꾼 뒤 저장하세요. 부가세를 포함한 금액입니다.')}${publishBox()}
   <nav class="ptabs" aria-label="제품"><h2>인쇄 제품</h2><div>${tabs(draft.filter(x => !x.goods))}</div><h2>부자재</h2><div>${tabs(draft.filter(x => x.goods))}</div></nav>
@@ -214,7 +214,7 @@ function prices(id) {
     <p class="muted">1개 가격은 (면적 × 1㎡당 금액)과 최저 가격 중 큰 쪽에 1개당 금액을 더해 계산합니다. 부가세 포함이고, 이미 들어온 주문의 금액은 바뀌지 않습니다.</p><p class="muted">‘시중’은 2026년 12월에 조사한 판매 사이트 평균이고, ‘추정’은 비교할 자료가 적었던 값입니다.</p></aside></div>`;
   const quote = (cat, w, h) => { try { return priceItem(cat, { w, h, options: defaultOptions(cat), qty: 1 }, { discounts: [] }).unit; } catch { return null; } };
   const show = () => {
-    for (const i of main.querySelectorAll('[data-p]')) i.classList.toggle('changed', Number(i.value) !== at(saved, i.dataset.p));
+    for (const i of main.querySelectorAll('[data-p]')) i.classList.toggle('changed', num(i.value) !== at(saved, i.dataset.p));
     $('#eg').innerHTML = (goods ? [[1, 1]] : sizes(p)).map(([w, h]) => {
       const now = quote(saved, w, h), next = quote(p, w, h);
       return `<div class="eg"><span>${dim(w, h) || esc(p.options[0].choices[0].label)}</span><b>${next === null ? '-' : `${nf(next)}원`}</b>${now !== next ? `<small>지금 ${nf(now)}원</small>` : ''}</div>`;
@@ -224,7 +224,7 @@ function prices(id) {
   $('#pf').oninput = e => {
     const path = e.target.dataset.p?.split('.'); if (!path) return;
     const last = path.pop();
-    path.reduce((o, k) => o[k], p)[last] = e.target.value === '' ? NaN : Number(e.target.value);
+    path.reduce((o, k) => o[k], p)[last] = num(e.target.value);
     show();
   };
   $('#undo').onclick = () => fill(saved);
@@ -282,9 +282,9 @@ async function notify(given, msg = '') {
 // 배송비와 수량 할인
 function fees() {
   const s = settings.shop, rows = s.discounts.map(d => [d.qty, d.rate]);
-  const row = ([q, r] = ['', '']) => `<li><label><input type="number" name="qty" min="1" max="1000" required value="${q}"> 개 이상</label><label><input type="number" name="rate" min="0" max="90" required value="${r}"> % 할인</label><button type="button" class="under" data-del>삭제</button></li>`;
+  const row = ([q, r] = ['', '']) => `<li><label><input type="text" inputmode="numeric" autocomplete="off" data-num name="qty" data-min="1" data-max="1000" required value="${q}"> 개 이상</label><label><input type="text" inputmode="numeric" autocomplete="off" data-num name="rate" data-max="90" required value="${r}"> % 할인</label><button type="button" class="under" data-del>삭제</button></li>`;
   main.innerHTML = `${head('배송비와 할인', '모든 제품에 똑같이 적용됩니다.')}${publishBox()}
-  <form id="ff" class="narrow"><section class="card"><h2>배송비</h2><div class="grid2"><label class="f">배송비(원)<input name="shippingFee" type="number" min="0" max="1000000" required value="${s.shippingFee}"></label><label class="f">무료배송 기준(원)<input name="freeShippingOver" type="number" min="0" required value="${s.freeShippingOver}"></label></div><p class="muted">제품 금액이 기준 이상이면 배송비를 받지 않습니다.</p></section>
+  <form id="ff" class="narrow"><section class="card"><h2>배송비</h2><div class="grid2"><label class="f">배송비(원)<input name="shippingFee" type="text" inputmode="numeric" autocomplete="off" data-num data-max="1000000" data-step="100" required value="${nf(s.shippingFee)}"></label><label class="f">무료배송 기준(원)<input name="freeShippingOver" type="text" inputmode="numeric" autocomplete="off" data-num data-max="1000000000" data-step="1000" required value="${nf(s.freeShippingOver)}"></label></div><p class="muted">제품 금액이 기준 이상이면 배송비를 받지 않습니다.</p></section>
   <section class="card"><h2>수량 할인</h2><p class="muted">같은 도안을 여러 개 주문할 때 적용됩니다.</p><ul class="disc" id="disc">${rows.map(row).join('')}</ul><button type="button" class="btn ghost small" id="add">할인 추가</button></section>
   <div class="pbar"><button class="btn">저장</button><span id="saved" role="status"></span></div></form>`;
   const ul = $('#disc'), lim = () => { $('#add').disabled = ul.children.length >= 10; };
@@ -292,9 +292,9 @@ function fees() {
   $('#add').onclick = () => { ul.insertAdjacentHTML('beforeend', row()); lim(); ul.lastElementChild.querySelector('input').focus(); };
   $('#ff').onsubmit = e => {
     e.preventDefault(); const f = e.target.elements;
-    const discounts = [...ul.children].map(li => ({ qty: Number(li.querySelector('[name=qty]').value), rate: Number(li.querySelector('[name=rate]').value) }));
+    const discounts = [...ul.children].map(li => ({ qty: num(li.querySelector('[name=qty]').value), rate: num(li.querySelector('[name=rate]').value) }));
     if (new Set(discounts.map(d => d.qty)).size < discounts.length) return ($('#saved').textContent = '같은 수량이 두 번 들어 있습니다.');
-    put({ shop: { ...settings.shop, shippingFee: Number(f.shippingFee.value), freeShippingOver: Number(f.freeShippingOver.value), discounts } }, fees);
+    put({ shop: { ...settings.shop, shippingFee: num(f.shippingFee.value), freeShippingOver: num(f.freeShippingOver.value), discounts } }, fees);
   };
   publishOn(fees); lim();
 }
