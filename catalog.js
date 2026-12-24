@@ -10,7 +10,8 @@ const goods = (id, name, desc, options) => ({ id, name, desc, goods: true, base:
 export const defaultCatalog = [
   {
     id: 'banner', name: '현수막', desc: '행사·매장·분양 현장에 거는 대형 천 출력',
-    base: 5800, min: 11300, size: { w: 5000, h: 900 }, minSide: 300, maxShort: 1800, maxLong: 10000,
+    base: 5800, min: 11300, size: { w: 5000, h: 900 }, minSide: 300, maxShort: 5000, maxLong: 10000,
+    join: { over: 1800, perM2: 6700, est: true }, // 천 한 장(1.8m)보다 높으면 이어 붙이고 둘레를 줄로 박습니다
     safe: 30, bleed: 0, minDpi: 50, exportDpi: 100,
     options: [
       { key: 'material', label: '소재', choices: [c('cloth', '현수막 천'), est('mesh', '메쉬 천', 4200), est('tarp', '타포린', 8000), c('tent', '텐트천', 4500), est('flame', '방염 천', 6200)] },
@@ -80,15 +81,6 @@ export const defaultCatalog = [
     base: 16700, min: 0, size: { w: 850, h: 2000 }, fixedSizes: [[850, 2000], [600, 1600], [1000, 2000]],
     safe: 40, bleed: 0, minDpi: 72, exportDpi: 150,
     options: [{ key: 'stand', label: '거치대', choices: [c('std', '롤업 거치대 포함', 12200, 57900), c('none', '출력물만', 0, 8400)] }],
-  },
-  {
-    id: 'wide', name: '장폭 현수막', desc: '높이 1.8m가 넘는 건물 외벽용 현수막',
-    base: 10000, min: 0, size: { w: 6000, h: 3000 }, minSide: 1810, maxShort: 5000, maxLong: 10000,
-    safe: 60, bleed: 0, minDpi: 30, exportDpi: 50,
-    options: [
-      { key: 'material', label: '소재', choices: [est('cloth', '현수막 천'), est('mesh', '메쉬 천', 4200), est('tent', '텐트천', 4500)] },
-      { key: 'finish', label: '마감', choices: [est('rope', '둘레 줄미싱 + 고리', 2500), est('cut', '열재단만')] },
-    ],
   },
   {
     id: 'mini', name: '미니 배너', desc: '계산대와 테이블에 올려 두는 작은 배너',

@@ -1,7 +1,8 @@
 // 디자인 없이 파는 기성품(다보, 로프, 거치대 등)의 구매 칸. 주문 흐름을 그대로 쓰려고 빈 도안에 제품 사진을 붙여 담습니다.
-import { $, api, cart, esc } from './common.js?v=bff23707';
-import { priceItem, defaultOptions, won } from './pricing.js?v=bff23707';
-import { openDrawer } from './drawer.js?v=bff23707';
+import { $, api, cart, esc } from './common.js?v=ac05bb01';
+import { priceItem, defaultOptions, won } from './pricing.js?v=ac05bb01';
+import { mountTips } from './tip.js?v=ac05bb01';
+import { openDrawer } from './drawer.js?v=ac05bb01';
 
 export function mountGoods(root, { catalog, shop, item }) {
   const p = catalog.find(x => x.id === item.product), s = { ...defaultOptions(p), ...item.options }; let qty = 1;
@@ -10,6 +11,7 @@ export function mountGoods(root, { catalog, shop, item }) {
     <div class="buy"><div class="qty"><button type="button" data-q="-1" aria-label="수량 줄이기">−</button><input id="gQty" type="number" inputmode="numeric" min="1" max="1000" value="1" aria-label="수량"><button type="button" data-q="1" aria-label="수량 늘리기">+</button></div>
       <p class="price"><span id="gPrice"></span><small id="gNote"></small></p><button class="btn" id="gAdd">장바구니에 담기</button><p class="error" id="gErr" role="alert"></p></div></form></div>`;
   const q = x => $(x, root);
+  mountTips(root, b => b.dataset.k && { pid: p.id, key: b.dataset.k, id: b.dataset.v, label: b.textContent });
   function draw() {
     for (const b of root.querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', s[b.dataset.k] === b.dataset.v);
     try { const r = priceItem(p, { w: 1, h: 1, options: s, qty }, shop); q('#gPrice').textContent = won(r.total); q('#gNote').textContent = r.rate ? `개당 ${won(r.unit)}, 수량 할인 ${r.rate}% 적용` : '부가세 포함, 배송비 별도'; q('#gAdd').disabled = false; }

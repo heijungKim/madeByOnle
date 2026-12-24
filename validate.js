@@ -46,6 +46,7 @@ export function cleanCatalog(input, current) {
     if (!q) throw new Error('상품 정보가 빠졌습니다.');
     return {
       ...p, base: money(q.base), min: money(q.min),
+      ...(p.join && { join: { ...p.join, perM2: money(q.join?.perM2) } }),
       options: p.options.map(o => ({
         ...o,
         choices: o.choices.map(ch => {

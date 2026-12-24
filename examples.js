@@ -29,9 +29,9 @@ const u = (id, title, desc, img) => ({ id, title, desc, img });
 // 켈지는 쓰는 곳이 크게 달라 분류별로 나눕니다.
 const baseKey = item => (item.product === 'sheet' ? `sheet-${item.cat}` : item.product);
 /** 제품만의 활용 예가 있으면 그것을, 없으면 같은 상품의 공통 예를 씁니다. */
-export const exKey = item => (EXAMPLES[item.id] ? item.id : baseKey(item));
+export const exKey = item => (EXAMPLES[item.as ?? item.id] ? item.as ?? item.id : baseKey(item));
 /** 크기 비교 사진: [파일 id, 설명]. 없으면 빈칸 */
-export const exSize = item => { const k = baseKey(item), t = item.id !== 'wide' && EXAMPLES[k]?.size; return t ? [`z-${k}`, t] : null; };
+export const exSize = item => { const k = baseKey(item), t = EXAMPLES[k]?.size; return t ? [`z-${k}`, t] : null; };
 
 // uses: 활용 장면, size: 크기 비교
 export const EXAMPLES = {
@@ -39,7 +39,7 @@ export const EXAMPLES = {
     u('banner-open', '개업과 이벤트', '외벽이나 간판 아래에는 가로 3~5m가 알맞습니다.', 'banner'), u('banner-event', '축제와 행사', '무대와 입구에는 높이가 넉넉한 크기를 고르세요.', 'event'),
     u('banner-birth', '생일과 돌잔치', '상 뒤 벽에는 가로 1.5~2.4m가 어울립니다.', 'birthday'), u('banner-grad', '졸업과 수능 응원', '교문에는 멀리서 읽히는 5m 크기가 좋습니다.'),
     u('banner-sale', '할인과 특가', '매장 앞에는 가로 3~4m가 알맞습니다.', 'sale'), u('banner-sports', '체육대회와 응원', '운동장 울타리에는 끈이 달린 마감을 고르세요.', 'sports'),
-    u('banner-group', '회사와 단체 모임', '행사장 정면 폭을 먼저 재어 주세요.', 'team'), u('banner-church', '교회와 기관 행사', '실내 정면에는 봉이나 끈으로 겁니다.'),
+    u('banner-group', '회사와 단체 모임', '행사장 정면 폭을 먼저 재어 주세요.', 'team'), u('banner-long', '담장과 난간 따라 길게', '가로 7~10m를 고르세요. 높이는 0.9m가 알맞습니다.', 'long'), u('banner-church', '교회와 기관 행사', '실내 정면에는 봉이나 끈으로 겁니다.'),
     u('banner-recruit', '학원과 어린이집 모집', '울타리에는 아일렛과 로프가 편합니다.'), u('banner-site', '임대와 공사 안내', '오래 걸어 두면 타포린, 바람이 세면 메쉬를 권합니다.')] },
   'sheet-print': { size: '벽에 붙인 켈지 크기 비교', uses: [
     u('sheet-wall', '벽면 꾸미기', '넓은 벽은 나누어 인쇄해 이어 붙입니다.', 'mural'), u('sheet-floor', '바닥 안내', '미끄럼 방지 코팅을 함께 고르세요.', 'floor'), u('sheet-car', '차량 문구', '아래가 비치지 않는 회색 켈지를 씁니다.', 'car'),
@@ -67,7 +67,7 @@ export const EXAMPLES = {
   pvc: { size: '사람과 견준 안내판 크기', uses: [
     u('pv-way', '길 안내', '비를 맞아도 괜찮습니다.', 'guidepost'), u('pv-park', '주차장 안내', '벽이나 울타리에 고정합니다.'), u('pv-safe', '현장 안전 표지', '멀리서 읽히게 글자를 크게 넣습니다.'), u('pv-shop', '실외 메뉴와 알림', '문 옆 벽에 붙입니다.')] },
   // 새로 더한 제품
-  wide: { uses: [u('wide-1', '건물 정면 할인 알림', '창문을 가리지 않는 자리를 먼저 재어 주세요.'), u('wide-2', '공사 가림막', '바람이 센 곳은 메쉬 천을 고르세요.')] },
+  big: { uses: [u('big-wall', '4층 건물 외벽', '높이 3m면 길 건너에서도 읽힙니다.', 'wide'), u('wide-1', '건물 정면 할인 알림', '창문을 가리지 않는 자리를 먼저 재어 주세요.'), u('wide-2', '공사 가림막', '바람이 센 곳은 메쉬 천을 고르세요.')] },
   tent: { uses: [u('tent-1', '돌잔치 배경', '조명을 비춰도 뒤가 비치지 않습니다.'), u('tent-2', '무대 배경', '무대 폭을 재어 여유 있게 맞춥니다.')] },
   flame: { uses: [u('flame-1', '공연장 로비', '방염 확인 서류가 필요하면 주문 전에 문의해 주세요.'), u('flame-2', '전시장 부스', '주최 측의 방염 기준을 먼저 확인하세요.')] },
   magnet: { uses: [u('magnet-1', '차 문 상호', '운행하지 않을 때는 떼어 보관합니다.'), u('magnet-2', '철제 문 안내', '현관문처럼 철로 된 면에 붙습니다.')] },
@@ -124,4 +124,81 @@ export const optId = key => 'o-' + key.replaceAll('.', '-');
 export const photo = (id, img, alt) => {
   const src = img ? `./img/${img}.jpg` : READY.has(id) ? `./img/ex/${id}.jpg` : '';
   return src ? `<img src="${src}" alt="" loading="lazy">` : `<div class="ph" role="img" aria-label="${alt} 사진 준비 중"><span>사진 준비 중</span></div>`;
+};
+
+// 옵션 툴팁에만 쓰는 설명과 사진. 여기에 없으면 OPTIONS를 씁니다.
+export const TIPS = {
+  'sheet.coat.none': ['인쇄면 그대로입니다. 잠깐 쓰거나 손이 닿지 않는 곳에 맞습니다.'],
+  'print.coat.none': ['종이와 천의 원래 질감이 그대로 보입니다.'],
+  'xbanner.stand.none': ['거치대가 이미 있을 때 출력물만 받습니다.'],
+  'acrylic.hole.none': ['구멍과 받침 없이 판만 보냅니다. 양면테이프로 붙입니다.', 'sign'],
+  'pvc.hole.none': ['구멍 없이 판만 보냅니다. 양면테이프로 붙입니다.', 'guidepost'],
+  'mini.stand.std': ['탁상용 X자 거치대에 걸어 바로 세웁니다.', 'mini'],
+  'mini.stand.none': ['거치대가 있을 때 출력물만 바꿉니다.'],
+  'wind.stand.std': ['깃대와 물을 채우는 받침을 함께 보냅니다.', 'wind'],
+  'wind.stand.none': ['깃대가 있을 때 천만 바꿉니다.'],
+  'aframe.side.both': ['앞뒤에 같은 그림을 붙입니다. 양쪽에서 오가는 길에 맞습니다.', 'aframe'],
+  'aframe.side.one': ['앞면에만 붙입니다. 벽 앞에 세울 때 맞습니다.', 'ex/aframe-1'],
+  'acp.thick.3t': ['두께 3mm입니다. 햇빛과 비에도 덜 휩니다.', 'ex/acp-2'],
+  'acp.hole.none': ['구멍 없이 판만 보냅니다.'],
+  'acp.hole.hole4': ['모서리 구멍에 나사를 끼워 벽에 답니다.', 'acp'],
+  'standee.thick.foam5': ['가볍고 저렴합니다. 며칠 쓰는 실내 행사에 맞습니다.', 'standee'],
+  'standee.thick.pvc3': ['물에 강하고 단단합니다. 오래 쓰거나 자주 옮길 때 맞습니다.', 'ex/standee-1'],
+  'standee.stand.std': ['뒤에 접는 받침을 붙여 세웁니다.', 'ex/standee-2'],
+  'standee.stand.none': ['벽에 붙이거나 따로 세울 때 판만 받습니다.'],
+  'honey.thick.10t': ['두께 10mm입니다. 벽에 붙이는 패널에 맞습니다.', 'honey'],
+  'honey.thick.15t': ['두께 15mm입니다. 세워 두거나 큰 판에 맞습니다.', 'ex/honey-2'],
+  'stand.size.600': ['가장 흔한 배너 규격입니다.', 'standonly'],
+  'stand.size.500': ['조금 작은 배너 규격입니다. 가진 출력물을 재어 확인해 주세요.', 'standonly'],
+  'stand.kind.indoor': ['가벼운 X자 거치대입니다. 접어서 옮깁니다.', 'standonly'],
+  'stand.kind.outdoor': ['물을 채워 무겁게 세웁니다.', 'water'],
+  'dabo.size.12': ['작은 안내판과 명판에 맞습니다.'],
+  'dabo.size.15': ['A4 안팎의 판에 많이 씁니다.'],
+  'dabo.size.19': ['A3에서 A2 크기의 판에 맞습니다.'],
+  'dabo.size.25': ['크고 무거운 판에 맞습니다.'],
+  'dabo.color.silver': ['어디에나 어울리는 스테인리스 색입니다.'],
+  'dabo.color.gold': ['현판과 상패에 어울립니다.'],
+  'dabo.color.black': ['짙은 색 판이나 창틀과 맞추기 좋습니다.'],
+  'dabo.pack.4': ['판 하나의 네 모서리에 쓰는 수량입니다.'],
+  'suction.size.45': ['가벼운 안내판과 장식에 맞습니다.'],
+  'suction.size.60': ['조금 무거운 판을 나누어 걸 때 맞습니다.'],
+  'suction.pack.10': ['10개가 한 묶음입니다.'],
+  'rope.size.10': ['현수막 하나를 묶기에 넉넉합니다.'],
+  'rope.size.50': ['현수막 5개쯤을 묶습니다.'],
+  'rope.size.100': ['현수막 10개쯤을 묶습니다.'],
+  'tape.size.12': ['작고 가벼운 판에 맞습니다.'],
+  'tape.size.25': ['크거나 조금 무거운 판에 맞습니다.'],
+  'easel.kind.wood': ['한자리에 두고 쓰기 좋은 나무 이젤입니다.', 'easel'],
+  'easel.kind.metal': ['가볍게 접어서 옮깁니다. 사진 왼쪽입니다.', 'ex/easel-2'],
+  'hanger.size.a3': ['폭 297mm인 A3 세로 포스터에 맞습니다.', 'ex/hanger-2'],
+  'hanger.size.a2': ['폭 420mm인 A2 세로 포스터에 맞습니다.', 'ex/hanger-2'],
+  'hanger.size.a1': ['폭 594mm인 A1 세로 포스터에 맞습니다.', 'ex/hanger-2'],
+  'squeegee.pack.1': ['한 손에 쥐는 플라스틱 밀대입니다.', 'squeegee'],
+  'tie.size.300': ['현수막 고리와 울타리를 묶기에 넉넉한 길이입니다.', 'ex/tie-1'],
+  'banner.material.cloth': ['행사와 거리 안내처럼 두루 씁니다.', 'banner'],
+  'banner.material.mesh': ['바람이 센 외벽과 공사장에 씁니다.', 'mesh'],
+  'banner.material.tarp': ['비를 맞는 자리에 오래 걸 때 씁니다.', 'tarp'],
+  'banner.material.tent': ['무대 배경과 포토존에 씁니다.', 'tent'],
+  'banner.material.flame': ['공연장과 전시장처럼 방염을 요구하는 실내에 씁니다.', 'flame'],
+  'sheet.material.solvent': ['벽면과 안내판에 두루 씁니다.', 'kelji'],
+  'sheet.material.gray': ['낡은 안내판이나 차량 위에 덮어 붙입니다.', 'gray'],
+  'sheet.material.clear': ['유리창과 병에 글자만 보이게 붙입니다.', 'window'],
+  'sheet.material.remove': ['기간 행사처럼 떼어 낼 곳에 씁니다.', 'remove'],
+  'sheet.material.frost': ['상담실과 유리문의 시선을 가립니다.', 'frost'],
+  'sheet.material.yupo': ['물이 닿는 병과 포장에 붙입니다.', 'tag'],
+  'sheet.material.holo': ['굿즈와 정품 표시에 씁니다.', 'holo'],
+  'sheet.material.kraft': ['빵과 수제품 포장에 어울립니다.', 'kraft'],
+  'sheet.material.silver': ['화장품과 전자제품에 어울립니다.', 'silver'],
+  'sheet.material.magnet': ['차 문과 철제 문에 붙였다 뗍니다.', 'magnet'],
+  'sheet.material.reflect': ['주차장과 밤길 안내에 씁니다.', 'reflect'],
+  'sheet.material.perf': ['매장 유리 전체를 덮을 때 씁니다.', 'perf'],
+  'sheet.material.static': ['떼어 낸 뒤 자국이 남으면 안 되는 유리에 씁니다.', 'static'],
+  'print.material.yupo': ['메뉴판과 포스터에 두루 씁니다.', 'yupo'],
+  'print.material.photo': ['사진을 선명하게 걸 때 씁니다.', 'real'],
+  'print.material.canvas': ['그림과 작품에 어울립니다.', 'canvas'],
+  'print.material.fabric': ['벽 장식과 가리개로 씁니다.', 'fabric'],
+  'print.material.backlit': ['라이트 패널에 끼웁니다.', 'backlit'],
+  'xbanner.material.pet': ['실내와 문 앞에 두루 씁니다.', 'xbanner'],
+  'xbanner.material.fabric': ['빛 반사가 싫은 전시장과 로비에 맞습니다.', 'xfabric'],
+  'xbanner.material.double': ['양쪽에서 오가는 길에 세웁니다.', 'double'],
 };

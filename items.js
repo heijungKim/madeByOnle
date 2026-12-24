@@ -1,5 +1,5 @@
 // 진열 상품: 상품 설정(가격·옵션) 위에 용도별 크기와 옵션, 첫 도안을 미리 골라 둔 목록입니다.
-import { priceItem, defaultOptions, won, dim } from './pricing.js?v=bff23707';
+import { priceItem, defaultOptions, won, dim } from './pricing.js?v=ac05bb01';
 
 export const CATS = [
   { id: 'banner', name: '현수막', img: 'banner', desc: '개업과 행사, 거리 안내까지. 걸 곳에 맞는 천과 마감을 고르세요.' },
@@ -19,19 +19,19 @@ const it = (id, product, place, name, short, desc, sizes, options, o) => ({ id, 
 const A = (color, hole, shape = 'rect', thick = '5t') => ({ thick, color, shape, hole });
 export const ITEMS = [
   // banner
-  it('banner', 'banner', 'street', '일반 현수막', '일반', '가장 많이 쓰는 천 현수막입니다. 개업, 행사, 체육대회, 생일까지 문구만 바꿔 씁니다.', [[3000, 900], [5000, 900], [5000, 1500]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'sea', text: '오늘, 문을 엽니다', env: 'street' }),
-  it('big', 'banner', 'street', '대형 현수막', '대형', '높이 1.8m, 가로 5~10m입니다. 건물 정면과 운동장에서 멀리서도 보입니다.', [[5000, 1800], [7000, 1800], [10000, 1800]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: 'GRAND OPENING', env: 'street', bg: '#1d4a38' }),
+  it('banner', 'banner', 'street', '일반 현수막', '일반', '가장 많이 쓰는 천 현수막입니다. 개업, 행사, 체육대회, 생일까지 문구만 바꿔 씁니다.', [[3000, 900], [5000, 900], [5000, 1500], [7000, 900], [8000, 900], [10000, 900]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'sea', text: '오늘, 문을 엽니다', env: 'street' }),
+  it('big', 'banner', 'street', '대형 현수막', '대형', '높이 5m, 가로 10m까지 원하는 크기를 직접 넣어 주문합니다. 건물 정면과 운동장에 겁니다. 높이 1.8m가 넘는 장폭은 천을 이어 붙입니다.', [[5000, 1800], [7000, 1800], [10000, 1800], [6000, 3000], [10000, 3000]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: 'GRAND OPENING', env: 'street', bg: '#1d4a38', own: 1 }),
   it('event', 'banner', 'street', '행사 현수막', '행사', '축제와 모임을 알리는 높이가 넉넉한 현수막입니다.', [[2400, 1200], [3000, 1500], [2000, 1000]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '봄 축제', env: 'street', bg: '#b9573c', as: 'banner' }),
   it('guerrilla', 'banner', 'street', '게릴라 현수막', '게릴라', '양쪽에 각목이 달려 있어 기둥 사이에 바로 묶습니다.', [[1800, 600], [2400, 600], [3000, 700]], { material: 'cloth', finish: 'wood' }, { cat: 'banner', des: 'plain', text: '이번 주말 할인 행사', env: 'street', bg: '#7a3b30' }),
   it('mesh', 'banner', 'street', '메쉬 현수막', '메쉬', '구멍이 나 있어 바람이 통하는 천입니다. 건물 외벽과 공사장에 겁니다.', [[5000, 1500], [3000, 1500], [8000, 1800]], { material: 'mesh', finish: 'rope' }, { cat: 'banner', des: 'mist', text: '새로운 공간을 준비합니다', env: 'street' }),
   it('tarp', 'banner', 'shop', '타포린 현수막', '타포린', '두꺼운 방수 원단입니다. 비를 맞는 자리에 오래 걸어 둡니다.', [[3000, 1500], [2000, 1000], [5000, 1500]], { material: 'tarp', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '임대 문의', env: 'street', bg: '#1f5a3c' }),
-  it('long', 'banner', 'street', '긴 현수막', '긴 현수막', '높이는 낮고 옆으로 7~10m까지 깁니다. 담장과 난간을 따라 겁니다.', [[8000, 900], [10000, 900], [7000, 700]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: '함께한 열 번째 여름, 고맙습니다', env: 'street', bg: '#f0e8dd' }),
+  it('long', 'banner', 'street', '긴 현수막', '긴 현수막', '높이는 낮고 옆으로 7~10m까지 깁니다. 담장과 난간을 따라 겁니다.', [[8000, 900], [10000, 900], [7000, 700]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: '함께한 열 번째 여름, 고맙습니다', env: 'street', bg: '#f0e8dd', as: 'banner' }),
   it('hang', 'banner', 'shop', '족자형 현수막', '족자형', '위아래에 봉이 들어가 세로로 반듯하게 늘어집니다.', [[600, 1800], [900, 1800], [900, 2400]], { material: 'cloth', finish: 'pole' }, { cat: 'banner', des: 'stem', text: '어서 오세요', env: 'street' }),
   it('sale', 'banner', 'shop', '세일 현수막', '세일', '계절 할인과 특가를 매장 앞에서 크게 알립니다.', [[3000, 800], [4000, 900], [5000, 900]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '시즌 세일', env: 'street', bg: '#7a3b30', as: 'banner' }),
   it('team', 'banner', 'street', '단체 행사 현수막', '단체 행사', '워크숍과 세미나, 회사 행사장 입구에 겁니다.', [[4000, 900], [3000, 900], [5000, 900]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '함께하는 워크숍', env: 'street', bg: '#24365c', as: 'banner' }),
   it('sports', 'banner', 'street', '체육대회 현수막', '체육대회', '운동장 울타리에 끈으로 묶어 거는 응원 현수막입니다.', [[4000, 900], [5000, 900], [3000, 900]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: '한마음 체육대회', env: 'street', bg: '#1f4a9c', as: 'banner' }),
   it('birthday', 'banner', 'gift', '생일 현수막', '생일', '생일과 돌잔치 자리를 꾸미는 작은 현수막입니다.', [[1800, 700], [1500, 600], [2400, 900]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '생일 축하해', env: 'wall', bg: '#f0e8dd', as: 'banner' }),
-  it('wide', 'wide', 'street', '장폭 현수막', '장폭', '높이 1.8m가 넘는 현수막입니다. 천을 이어 최대 5m 높이까지 만듭니다.', [[6000, 3000], [5000, 2500], [10000, 3000]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: 'GRAND SALE', env: 'street', bg: '#7a3b30' }),
+  it('wide', 'banner', 'street', '건물 외벽 현수막', '건물 외벽', '높이 1.8m가 넘어 천을 이어 붙이는 초대형 현수막입니다.', [[6000, 3000], [5000, 2500], [10000, 3000]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: 'GRAND SALE', env: 'street', bg: '#7a3b30', as: 'big', own: 1 }),
   it('tent', 'banner', 'street', '텐트천 현수막', '텐트천', '두껍고 뒤가 비치지 않는 천입니다. 무대 배경과 포토존에 겁니다.', [[3000, 1800], [4000, 1800], [2000, 1500]], { material: 'tent', finish: 'eyelet' }, { cat: 'banner', des: 'arch', text: '우리의 첫 번째 생일', env: 'street' }),
   it('flame', 'banner', 'shop', '방염 현수막', '방염', '불이 옮겨붙는 것을 늦추는 천입니다. 공연장과 전시장처럼 방염을 요구하는 실내에 겁니다.', [[5000, 900], [3000, 900], [4000, 1200]], { material: 'flame', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '가을 정기 연주회', env: 'street', bg: '#24365c' }),
   // print
@@ -107,7 +107,7 @@ export const ITEMS = [
 ];
 // as가 있는 것은 따로 파는 제품이 아니라, 그 제품의 크기와 디자인을 용도에 맞춰 둔 시작 설정입니다. 목록에는 서로 대신할 수 없는 제품(TYPES)만 나옵니다.
 export const typeOf = i => (i.as ? ITEMS.find(x => x.id === i.as) : i);
-const ORDER = ['banner', 'big', 'wide', 'long', 'mesh', 'tarp', 'tent', 'flame', 'guerrilla', 'hang', 'kelji', 'gray', 'gloss', 'mural', 'floor', 'car', 'magnet', 'reflect', 'yupo', 'print', 'real', 'canvas', 'fabric', 'backlit',
+const ORDER = ['banner', 'big', 'mesh', 'tarp', 'tent', 'flame', 'guerrilla', 'hang', 'kelji', 'gray', 'gloss', 'mural', 'floor', 'car', 'magnet', 'reflect', 'yupo', 'print', 'real', 'canvas', 'fabric', 'backlit',
   'xbanner', 'xfabric', 'water', 'double', 'wind', 'rollup', 'aframe', 'mini', 'standonly', 'window', 'letter', 'frost', 'perf', 'static', 'stick', 'round', 'tag', 'clear', 'holo', 'kraft', 'silver', 'remove', 'dtf',
   'guidepost', 'acp', 'exhibit', 'honey', 'standee', 'floors', 'sign', 'panel', 'gold', 'name', 'menu', 'qr', 'dabo', 'suction', 'rope', 'tie', 'tape', 'squeegee', 'easel', 'hanger'];
 const at = i => ORDER.indexOf(i.id);

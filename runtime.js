@@ -1,7 +1,7 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
-import { defaultCatalog, defaultShop } from './catalog.js?v=bff23707';
-import { cleanCatalog, cleanShop } from './validate.js?v=bff23707';
-import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=bff23707';
+import { defaultCatalog, defaultShop } from './catalog.js?v=ac05bb01';
+import { cleanCatalog, cleanShop } from './validate.js?v=ac05bb01';
+import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=ac05bb01';
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);
@@ -24,10 +24,11 @@ const save = async () => {
 const renew = (v, keep) => {
   v.catalog = copy(defaultCatalog).map(p => {
     const old = v.catalog.find(x => x.id === p.id); if (!old || !keep) return p;
-    p.base = old.base; p.min = old.min;
+    p.base = old.base; p.min = old.min; if (p.join && old.join) p.join.perM2 = old.join.perM2;
     for (const o of p.options) for (const c of o.choices) { const x = old.options.find(y => y.key === o.key)?.choices.find(y => y.id === c.id); if (x) Object.assign(c, { perM2: x.perM2, each: x.each }); }
     return p;
   });
+  for (const d of Object.values(v.designs)) if (d.productId === 'wide') d.productId = 'banner'; // 장폭은 현수막에 합쳤습니다
   for (const d of Object.values(v.designs)) if (d.options?.hole === 'led') d.options.hole = 'none';
 };
 export const ready = (async () => {

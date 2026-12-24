@@ -1,8 +1,8 @@
-import { $, api, esc, nf, WORK, PAY, thumb, vbankText } from './common.js?v=bff23707';
-import { dim, priceItem, defaultOptions } from './pricing.js?v=bff23707';
-import { renderDesign, pngWithDpi } from './render.js?v=bff23707';
-import { nav as pv } from './nav.js?v=bff23707';
-import { ask } from './runtime.js?v=bff23707';
+import { $, api, esc, nf, WORK, PAY, thumb, vbankText } from './common.js?v=ac05bb01';
+import { dim, priceItem, defaultOptions } from './pricing.js?v=ac05bb01';
+import { renderDesign, pngWithDpi } from './render.js?v=ac05bb01';
+import { nav as pv } from './nav.js?v=ac05bb01';
+import { ask } from './runtime.js?v=ac05bb01';
 
 export default async function () {
 
@@ -128,7 +128,7 @@ async function notices() {
 
 // 가격 설정: 상품을 하나씩 골라 고칩니다. 저장하기 전에 견적 예시로 바뀔 금액을 볼 수 있습니다.
 let draft = null; // 저장하지 않은 가격. 다른 상품으로 옮겨도 남습니다.
-const sizes = p => p.fixedSizes ?? [[p.size.w, p.size.h], ...{ banner: [[3000, 900], [1000, 1000]], sheet: [[1000, 1000], [100, 100]], print: [[594, 841], [297, 420]], acrylic: [[210, 297], [100, 100]], foam: [[594, 841], [420, 594]], pvc: [[594, 841], [420, 594]] }[p.id] ?? []];
+const sizes = p => p.fixedSizes ?? [[p.size.w, p.size.h], ...{ banner: [[3000, 900], [5000, 1800], [6000, 3000]], sheet: [[1000, 1000], [100, 100]], print: [[594, 841], [297, 420]], acrylic: [[210, 297], [100, 100]], foam: [[594, 841], [420, 594]], pvc: [[594, 841], [420, 594]] }[p.id] ?? []];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function prices(id) {
   draft ??= structuredClone(settings.catalog);
@@ -140,7 +140,7 @@ function prices(id) {
   main.innerHTML = `<h1>가격 설정</h1>
   <nav class="ptabs" aria-label="상품">${draft.map(x => `<a href="#prices/${x.id}" ${x === p ? 'aria-current="page"' : ''}>${esc(x.name)}${same(x, settings.catalog.find(y => y.id === x.id)) ? '' : ' <b aria-label="저장 안 함">•</b>'}</a>`).join('')}</nav>
   <div class="admincols"><form id="pf"><div class="tablewrap"><table class="ptable"><thead><tr><th>항목</th>${goods ? '' : '<th class="n">1㎡당 (원)</th>'}<th class="n">1개당 (원)</th></tr></thead><tbody>
-    ${goods ? '' : `<tr><td>기본 인쇄 가격</td>${cell('base', '기본, 1㎡당')}<td></td></tr><tr><td>최저 인쇄 가격</td><td></td>${cell('min', '최저, 1개당')}</tr>`}
+    ${goods ? '' : `<tr><td>기본 인쇄 가격</td>${cell('base', '기본, 1㎡당')}<td></td></tr><tr><td>최저 인쇄 가격</td><td></td>${cell('min', '최저, 1개당')}</tr>${p.join ? `<tr><td>높이 ${nf(p.join.over)}mm 초과, 이어 붙임</td>${cell('join.perM2', '이어 붙임, 1㎡당')}<td></td></tr>` : ''}`}
     ${p.options.map((o, b) => `<tr class="grp"><th colspan="${goods ? 2 : 3}">${esc(o.label)}</th></tr>` + o.choices.map((x, d) => `<tr><td>${esc(x.label)}</td>${(goods ? ['each'] : ['perM2', 'each']).map(k => cell(`options.${b}.choices.${d}.${k}`, `${o.label} ${x.label}, ${k === 'each' ? '1개당' : '1㎡당'}`)).join('')}</tr>`).join('')).join('')}</tbody></table></div>
     <div class="pbar"><button class="btn">바뀐 가격 모두 저장</button><button type="button" class="btn ghost" id="undo">이 상품 되돌리기</button><button type="button" class="btn ghost" id="market">시중 평균 넣기</button><span id="saved" role="status"></span></div></form>
   <aside class="sum"><h2 style="margin-top:0">견적 예시</h2><div id="eg"></div>
@@ -154,7 +154,7 @@ function prices(id) {
       return `<div class="eg"><span>${dim(w, h) || esc(p.options[0].choices[0].label)}</span><b>${next === null ? '-' : `${nf(next)}원`}</b>${now !== next ? `<small>지금 ${nf(now)}원</small>` : ''}</div>`;
     }).join('') + `<p class="muted">${esc(p.options.map(o => o.choices[0].label).join(', '))} 기준</p>`;
   };
-  const fill = src => { p.base = src.base; p.min = src.min; p.options.forEach((o, b) => o.choices.forEach((x, d) => Object.assign(x, { perM2: src.options[b].choices[d].perM2, each: src.options[b].choices[d].each }))); prices(p.id); };
+  const fill = src => { p.base = src.base; p.min = src.min; if (p.join) p.join.perM2 = src.join.perM2; p.options.forEach((o, b) => o.choices.forEach((x, d) => Object.assign(x, { perM2: src.options[b].choices[d].perM2, each: src.options[b].choices[d].each }))); prices(p.id); };
   $('#pf').oninput = e => {
     const path = e.target.dataset.p?.split('.'); if (!path) return;
     const last = path.pop();
@@ -166,7 +166,7 @@ function prices(id) {
   $('#apply').onclick = () => {
     const pct = Number($('#pct').value); if (!pct || pct < -90 || pct > 300) return;
     const up = v => Math.round(v * (100 + pct) / 100 / 100) * 100, src = structuredClone(p);
-    src.base = up(src.base); src.min = up(src.min); for (const o of src.options) for (const x of o.choices) { x.perM2 = up(x.perM2); x.each = up(x.each); }
+    src.base = up(src.base); src.min = up(src.min); if (src.join) src.join.perM2 = up(src.join.perM2); for (const o of src.options) for (const x of o.choices) { x.perM2 = up(x.perM2); x.each = up(x.each); }
     fill(src); $('#saved').textContent = `${pct}% 조정했습니다. 저장해야 반영됩니다.`;
   };
   $('#pf').onsubmit = async e => {

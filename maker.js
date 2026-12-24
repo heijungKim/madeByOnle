@@ -1,14 +1,15 @@
-import { nav as pv } from './nav.js?v=bff23707';
+import { nav as pv } from './nav.js?v=ac05bb01';
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
-import { $, api, upload, cart, esc } from './common.js?v=bff23707';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=bff23707';
-import { renderDesign, revive, loadFont } from './render.js?v=bff23707';
-import { TYPES, CATS } from './items.js?v=bff23707';
-import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=bff23707';
-import { matOf, matKey, MATS } from './materials.js?v=bff23707';
-import { SHAPES, icon, shapeObject } from './shapes.js?v=bff23707';
-import { bakePhoto, qrFile } from './photo.js?v=bff23707';
-import { openDrawer } from './drawer.js?v=bff23707';
+import { $, api, upload, cart, esc } from './common.js?v=ac05bb01';
+import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js?v=ac05bb01';
+import { mountTips } from './tip.js?v=ac05bb01';
+import { renderDesign, revive, loadFont } from './render.js?v=ac05bb01';
+import { TYPES, CATS } from './items.js?v=ac05bb01';
+import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=ac05bb01';
+import { matOf, matKey, MATS } from './materials.js?v=ac05bb01';
+import { SHAPES, icon, shapeObject } from './shapes.js?v=ac05bb01';
+import { bakePhoto, qrFile } from './photo.js?v=ac05bb01';
+import { openDrawer } from './drawer.js?v=ac05bb01';
 
 const swatch = m => `<span class="msw" aria-hidden="true"><i style="background:${m.bg}"></i><i style="background:${m.tex};background-size:${m.texs}"></i></span>`;
 const btn = (attr, v, label, on, more = '') => `<button type="button" class="txt" data-${attr}="${v}" aria-pressed="${on}" ${more}>${label}</button>`;
@@ -43,6 +44,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
         <p class="more"><button type="button" class="txt" id="mkEdit">큰 편집기에서 열기</button><button type="button" class="txt" id="mkFile">완성 파일로 주문하기</button></p></div></form>
       <input type="file" id="mkPhoto" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"><input type="file" id="mkAddPhoto" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"><input type="file" id="mkQr" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"></div>`;
   const q = x => $(x, root), plate = q('#mkPlate');
+  mountTips(q('#mk'), b => b.dataset.opt && { pid: product.id, key: b.dataset.opt, id: b.dataset.v, label: product.options.find(o => o.key === b.dataset.opt)?.choices.find(c => c.id === b.dataset.v)?.label });
 
   // ── 그림판 ──
   Object.assign(fabric.InteractiveFabricObject.ownDefaults, { cornerColor: '#ffffff', cornerStrokeColor: '#8a6a47', borderColor: '#8a6a47', transparentCorners: false, cornerStyle: 'circle', cornerSize: 12, touchCornerSize: 30, borderScaleFactor: 1.5, originX: 'left', originY: 'top' });
@@ -188,7 +190,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     try {
       if (bad) throw new Error(bad);
       const r = priceItem(product, { w: s.w, h: s.h, options: s.options, qty: s.qty }, shop);
-      q('#mkPrice').textContent = won(r.total); q('#mkPnote').textContent = r.rate ? `개당 ${won(r.unit)}, 수량 할인 ${r.rate}% 적용` : '부가세 포함, 배송비 별도';
+      q('#mkPrice').textContent = won(r.total); q('#mkPnote').textContent = r.rate ? `개당 ${won(r.unit)}, 수량 할인 ${r.rate}% 적용` : (joined(product, s.w, s.h) ? '이어 붙임 비용과 부가세 포함, 배송비 별도' : '부가세 포함, 배송비 별도');
     } catch (e) { bad = e.message; q('#mkPrice').textContent = ''; q('#mkPnote').textContent = bad; }
     q('#mkAdd').disabled = q('#mkEdit').disabled = !!bad;
     return !bad;
@@ -205,7 +207,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
       ${s.des === 'photo' ? `<div class="rgs">${range('mkZoom', '확대', 1, 3, .05, s.zoom, '배')}${range('mkPx', '좌우 위치', 0, 100, 1, s.pos[0] * 100, '%')}${range('mkPy', '위아래 위치', 0, 100, 1, s.pos[1] * 100, '%')}</div>` : ''}`;
     q('#mkOpts').innerHTML = `${mat ? `<div>${H('소재')}<div class="mats">${mat.choices.map(c => { const m = MATS[`${product.id}.${c.id}`]; return `<button type="button" class="mt" data-opt="${key}" data-v="${c.id}" aria-pressed="${s.options[key] === c.id}">${swatch(m)}<span><b>${esc(c.label)}</b><small>${m.d}</small></span>${s.it.options[key] === c.id ? '<em>추천</em>' : ''}</button>`; }).join('')}</div></div>` : ''}
       <div>${H('크기와 마감')}<div class="line">${(product.fixedSizes ?? s.it.sizes).map(([a, b]) => btn('size', `${a}x${b}`, `${a.toLocaleString()} × ${b.toLocaleString()}mm`, !custom && a === s.w && b === s.h)).join('')}${product.fixedSizes ? '' : btn('own', 1, '직접 입력', custom)}</div>
-        ${custom && !product.fixedSizes ? `<div class="own"><label class="f">가로(mm)<input id="mkW" type="number" inputmode="numeric" value="${s.w}"></label><label class="f">세로(mm)<input id="mkH" type="number" inputmode="numeric" value="${s.h}"></label></div>` : ''}
+        ${(custom || s.it.own) && !product.fixedSizes ? `<div class="own"><label class="f">가로(mm)<input id="mkW" type="number" inputmode="numeric" value="${s.w}"></label><label class="f">세로(mm)<input id="mkH" type="number" inputmode="numeric" value="${s.h}"></label>${product.join ? `<p class="muted">최대 ${product.maxLong.toLocaleString()} × ${product.maxShort.toLocaleString()}mm. 높이가 ${product.join.over.toLocaleString()}mm를 넘으면 천을 이어 붙입니다.</p>` : ''}</div>` : ''}
         ${rest.map(o => `<div class="optrow" role="group" aria-label="${esc(o.label)}"><span class="ol">${esc(o.label)}</span><div class="line">${o.choices.filter(c => c.id !== 'custom').map(c => btn('opt', o.key, `${esc(c.label)}${c.each ? ` <small>+${won(c.each)}</small>` : ''}`, s.options[o.key] === c.id, `data-v="${c.id}"`)).join('')}</div></div>`).join('')}</div>`;
     q('#mkQty').value = s.qty; deco();
   }
