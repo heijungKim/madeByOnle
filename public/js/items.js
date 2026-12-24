@@ -1,13 +1,30 @@
 // 진열 상품: 상품 설정(가격·옵션) 위에 용도별 크기와 옵션, 첫 도안을 미리 골라 둔 목록입니다.
 import { priceItem, defaultOptions, won, dim } from './pricing.js';
 
+// 한 분류 안에서는 고르는 기준(용도, 소재, 모양)마다 묶고, 제품은 한 묶음에만 넣습니다. top은 전체 화면에 보일 다섯 개입니다.
 export const CATS = [
-  { id: 'banner', name: '현수막', img: 'banner', desc: '개업과 행사, 거리 안내까지. 걸 곳에 맞는 천과 마감을 고르세요.' },
-  { id: 'print', name: '켈지·실사출력', img: 'mural', desc: '벽과 바닥, 차량에 붙이는 켈지와 포스터를 출력합니다.' },
+  { id: 'banner', name: '현수막', img: 'banner', desc: '개업과 행사, 거리 안내까지. 걸 곳에 맞는 천과 마감을 고르세요.',
+    top: ['banner', 'event', 'sale', 'team', 'sports'], groups: [
+    { id: 'use', name: '용도', title: '용도로 고르기', desc: '행사에 맞는 크기로 맞춰 두었습니다. 소재는 상세 페이지에서 메쉬나 타포린으로도 바꿀 수 있습니다.', items: ['event', 'sale', 'team', 'sports', 'birthday'] },
+    { id: 'material', name: '소재', title: '소재로 고르기', desc: '잠깐 걸면 일반 천, 바람이 세면 메쉬, 오래 걸면 타포린이 맞습니다.', items: ['banner', 'mesh', 'tarp'] },
+    { id: 'hang', name: '거는 방식', title: '거는 방식으로 고르기', desc: '기둥 사이, 긴 담장, 세로 벽처럼 걸 자리에 맞춘 모양입니다.', items: ['guerrilla', 'long', 'hang'] }] },
+  { id: 'print', name: '켈지·실사출력', img: 'mural', desc: '벽과 바닥, 차량에 붙이는 켈지와 포스터를 출력합니다.',
+    top: ['kelji', 'mural', 'floor', 'car', 'print'], groups: [
+    { id: 'use', name: '붙이는 곳', title: '붙이는 곳으로 고르기', desc: '벽, 바닥, 차량에 맞는 켈지와 코팅을 골라 두었습니다.', items: ['mural', 'floor', 'car'] },
+    { id: 'material', name: '켈지 종류', title: '켈지 종류로 고르기', desc: '뒷면 색과 코팅이 다릅니다. 아래가 비치면 안 될 때는 회색을 고르세요.', items: ['kelji', 'gray', 'gloss'] },
+    { id: 'paper', name: '포스터·사진', title: '포스터와 사진 출력', desc: '켈지가 아닌 유포지와 인화지에 출력합니다.', items: ['print', 'yupo', 'real'] }] },
   { id: 'stand', name: '배너·거치대', img: 'xbanner', desc: '문 앞과 행사장에 세우는 배너입니다. 거치대만 따로 살 수도 있습니다.' },
   { id: 'glass', name: '유리창·시트지', img: 'window', desc: '유리창에 글자를 붙이고, 안개 시트로 시선을 가립니다.' },
-  { id: 'label', name: '스티커·라벨', img: 'stick', desc: '포장과 제품에 붙이는 스티커와 라벨을 만듭니다.' },
-  { id: 'board', name: '보드·안내판', img: 'guidepost', desc: '폼보드와 포맥스, 아크릴로 만드는 안내판과 전시 패널입니다.' },
+  { id: 'label', name: '스티커·라벨', img: 'stick', desc: '포장과 제품에 붙이는 스티커와 라벨을 만듭니다.',
+    top: ['stick', 'label', 'seal', 'bottle', 'char'], groups: [
+    { id: 'use', name: '용도', title: '용도로 고르기', desc: '붙일 물건에 맞는 크기로 맞춰 두었습니다.', items: ['label', 'seal', 'bottle', 'char'] },
+    { id: 'shape', name: '모양', title: '모양으로 고르기', desc: '도안대로 따거나, 동그랗거나, 모서리가 둥근 사각입니다.', items: ['stick', 'round', 'tag'] },
+    { id: 'material', name: '소재', title: '소재로 고르기', desc: '바탕이 비치는 스티커입니다. 다른 스티커도 상세 페이지에서 소재를 바꿀 수 있습니다.', items: ['clear'] }] },
+  { id: 'board', name: '보드·안내판', img: 'guidepost', desc: '폼보드와 포맥스, 아크릴로 만드는 안내판과 전시 패널입니다.',
+    top: ['guidepost', 'floors', 'sign', 'menu', 'exhibit'], groups: [
+    { id: 'guide', name: '안내판', title: '안내판', desc: '건물 안팎에서 길과 층을 알립니다.', items: ['guidepost', 'floors', 'sign'] },
+    { id: 'desk', name: '메뉴판·계산대', title: '메뉴판과 계산대', desc: '계산대와 책상 위에 세워 둡니다.', items: ['menu', 'foammenu', 'qr', 'name'] },
+    { id: 'show', name: '전시·행사', title: '전시와 행사', desc: '전시장과 행사장 입구, 벽을 꾸밉니다.', items: ['exhibit', 'welcome', 'panel'] }] },
   { id: 'parts', name: '다보·부자재', img: 'dabo', desc: '판을 고정하고 현수막을 거는 데 필요한 부속입니다. 디자인 없이 바로 담을 수 있습니다.' },
 ];
 export const PLACES = [
@@ -86,6 +103,13 @@ export const wish = {
   toggle(id) { const w = this.get(), on = !w.includes(id); localStorage.setItem('wish', JSON.stringify(on ? [id, ...w] : w.filter(x => x !== id))); return on; },
 };
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 8 1.8C20 15 12 20 12 20z"/></svg>';
+export const pick = ids => ids.map(id => ITEMS.find(i => i.id === id));
+// 카드에 적는 소재: 소재나 색 옵션의 이름, 없으면 판 이름
+export function stuff(i, catalog) {
+  const p = catalog.find(x => x.id === i.product), v = { ...defaultOptions(p), ...i.options };
+  const o = p.options.find(x => x.key === 'material') ?? p.options.find(x => x.key === 'color' && !p.goods);
+  return o ? o.choices.find(x => x.id === v[o.key])?.label ?? '' : ['foam', 'pvc'].includes(p.id) ? p.name : '';
+}
 export const heartBtn = i => `<button type="button" class="heart" data-wish="${i.id}" aria-label="${i.name} 찜하기" aria-pressed="${wish.get().includes(i.id)}">${heart}</button>`;
 export function bindHearts(el, after) {
   el.addEventListener('click', e => {
@@ -93,11 +117,11 @@ export function bindHearts(el, after) {
     b.setAttribute('aria-pressed', wish.toggle(b.dataset.wish)); after?.();
   });
 }
-export const card = (i, catalog, shop) => `<li class="card"><a href="/product?item=${i.id}"><img src="${i.img}" alt="" loading="lazy"><span class="cn"><b>${i.name}</b><span>${won(price(i, catalog, shop))}</span></span><small>${dim(i.w, i.h) || '디자인 없이 바로 구매'}</small></a>${heartBtn(i)}</li>`;
+export const card = (i, catalog, shop) => `<li class="card"><a href="/product?item=${i.id}"><img src="${i.img}" alt="" loading="lazy"><span class="cn"><b>${i.name}</b><span>${won(price(i, catalog, shop))}</span></span><small>${i.goods ? '디자인 없이 바로 구매' : [stuff(i, catalog), dim(i.w, i.h)].filter(Boolean).map(x => `<span>${x}</span>`).join(' ')}</small></a>${heartBtn(i)}</li>`;
 // 화면 폭을 꽉 채우는 진열. 다섯 개부터는 첫 제품을 네 칸 크기로 놓고, 마지막 줄의 빈칸은 문의 칸이 채웁니다.
 export function shelf(l, catalog, shop, { lead = true, flip = false } = {}) {
-  const n = l.length, big = lead && n > 4, cols = n === 3 ? 3 : 4;
+  const n = l.length, big = lead && n > 4, cols = n === 3 ? 3 : n === 1 ? 2 : 4;
   const wide = (cols - ((n + (big ? 3 : 0)) % cols)) % cols, slim = (n - (big || n === 3 ? 1 : 0)) % 2;
   const ask = wide || slim ? `<li class="askcell" style="--w:${wide || 1};--wd:${wide ? 'flex' : 'none'};--sd:${slim ? 'flex' : 'none'}"><p>찾는 크기나 수량이 따로 있나요?</p><a class="under" href="/contact">문의하기</a></li>` : '';
-  return `<ul class="shelf${big ? ' feat' : ''}${flip ? ' flip' : ''}${cols === 3 ? ' three' : ''}">${l.map(i => card(i, catalog, shop)).join('')}${ask}</ul>`;
+  return `<ul class="shelf${big ? ' feat' : ''}${flip ? ' flip' : ''}${cols === 3 ? ' three' : cols === 2 ? ' one' : ''}">${l.map(i => card(i, catalog, shop)).join('')}${ask}</ul>`;
 }

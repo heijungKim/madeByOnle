@@ -1,5 +1,5 @@
 import { $, api, esc } from './common.js';
-import { ITEMS, CATS, PLACES, price, shelf, bindHearts } from './items.js';
+import { ITEMS, CATS, PLACES, price, pick, shelf, bindHearts } from './items.js';
 
 const { catalog, shop } = await api('/config');
 const qs = new URLSearchParams(location.search);
@@ -8,7 +8,7 @@ let d = PLACES.find(x => x.id === qs.get('for')), dir = 0;
 const kind = i => catalog.find(p => p.id === i.product)?.name ?? '';
 let base = ITEMS.filter(i => !c || i.cat === c.id);
 if (q) base = base.filter(i => q.split(/\s+/).every(w => `${i.name} ${i.desc} ${kind(i)}`.includes(w)));
-const places = PLACES.filter(x => x === d || base.some(i => i.place === x.id));
+const places = c?.groups && !d ? [] : PLACES.filter(x => x === d || base.some(i => i.place === x.id)); // 묶음이 있는 분류에서는 기준이 겹치지 않게 숨깁니다.
 const url = () => { const u = new URLSearchParams(Object.entries({ c: c?.id, for: d?.id, q }).filter(([, v]) => v)); return `/category${u.size ? `?${u}` : ''}`; };
 const whole = !c && !q; // 분류별로 나눠 보여 주는 전체 화면
 
@@ -26,7 +26,7 @@ function mark(id) {
 }
 // 전체 화면에서는 탭이 그 분류 자리로 내려가고, 지금 보고 있는 분류를 표시합니다.
 const spy = () => {
-  const l = [...document.querySelectorAll('.catsec')]; if (!l.length) return;
+  const l = whole ? [...document.querySelectorAll('.catsec')] : []; if (!l.length) return;
   const id = scrollY < 80 ? '' : l.findLast(x => x.getBoundingClientRect().top < innerHeight * .35)?.dataset.c ?? '';
   if (id !== (tabs.querySelector('[aria-current]')?.dataset.c ?? '')) mark(id);
 };
@@ -41,11 +41,14 @@ function draw() {
   const of = i => price(i, catalog, shop), l = base.filter(i => !d || i.place === d.id);
   if (dir) l.sort((a, b) => dir * (of(a) - of(b)));
   $('#count').textContent = `${l.length}개`;
-  const split = whole && !d && !dir;
+  const split = whole && !d && !dir, grouped = c?.groups && !q && !d && !dir;
+  const sec = (id, title, side, list, k, more = '') => `<section class="catsec" id="${id}" data-c="${id.slice(4)}" aria-labelledby="h-${id}"><header><h2 id="h-${id}">${title}</h2>${side}${more}</header>${shelf(list, catalog, shop, { flip: k % 2 === 1 })}</section>`;
   $('#cards').innerHTML = split ? CATS.map((x, k) => {
-    const own = l.filter(i => i.cat === x.id);
-    return `<section class="catsec" id="sec-${x.id}" data-c="${x.id}" aria-labelledby="h-${x.id}"><header><h2 id="h-${x.id}">${x.name}</h2><p>${x.desc}</p>${own.length > 5 ? `<a class="under" href="/category?c=${x.id}">${own.length}개 모두 보기</a>` : ''}</header>${shelf(own.length > 5 ? own.slice(0, 5) : own, catalog, shop, { flip: k % 2 === 1 })}</section>`;
-  }).join('') : l.length ? `<p class="catcount" aria-hidden="true">${l.length}개</p>${shelf(l, catalog, shop, { lead: !dir && !q })}` : '<div class="empty"><p>조건에 맞는 제품이 없습니다.</p><a class="btn" href="/category">전체 제품 보기</a></div>';
+    const own = l.filter(i => i.cat === x.id), to = `/category?c=${x.id}`;
+    const side = x.groups ? `<nav class="by" aria-label="${x.name} 고르는 기준">${x.groups.map(g => `<a href="${to}#g-${g.id}">${g.name}</a>`).join('')}</nav>` : `<p>${x.desc}</p>`;
+    return sec(`sec-${x.id}`, x.name, side, x.top ? pick(x.top) : own, k, own.length > 5 ? `<a class="under" href="${to}">${own.length}개 모두 보기</a>` : '');
+  }).join('') : grouped ? `<nav class="by jump" aria-label="고르는 기준"><span>고르는 기준</span>${c.groups.map(g => `<a href="#g-${g.id}">${g.name} <small>${g.items.length}</small></a>`).join('')}</nav>${c.groups.map((g, k) => sec(`g-${g.id}`, g.title, `<p>${g.desc}</p>`, pick(g.items), k)).join('')}`
+    : l.length ? `<p class="catcount" aria-hidden="true">${l.length}개</p>${shelf(l, catalog, shop, { lead: !dir && !q })}` : '<div class="empty"><p>조건에 맞는 제품이 없습니다.</p><a class="btn" href="/category">전체 제품 보기</a></div>';
   mark(c?.id ?? (q ? null : ''));
   spy();
 }
@@ -54,3 +57,4 @@ if ($('#place')) $('#place').onchange = e => { d = PLACES.find(x => x.id === e.t
 bindHearts($('#cards'));
 draw();
 if (qs.has('find')) $('.find input').focus();
+if (location.hash.startsWith('#g-')) $(location.hash)?.scrollIntoView();
