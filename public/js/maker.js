@@ -148,7 +148,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   }
 
   function scene() {
-    const o = s.options, a = s.w / s.h, m = matOf(product.id, o), stand = ['base', 'wood'].includes(o.hole), floor = ['xbanner', 'rollup'].includes(product.id) && o.stand !== 'none', up = !big && (stand || o.hole === 'easel' || floor), wide = a > 2.2;
+    const o = s.options, a = s.w / s.h, m = matOf(product.id, o), stand = ['base', 'wood'].includes(o.hole), floor = (['xbanner', 'rollup', 'mini', 'wind', 'standee'].includes(product.id) && o.stand !== 'none' || product.id === 'aframe'), up = !big && (stand || o.hole === 'easel' || floor), wide = a > 2.2;
     const env = stand || floor || o.hole === 'easel' ? 'desk' : s.it.env === 'desk' ? 'wall' : s.it.env;
     const rad = { oval: '50%', arch: `50% 50% 0 0 / ${Math.min(50 * a, 60)}% ${Math.min(50 * a, 60)}% 0 0`, round: '3%' }[shape()] ?? '1px';
     const rod = { wood: 'wood', hanger: 'hanger', pole: 'hanger' }[o.finish];

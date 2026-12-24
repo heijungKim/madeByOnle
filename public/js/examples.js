@@ -18,7 +18,11 @@ export const READY = new Set([
 
 const u = (id, title, desc, img) => ({ id, title, desc, img });
 // 켈지는 쓰는 곳이 크게 달라 분류별로 나눕니다.
-export const exKey = item => (item.product === 'sheet' ? `sheet-${item.cat}` : item.product);
+const baseKey = item => (item.product === 'sheet' ? `sheet-${item.cat}` : item.product);
+/** 제품만의 활용 예가 있으면 그것을, 없으면 같은 상품의 공통 예를 씁니다. */
+export const exKey = item => (EXAMPLES[item.id] ? item.id : baseKey(item));
+/** 크기 비교 사진: [파일 id, 설명]. 없으면 빈칸 */
+export const exSize = item => { const k = baseKey(item), t = item.id !== 'wide' && EXAMPLES[k]?.size; return t ? [`z-${k}`, t] : null; };
 
 // uses: 활용 장면, size: 크기 비교
 export const EXAMPLES = {
@@ -53,6 +57,35 @@ export const EXAMPLES = {
     u('fo-talk', '발표와 학회', 'A1 크기가 표준입니다.'), u('fo-prop', '촬영 소품', '손에 드는 크기로 만듭니다.')] },
   pvc: { size: '사람과 견준 안내판 크기', uses: [
     u('pv-way', '길 안내', '비를 맞아도 괜찮습니다.', 'guidepost'), u('pv-park', '주차장 안내', '벽이나 울타리에 고정합니다.'), u('pv-safe', '현장 안전 표지', '멀리서 읽히게 글자를 크게 넣습니다.'), u('pv-shop', '실외 메뉴와 알림', '문 옆 벽에 붙입니다.')] },
+  // 새로 더한 제품
+  wide: { uses: [u('wide-1', '건물 정면 할인 알림', '창문을 가리지 않는 자리를 먼저 재어 주세요.'), u('wide-2', '공사 가림막', '바람이 센 곳은 메쉬 천을 고르세요.')] },
+  tent: { uses: [u('tent-1', '돌잔치 배경', '조명을 비춰도 뒤가 비치지 않습니다.'), u('tent-2', '무대 배경', '무대 폭을 재어 여유 있게 맞춥니다.')] },
+  flame: { uses: [u('flame-1', '공연장 로비', '방염 확인 서류가 필요하면 주문 전에 문의해 주세요.'), u('flame-2', '전시장 부스', '주최 측의 방염 기준을 먼저 확인하세요.')] },
+  magnet: { uses: [u('magnet-1', '차 문 상호', '운행하지 않을 때는 떼어 보관합니다.'), u('magnet-2', '철제 문 안내', '현관문처럼 철로 된 면에 붙습니다.')] },
+  reflect: { uses: [u('reflect-1', '주차장 기둥', '전조등을 받으면 밝게 보입니다.'), u('reflect-2', '골목 안내', '밤에 어두운 길목에 붙입니다.')] },
+  backlit: { uses: [u('backlit-1', '매장 라이트 패널', '패널 안쪽 크기를 재어 주세요.'), u('backlit-2', '병원 안내 패널', '어두운 복도에서도 잘 읽힙니다.')] },
+  fabric: { uses: [u('fabric-1', '벽 장식', '다림질하면 구김이 펴집니다.'), u('fabric-2', '선반 가리개', '선반 폭보다 조금 넉넉하게 맞춥니다.')] },
+  canvas: { uses: [u('canvas-1', '거실 그림', '소파 폭의 3분의 2 정도가 어울립니다.'), u('canvas-2', '아이 그림 간직하기', '스캔한 그림이나 사진을 올려 주세요.')] },
+  double: { uses: [u('double-1', '인도 한가운데', '양쪽에서 걸어오는 사람이 모두 봅니다.'), u('double-2', '지하상가 통로', '받침에 물을 가득 채워야 덜 흔들립니다.')] },
+  wind: { uses: [u('wind-1', '매장 앞 도로변', '차에서도 보이게 색을 진하게 고릅니다.'), u('wind-2', '야외 행사장', '바람이 아주 센 날은 내려 주세요.')] },
+  mini: { uses: [u('mini-1', '계산대 신메뉴', '손님 눈높이에 맞춰 둡니다.'), u('mini-2', '접수대 안내', '글자는 짧고 크게 넣어 주세요.')] },
+  aframe: { uses: [u('aframe-1', '카페 문 앞', '접어서 안으로 들여놓기 쉽습니다.'), u('aframe-2', '주차장 입구', '양쪽에서 오는 차가 모두 봅니다.')] },
+  letter: { uses: [u('letter-1', '매장 이름', '유리문 가운데에 붙이면 단정합니다.'), u('letter-2', '벽 문구', '페인트를 칠한 매끈한 벽에 붙입니다.')] },
+  perf: { uses: [u('perf-1', '매장 유리 전체', '안쪽에서는 바깥이 그대로 보입니다.'), u('perf-2', '안에서 본 모습', '낮에 안쪽이 어두울수록 바깥이 잘 보입니다.')] },
+  static: { uses: [u('static-1', '주말 행사', '행사가 끝나면 떼어 두었다 다시 씁니다.'), u('static-2', '떼어 내는 모습', '물기를 닦은 유리에 밀어 붙입니다.')] },
+  holo: { uses: [u('holo-1', '굿즈 포장', '어두운 바탕에서 더 반짝입니다.'), u('holo-2', '노트북 꾸미기', '여러 도안을 한 장에 모을 수 있습니다.')] },
+  kraft: { uses: [u('kraft-1', '빵 봉투', '진한 갈색이나 검은 글자가 잘 보입니다.'), u('kraft-2', '수제 잼 병', '냉장 보관하는 병에는 유포지를 권합니다.')] },
+  silver: { uses: [u('silver-1', '화장품 병', '검은 글자가 또렷하게 보입니다.'), u('silver-2', '기기 표시', '물과 기름에 강합니다.')] },
+  remove: { uses: [u('remove-1', '할인 가격표', '행사가 끝나면 쉽게 떼어 냅니다.'), u('remove-2', '기기 화면 보호 안내', '새 제품 화면에 잠깐 붙입니다.')] },
+  dtf: { uses: [u('dtf-1', '텀블러 로고', '도안을 붙이고 문지른 뒤 필름을 뗍니다.'), u('dtf-2', '유리컵 꾸미기', '손으로 부드럽게 씻으면 오래갑니다.')] },
+  acp: { uses: [u('acp-1', '건물 주차 안내', '모서리 구멍에 나사로 고정합니다.'), u('acp-2', '공원 안내판', '햇빛을 오래 받아도 덜 휩니다.')] },
+  honey: { uses: [u('honey-1', '팝업 매장 벽', '여러 장을 이어 벽처럼 세웁니다.'), u('honey-2', '벌집 단면', '종이라 습기가 많은 곳은 피해 주세요.')] },
+  standee: { uses: [u('standee-1', '행사장 입구', '실제 키와 비슷하게 만들면 눈에 띕니다.'), u('standee-2', '계산대 미니 등신대', '높이 50cm면 계산대에 올리기 좋습니다.')] },
+  easel: { uses: [u('easel-1', '환영 보드 세우기', '폭 600mm 보드까지 잘 어울립니다.'), u('easel-2', '철제와 원목 비교', '가볍게 옮기려면 철제를 고르세요.')] },
+  hanger: { uses: [u('hanger-1', '끼우는 방법', '나무 두 쪽 사이에 포스터를 끼웁니다.'), u('hanger-2', '폭 비교', '포스터 폭과 같거나 조금 긴 것을 고르세요.')] },
+  squeegee: { uses: [u('squeegee-1', '기포 밀어 내기', '가운데에서 바깥쪽으로 밉니다.'), u('squeegee-2', '모서리 눌러 붙이기', '끝까지 눌러야 들뜨지 않습니다.')] },
+  tie: { uses: [u('tie-1', '울타리에 묶기', '고리마다 하나씩 끼워 당깁니다.'), u('tie-2', '남은 끝 자르기', '조인 뒤 끝을 짧게 자릅니다.')] },
+  gold: { uses: [u('ac-plaque', '현판과 상패', '글자는 검은색이 잘 읽힙니다.'), u('gold-1', '매장 로고', '벽에 나사로 고정하면 살짝 떠 보입니다.')] },
   stand: { uses: [u('st-set', '거치대에 거는 방법', '네 모서리 고리에 겁니다.'), u('st-water', '물통 채우기', '물을 가득 채워야 덜 흔들립니다.')] },
   dabo: { uses: [u('da-wall', '벽에서 띄운 안내판', '판 뒤로 그림자가 생깁니다.'), u('da-size', '지름별 크기 비교', '판이 클수록 굵은 것을 고르세요.'), u('da-step', '다는 순서', '몸통을 벽에 고정하고 판을 대고 머리를 돌려 끼웁니다.')] },
   suction: { uses: [u('su-sign', '유리문 안내판', '가벼운 판을 걸어 둡니다.'), u('su-size', '45mm와 60mm 비교', '무거우면 60mm를 고르세요.')] },
@@ -67,8 +100,10 @@ export const OPTIONS = {
   'banner.finish.pocket': ['위아래에 봉이 들어갈 통로를 박습니다. 봉은 들어 있지 않습니다.'], 'banner.finish.silicone': ['뒷면에 테이프를 붙여 보냅니다. 매끈한 실내 벽에 붙입니다.'], 'banner.finish.suction': ['모서리에 흡착 고무를 달아 유리창에 붙입니다. 작은 크기에 맞습니다.'],
   'sheet.coat.matte': ['빛 반사가 적어 글자가 편하게 읽힙니다.'], 'sheet.coat.gloss': ['색이 진하고 선명해 보입니다.', 'gloss'], 'sheet.coat.floor': ['오톨도톨한 표면이라 밟아도 덜 미끄럽습니다.'],
   'sheet.cut.sheet': ['네모반듯하게 자릅니다.'], 'sheet.cut.kiss': ['모양대로 칼선을 넣어 하나씩 떼어 냅니다.', 'stick'],
+  'sheet.cut.letter': ['바탕을 걷어 내고 글자와 로고만 남깁니다. 아주 가는 글씨는 어렵습니다.', 'letter'],
   'print.coat.gloss': ['손때와 긁힘을 줄이고 색을 진하게 합니다.'], 'print.finish.cut': ['출력물만 보냅니다. 액자에 넣기 좋습니다.'], 'print.finish.hanger': ['위아래에 나무를 대어 바로 겁니다.', 'print'],
   'xbanner.stand.indoor': ['가볍고 접어서 옮기기 쉽습니다.', 'standonly'], 'xbanner.stand.outdoor': ['물통에 물을 채워 무게를 더합니다.', 'water'],
+  'xbanner.stand.outdoor2': ['양면 배너를 거는 물통 거치대입니다.', 'double'],
   'rollup.stand.std': ['출력물이 달린 거치대와 가방을 함께 보냅니다.'], 'rollup.stand.none': ['거치대가 있을 때 출력물만 바꿉니다.'],
   'acrylic.thick.3t': ['작은 안내판과 가격표에 맞습니다.'], 'acrylic.thick.5t': ['벽에 거는 안내판에 많이 씁니다.'], 'acrylic.thick.10t': ['두툼해서 세워 두는 명패와 상패에 좋습니다.'],
   'acrylic.shape.rect': ['모서리가 반듯합니다.'], 'acrylic.shape.round': ['모서리를 둥글려 부드럽습니다.'], 'acrylic.shape.oval': ['원이나 타원으로 자릅니다.'], 'acrylic.shape.arch': ['위쪽만 둥글게 자릅니다.'], 'acrylic.shape.custom': ['그림 테두리를 따라 자릅니다.'],
