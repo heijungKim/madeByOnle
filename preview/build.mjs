@@ -47,7 +47,7 @@ let common = src('public/js/common.js');
 common = common.slice(0, common.indexOf('export async function api(')) + common.slice(common.indexOf('export const cart'));
 put('common.js', "import { thumbUrl, api } from './runtime.js';\nexport { api, upload } from './runtime.js';\n" + swap(common, 'common.js', [['/api/designs/${esc(i.designId)}/preview.png', '${esc(thumbUrl(i.designId))}']]));
 put('nav.js', '// 주소 대신 쓰는 화면 이동 상태\nexport const nav = { search: \'\', hash: \'\', go() {}, set next(url) { this.go(url); } };\n');
-for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'drawer.js', 'product-info.js', 'items.js', 'examples.js']) put(f, src(`public/js/${f}`));
+for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'tip.js', 'drawer.js', 'product-info.js', 'items.js', 'examples.js']) put(f, src(`public/js/${f}`));
 put('validate.js', src('src/validate.js')); put('catalog.js', src('src/catalog.js')); put('vars.js', src('src/vars.js'));
 for (const f of ['runtime.js', 'main.js']) copyFileSync(join(root, 'preview', f), join(out, f));
 put('photo.js', swap(src('public/js/photo.js'), 'photo.js', [["'/vendor/qrcode.js'", "'./qrcode.js'"]])); copyFileSync(join(root, 'public/vendor/qrcode.js'), join(out, 'qrcode.js'));

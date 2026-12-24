@@ -8,7 +8,7 @@ import { createApp } from '../src/app.js';
 import { openDb } from '../src/db.js';
 import { createNotifier, cleanNotify } from '../src/notify.js';
 import { ITEMS, price } from '../public/js/items.js';
-import { EXAMPLES, OPTIONS, READY, exKey } from '../public/js/examples.js';
+import { EXAMPLES, OPTIONS, TIPS, READY, exKey } from '../public/js/examples.js';
 import { pending, SCENE } from '../tools/image-list.mjs';
 import { cleanup } from '../src/cleanup.js';
 import { priceItem, defaultOptions } from '../public/js/pricing.js';
@@ -58,7 +58,11 @@ test('가격 계산: 면적, 최저가, 추가금, 수량 할인', () => {
   assert.equal(priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'rope' }, qty: 1 }, defaultShop).total, 27800); // 4.5㎡×5800 + 1700
   assert.equal(priceItem(p('banner'), { w: 1000, h: 300, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop).total, 11300); // 최저가
   assert.equal(priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'cut' }, qty: 10 }, defaultShop).total, 248000); // 261000의 95%, 100원 단위
-  assert.throws(() => priceItem(p('banner'), { w: 5000, h: 1900, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop));
+  assert.throws(() => priceItem(p('banner'), { w: 6000, h: 5100, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop));
+  // 높이 1.8m까지는 천 한 장, 넘으면 이어 붙이는 단가가 더해집니다.
+  const big = (w, h) => priceItem(p('banner'), { w, h, options: { material: 'cloth', finish: 'cut' }, qty: 1 }, defaultShop);
+  assert.equal(big(5000, 1800).total, 52200); assert.equal(big(6000, 3000).total, 225000); assert.equal(big(3000, 6000).total, 225000);
+  assert.match(big(6000, 3000).optionText, /이어 붙임/); assert.doesNotMatch(big(5000, 1800).optionText, /이어 붙임/);
   assert.throws(() => priceItem(p('banner'), { w: 5000, h: 900, options: {}, qty: 1 }, defaultShop));
   for (const qty of [0, -1, 1.5, '2', 1001]) assert.throws(() => priceItem(p('banner'), { w: 5000, h: 900, options: { material: 'cloth', finish: 'cut' }, qty }, defaultShop));
 });
@@ -185,6 +189,9 @@ test('예시 사진: 모든 상품에 목록이 있고, 사진 파일이나 만�
   for (const k of Object.keys(OPTIONS)) { const [p, o, c] = k.split('.'); assert.ok(defaultCatalog.find(x => x.id === p).options.find(x => x.key === o).choices.some(x => x.id === c), k); }
   const file = n => existsSync(new URL(`../public/img/${n}.jpg`, import.meta.url));
   for (const n of [...Object.values(EXAMPLES).flatMap(e => e.uses.map(x => x.img)), ...Object.values(OPTIONS).map(x => x[1])].filter(Boolean)) assert.ok(file(n), n);
+  // 툴팁: 크기나 색 견본이 따로 있는 아크릴 색을 빼고, 고를 수 있는 옵션마다 설명이 있어야 합니다.
+  for (const p of defaultCatalog) for (const o of p.options) for (const c of o.choices) { const k = `${p.id}.${o.key}.${c.id}`; if (o.key !== 'color' && p.id !== 'dtf') assert.ok(TIPS[k] ?? OPTIONS[k], k); }
+  for (const [k, [, img]] of Object.entries(TIPS)) { const [p, o, c] = k.split('.'); assert.ok(defaultCatalog.find(x => x.id === p).options.find(x => x.key === o).choices.some(x => x.id === c), k); if (img) assert.ok(file(img), k); }
   for (const id of READY) assert.ok(file(`ex/${id}`), id);
   for (const [, , id] of pending()) assert.ok(SCENE[id], id);
 });

@@ -14,9 +14,6 @@ export const MATS = {
   'banner.tarp': m('두꺼운 방수 원단이라 오래갑니다', '장기 게시, 야외 매장', '#ffffff', 'linear-gradient(170deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%)'),
   'banner.tent': m('두껍고 뒤가 거의 비치지 않습니다', '무대 배경, 포토존', '#fffefa', CLOTH),
   'banner.flame': m('불이 옮겨붙는 것을 늦추는 천입니다', '공연장, 전시장, 백화점', '#fdfdfb', CLOTH),
-  'wide.cloth': m('천을 이어 붙여 크게 만듭니다', '건물 정면, 행사장', '#fdfdfb', CLOTH),
-  'wide.mesh': m('구멍으로 바람이 통해 덜 날립니다', '높은 외벽, 공사 가림막', '#f7f7f4', 'radial-gradient(circle, rgba(40,45,40,.42) 24%, rgba(0,0,0,0) 30%)', { texs: '5px 5px' }),
-  'wide.tent': m('두껍고 뒤가 거의 비치지 않습니다', '무대 배경, 실내 벽', '#fffefa', CLOTH),
   'xbanner.double': m('앞뒤에 같은 그림을 인쇄합니다', '사람이 양쪽에서 오가는 길', '#ffffff'),
   'xbanner.pet': m('빳빳하고 색이 또렷합니다', '매장 입구, 행사장', '#ffffff'),
   'xbanner.fabric': m('구김이 적고 부드럽습니다', '전시장, 로비', '#fdfdfb', CLOTH),
@@ -41,7 +38,7 @@ export const MATS = {
   'sheet.holo': m('보는 각도마다 색이 다릅니다', '굿즈, 이벤트', 'linear-gradient(120deg, #c9f1f5, #f3d5f2 25%, #fbf3c4 45%, #c8f0d2 62%, #cfd8fb 82%, #f6d3e4)', GLOSS, { ink: '#2a2140', plate: '#e6e4ee' }),
 };
 const BOARD = { d: '', use: '', bg: '#ffffff', tex: 'none', texs: 'auto', ink: '#2b2622' };
-export const matKey = { acrylic: 'color', banner: 'material', xbanner: 'material', print: 'material', sheet: 'material', wide: 'material', dtf: 'material' };
+export const matKey = { acrylic: 'color', banner: 'material', xbanner: 'material', print: 'material', sheet: 'material', dtf: 'material' };
 // 글자만 따는 재단은 바탕이 남지 않으므로 투명하게 보여 줍니다.
 export const matOf = (product, options) => (product === 'sheet' && options.cut === 'letter' && MATS['sheet.clear']) || (MATS[`${product}.${options[matKey[product]]}`] ?? BOARD);
 // 도안의 바탕을 칠하지 않고 소재가 비치게 두는 경우

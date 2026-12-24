@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { EXAMPLES, OPTIONS, READY, optId } from '../public/js/examples.js';
-import { TYPES } from '../public/js/items.js';
+import { ITEMS, TYPES } from '../public/js/items.js';
 import { defaultCatalog } from '../src/catalog.js';
 
 // 사진마다 담을 장면. 따옴표 안 글자는 그대로 인쇄물에 들어가야 합니다.
@@ -100,7 +100,7 @@ const names = { 'sheet-print': '켈지·실사출력', 'sheet-glass': '유리창
 export function pending() {
   const out = [], seen = id => READY.has(id);
   for (const [key, ex] of Object.entries(EXAMPLES)) {
-    const p = defaultCatalog.find(x => x.id === key.split('-')[0]), name = names[key] ?? TYPES.find(i => i.id === key)?.name ?? p.name;
+    const p = defaultCatalog.find(x => x.id === key.split('-')[0]), name = names[key] ?? ITEMS.find(i => i.id === key)?.name ?? p.name;
     for (const x of ex.uses) if (!x.img && !seen(x.id)) out.push([name, '활용 장면', x.id, x.title]);
     if (ex.size && !seen(`z-${key}`)) out.push([name, '크기 비교', `z-${key}`, ex.size]);
   }

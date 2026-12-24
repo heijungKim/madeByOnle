@@ -25,18 +25,22 @@ export function resolveOptions(p, options) {
   });
 }
 
+/** 천 한 장으로 만들 수 있는 높이를 넘어 이어 붙여야 하는 크기인지 */
+export const joined = (p, w, h) => !!p.join && Math.min(w, h) > p.join.over;
+
 export function priceItem(p, { w, h, options, qty }, shop) {
   const err = sizeError(p, w, h);
   if (err) throw new Error(err);
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new Error(`수량은 1~${MAX_QTY}개로 입력해 주세요.`);
   const picked = resolveOptions(p, options);
   const area = (w * h) / 1e6;
-  const perM2 = p.base + picked.reduce((s, o) => s + o.choice.perM2, 0);
+  const join = joined(p, w, h);
+  const perM2 = p.base + (join ? p.join.perM2 : 0) + picked.reduce((s, o) => s + o.choice.perM2, 0);
   const each = picked.reduce((s, o) => s + o.choice.each, 0);
   const unit = Math.round((Math.max(p.min, area * perM2) + each) / 100) * 100;
   const rate = shop.discounts.reduce((r, d) => (qty >= d.qty ? Math.max(r, d.rate) : r), 0);
   const total = Math.round((unit * qty * (100 - rate)) / 100 / 100) * 100;
-  return { unit, rate, total, optionText: picked.map(o => `${o.label}: ${o.choice.label}`).join(' / ') };
+  return { unit, rate, total, optionText: [...picked.map(o => `${o.label}: ${o.choice.label}`), ...(join ? ['제작: 이어 붙임'] : [])].join(' / ') };
 }
 
 export function shippingFee(itemsTotal, method, shop) {
