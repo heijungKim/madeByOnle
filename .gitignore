@@ -2,3 +2,8 @@ node_modules/
 data/
 .env
 preview/dist/
+
+# 디자인 스킬이 내려받거나 만드는 파일
+!.claude/skills/**/data/
+.claude/skills/impeccable/scripts/bin/
+.taste-skill/
