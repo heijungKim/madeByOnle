@@ -1,5 +1,6 @@
 import express from 'express';
 import multer from 'multer';
+import { existsSync } from 'node:fs';
 import { randomBytes, randomUUID, randomInt, timingSafeEqual, createHash } from 'node:crypto';
 import { open, writeFile, rm, readFile, rename } from 'node:fs/promises';
 import { join, extname, dirname, resolve } from 'node:path';
@@ -128,6 +129,8 @@ export function createApp(cfg) {
     res.json({ id: req.file.filename, name: req.file.originalname, size: req.file.size });
   });
 
+  const pngOf = v => { const b = Buffer.from(String(v ?? '').replace(/^data:image\/png;base64,/, ''), 'base64'); return b.length >= 100 && b.length <= 4 * 2 ** 20 && b.readUInt32BE(0) === 0x89504e47 ? b : null; };
+  const seen = id => existsSync(dir('previews', `${id}.png`));
   // 저장된 디자인은 수정되지 않습니다. 편집하면 새 디자인이 생기므로 이미 주문한 도안은 바뀌지 않습니다.
   app.post('/api/designs', limiter(120, 10 * 60_000), async (req, res) => {
     const { productId, w, h, options, note = '', json, fileId, preview } = req.body ?? {};
@@ -141,11 +144,11 @@ export function createApp(cfg) {
     if (fileId) {
       file = db.prepare('SELECT id FROM files WHERE id = ?').get(String(fileId));
       if (!file) throw new Bad('올린 파일을 찾을 수 없습니다. 다시 올려 주세요.');
+      const png = pngOf(preview); if (png) await writeFile(dir('previews', `${id}.png`), png); // 미리볼 수 없는 형식이면 그림 없이 받습니다.
     } else {
       clean = cleanDesign(json);
       if (!clean.objects.length && clean.background === 'transparent') throw new Bad('빈 디자인입니다. 글자나 이미지를 넣어 주세요.');
-      const png = Buffer.from(String(preview ?? '').replace(/^data:image\/png;base64,/, ''), 'base64');
-      if (png.length < 100 || png.length > 4 * 2 ** 20 || png.readUInt32BE(0) !== 0x89504e47) throw new Bad('미리보기 이미지를 만들지 못했습니다.');
+      const png = pngOf(preview); if (!png) throw new Bad('미리보기 이미지를 만들지 못했습니다.');
       await writeFile(dir('previews', `${id}.png`), png);
     }
     db.prepare('INSERT INTO designs (id, product_id, w, h, options, note, json, file_id, created, member_id) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id, p.id, w, h, JSON.stringify(picked),
@@ -156,7 +159,7 @@ export function createApp(cfg) {
   const getDesign = id => {
     const d = UUID.test(id) && db.prepare('SELECT d.*, f.name file_name FROM designs d LEFT JOIN files f ON f.id = d.file_id WHERE d.id = ?').get(id);
     if (!d) throw new Bad('디자인을 찾을 수 없습니다.', 404);
-    return { id: d.id, productId: d.product_id, w: d.w, h: d.h, options: JSON.parse(d.options), note: d.note, json: d.json && JSON.parse(d.json), fileId: d.file_id, fileName: d.file_name };
+    return { id: d.id, productId: d.product_id, w: d.w, h: d.h, options: JSON.parse(d.options), note: d.note, json: d.json && JSON.parse(d.json), fileId: d.file_id, fileName: d.file_name, hasPreview: seen(d.id) };
   };
   app.get('/api/designs/:id', (req, res) => res.json(getDesign(req.params.id)));
   app.get('/api/designs/:id/preview.png', (req, res) => {
@@ -174,7 +177,7 @@ export function createApp(cfg) {
       const p = catalog.find(x => x.id === d.productId);
       if (!p) throw new Bad('판매가 끝난 상품이 있습니다.');
       const price = priceItem(p, { w: d.w, h: d.h, options: d.options, qty: it.qty }, shop);
-      return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, qty: it.qty, ...price };
+      return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: d.hasPreview, qty: it.qty, ...price };
     });
     const itemsTotal = lines.reduce((s, l) => s + l.total, 0);
     const fee = shippingFee(itemsTotal, method, shop);
@@ -207,12 +210,12 @@ export function createApp(cfg) {
 
   const orderRow = id => db.prepare('SELECT * FROM orders WHERE id = ?').get(String(id ?? ''));
   const orderItems = id => db.prepare(`SELECT i.*, d.product_id, d.w, d.h, d.note, d.options, d.file_id, f.name file_name, f.size file_size
-    FROM order_items i JOIN designs d ON d.id = i.design_id LEFT JOIN files f ON f.id = d.file_id WHERE i.order_id = ? ORDER BY i.id`).all(id);
+    FROM order_items i JOIN designs d ON d.id = i.design_id LEFT JOIN files f ON f.id = d.file_id WHERE i.order_id = ? ORDER BY i.id`).all(id).map(i => ({ ...i, hasPreview: seen(i.design_id) }));
   const publicOrder = o => ({
     id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '),
     itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount,
     payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, vbank: o.vbank && JSON.parse(o.vbank), tracking: o.tracking,
-    items: orderItems(o.id).map(i => ({ designId: i.design_id, productName: i.product_name, optionText: i.option_text, w: i.w, h: i.h, qty: i.qty, total: i.total, fileName: i.file_name })),
+    items: orderItems(o.id).map(i => ({ designId: i.design_id, productName: i.product_name, optionText: i.option_text, w: i.w, h: i.h, qty: i.qty, total: i.total, fileName: i.file_name, hasPreview: i.hasPreview })),
   });
 
   function applyPayment(o, pay) {
@@ -273,7 +276,7 @@ export function createApp(cfg) {
   app.get('/api/my/designs', (req, res) => {
     const names = Object.fromEntries(db.setting('catalog').map(p => [p.id, p.name]));
     res.json(db.prepare('SELECT d.*, f.name file_name FROM designs d LEFT JOIN files f ON f.id = d.file_id WHERE d.member_id = ? ORDER BY d.created DESC LIMIT 60').all(members.need(req).id)
-      .map(d => ({ designId: d.id, productName: names[d.product_id] ?? d.product_id, w: d.w, h: d.h, fileName: d.file_name, created: d.created })));
+      .map(d => ({ designId: d.id, productName: names[d.product_id] ?? d.product_id, w: d.w, h: d.h, fileName: d.file_name, hasPreview: seen(d.id), created: d.created })));
   });
 
   app.get('/api/notices', (req, res) => res.json(db.prepare('SELECT * FROM notices ORDER BY created DESC, id DESC LIMIT 200').all()));

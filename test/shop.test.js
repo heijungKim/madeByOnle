@@ -137,7 +137,10 @@ test('업로드: 내용이 이미지가 아니면 거절, 완성 파일은 관�
   assert.equal((await call(`/api/admin/files/${f.data.id}`)).status, 401);
   const r = await fetch(`${base}/api/admin/files/${f.data.id}`, { headers: { cookie: await login() } });
   assert.equal(await r.text(), 'hello'); assert.match(r.headers.get('content-disposition'), /^attachment/);
-  assert.equal((await call('/api/designs', design({ fileId: f.data.id }))).status, 200);
+  const seen = await call('/api/designs', design({ fileId: f.data.id })); assert.equal(seen.status, 200);
+  assert.equal((await call(`/api/designs/${seen.data.id}`)).data.hasPreview, true);
+  const blind = await call('/api/designs', design({ fileId: f.data.id, preview: undefined })); assert.equal(blind.status, 200); // 미리볼 수 없는 형식도 주문은 됩니다.
+  assert.equal((await call('/api/quote', { items: [{ designId: blind.data.id, qty: 1 }], method: 'delivery' })).data.lines[0].hasPreview, false);
 });
 
 test('관리자: 인증, 상태 변경, 환불, 가격 저장', async () => {

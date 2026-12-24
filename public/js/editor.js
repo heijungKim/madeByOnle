@@ -1,4 +1,5 @@
-import { $, api, upload, cart, esc, sizeFields, readSize, nf, num } from './common.js';
+import { $, api, upload, cart, esc, sizeFields, readSize, nf, num, previewUrl } from './common.js';
+import { viewFile } from './fileview.js';
 import { priceItem, defaultOptions, sizeError, won } from './pricing.js';
 import { FONTS, loadFont, revive, renderDesign, shapePath, sharpen } from './render.js';
 import { TEMPLATES } from './templates.js';
@@ -323,7 +324,7 @@ function updatePrice() {
     $('#price').textContent = won(r.total);
     $('#priceNote').textContent = r.rate ? `개당 ${won(r.unit)}, 수량 할인 ${r.rate}% 적용` : '부가세 포함, 배송비 별도';
   } catch (e) { msg = e.message; $('#price').textContent = msg; $('#priceNote').textContent = ''; }
-  sizeOk = !msg;
+  sizeOk = !msg; if (!msg) showFile();
   box.classList.toggle('bad', !!msg);
   $('#add').disabled = !!msg;
 }
@@ -354,11 +355,41 @@ function setMode(m) {
 $('#tabDraw').onclick = () => setMode('draw');
 $('#tabFile').onclick = () => setMode('file');
 const fileState = t => { $('#fileState').textContent = t; };
+let view = null, viewMsg = '', turn = 0;
+// 올린 파일을 주문한 크기의 판 위에 올려, 비율과 해상도가 맞는지 함께 보여 줍니다.
+function showFile() {
+  const box = $('#fileView'); box.hidden = !view && !viewMsg; $('.fstage').hidden = !view; $('#filePane').classList.toggle('has', !box.hidden);
+  $('#dropText').textContent = box.hidden ? '완성된 파일을 여기에 놓거나 눌러서 선택하세요' : '다른 파일로 바꾸기';
+  if (!view) { $('#fileInfo').innerHTML = `<p class="muted">${esc(viewMsg)}</p>`; return; }
+  const r = view.w / view.h, a = size.w / size.h, off = Math.abs(r / a - 1) > .02, dpi = view.px && Math.round(Math.min(view.w / size.w, view.h / size.h) * 25.4), mm = (w, h) => `${nf(w)} × ${nf(h)}mm`;
+  const fit = off && [[size.w, Math.round(size.w / r)], [Math.round(size.h * r), size.h]].find(([w, h]) => !sizeError(product, w, h));
+  $('#fplate').style.cssText = `aspect-ratio:${size.w}/${size.h};width:min(100cqw, ${(100 * a).toFixed(2)}cqh)`;
+  if ($('#fplate').firstChild !== view.canvas) $('#fplate').replaceChildren(view.canvas);
+  view.canvas.setAttribute('role', 'img'); view.canvas.setAttribute('aria-label', `${file?.name ?? '올린 파일'} 미리보기`);
+  $('#fileInfo').innerHTML = `<p>${mm(size.w, size.h)} 판에 놓은 모습${view.px ? `, 파일 ${nf(view.w)} × ${nf(view.h)}px` : ''}${view.pages > 1 ? `, ${view.pages}쪽 가운데 첫 쪽` : ''}</p>
+    ${off ? `<p class="warn">파일과 주문 크기의 비율이 달라 흰 여백이 생깁니다.${fit ? ` <button type="button" class="txt" id="fitSize" data-w="${fit[0]}" data-h="${fit[1]}">크기를 ${mm(...fit)}로 맞추기</button>` : ''}</p>` : ''}
+    ${dpi && dpi < product.minDpi ? `<p class="warn">이 크기로 인쇄하면 ${dpi}dpi라 흐릴 수 있습니다. ${product.minDpi}dpi 이상을 권장합니다.</p>` : ''}`;
+}
+$('#fileInfo').onclick = e => {
+  const d = e.target.closest('#fitSize')?.dataset; if (!d) return;
+  size = { w: Number(d.w), h: Number(d.h) }; dirty = true; drawSpec(); updatePrice();
+};
 async function takeFile(f) {
   if (!f) return;
-  file = null;
-  try { file = await upload('/files', f, n => fileState(`${f.name} 올리는 중 ${n}%`)); fileState(`${file.name} 파일을 올렸습니다.`); dirty = true; }
-  catch (e) { fileState(e.message); }
+  const me = ++turn; file = null; view = null; viewMsg = '미리보기를 만드는 중입니다.'; showFile();
+  const draw = viewFile(f).then(v => [v, ''], e => [null, e.message]).then(([v, m]) => { if (me === turn) { view = v; viewMsg = m; showFile(); } });
+  try {
+    const up = await upload('/files', f, n => me === turn && fileState(`${f.name} 올리는 중 ${n}%`)); if (me !== turn) return;
+    file = up; fileState(`${file.name} 파일을 올렸습니다.`); dirty = true; await draw;
+  } catch (e) { if (me !== turn) return; turn++; view = null; viewMsg = ''; showFile(); fileState(e.message); }
+}
+/** 장바구니와 주문 내역에 보일 작은 그림 */
+function smallView() {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), v = view.canvas, a = size.w / size.h;
+  c.width = Math.max(1, Math.round(a > 1 ? 900 : 900 * a)); c.height = Math.max(1, Math.round(a > 1 ? 900 / a : 900));
+  const z = Math.min(c.width / v.width, c.height / v.height), w = v.width * z, h = v.height * z;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(v, (c.width - w) / 2, (c.height - h) / 2, w, h);
+  return c.toDataURL('image/png');
 }
 $('#fileInput').onchange = e => { takeFile(e.target.files[0]); e.target.value = ''; };
 $('#drop').addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('over'); });
@@ -378,7 +409,7 @@ $('#add').onclick = async () => {
   btn.disabled = true; btn.textContent = '저장하는 중';
   try {
     const body = { productId: product.id, ...size, options, note: form.note.value };
-    if (mode === 'file') body.fileId = file.id;
+    if (mode === 'file') { body.fileId = file.id; if (view) body.preview = smallView(); }
     else {
       cv.discardActiveObject();
       body.json = serialize();
@@ -407,7 +438,9 @@ if (qs.get('design')) {
     size = { w: saved.w, h: saved.h }; options = { ...defaultOptions(product), ...saved.options };
     form.note.value = saved.note;
     const line = cart.get().find(i => i.designId === saved.id); if (line) $('#qty').value = nf(line.qty);
-    if (saved.fileId) { file = { id: saved.fileId, name: saved.fileName }; fileState(`${file.name} 파일을 올렸습니다.`); mode = 'file'; }
+    if (saved.fileId) { file = { id: saved.fileId, name: saved.fileName }; fileState(`${file.name} 파일을 올렸습니다.`); mode = 'file';
+      if (saved.hasPreview) { const i = new Image(); i.src = previewUrl(saved.id); await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); view = { canvas: c, w: c.width, h: c.height }; }
+    }
   } catch { saved = null; }
 }
 drawSpec(); legend(); fit(); updatePrice();

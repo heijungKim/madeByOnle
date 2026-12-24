@@ -39,9 +39,10 @@
       </div>
     </div>
     <div id="filePane" class="filepane" hidden>
+      <figure class="fview" id="fileView" hidden><div class="fstage"><div class="fplate" id="fplate"></div></div><figcaption id="fileInfo"></figcaption></figure>
       <label class="drop" id="drop">
         <input type="file" id="fileInput" class="sr" accept=".ai,.pdf,.psd,.eps,.svg,.png,.jpg,.jpeg,.tif,.tiff,.zip">
-        <strong>완성된 파일을 여기에 놓거나 눌러서 선택하세요</strong>
+        <strong id="dropText">완성된 파일을 여기에 놓거나 눌러서 선택하세요</strong>
         <span>AI, PDF, PSD, EPS, SVG, PNG, JPG, TIF, ZIP / 300MB까지</span>
       </label>
       <p id="fileState" class="filestate" role="status"></p>

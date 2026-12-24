@@ -88,7 +88,7 @@ async function order(id, given) {
   main.innerHTML = `<a class="under" href="#orders">주문 목록으로</a>${head(o.id, `${date(o.created)} 주문`, badge(o.pay_status))}
   <div class="admincols"><div class="card"><ul class="items">${o.items.map((i, n) => {
     const p = settings.catalog.find(x => x.id === i.product_id);
-    return `<li>${thumb({ designId: i.design_id, fileName: i.file_name, productName: i.product_name })}<div><h3>${esc(i.product_name)} ${dim(i.w, i.h)} ${i.qty}개</h3>
+    return `<li>${thumb({ designId: i.design_id, fileName: i.file_name, hasPreview: i.hasPreview, productName: i.product_name })}<div><h3>${esc(i.product_name)} ${dim(i.w, i.h)} ${i.qty}개</h3>
       <p>${esc(i.option_text)}</p>${i.note ? `<p class="notice">요청: ${esc(i.note)}</p>` : ''}
       <div class="acts">${p?.goods ? '인쇄 없는 기성품' : i.file_id ? `<a href="/api/admin/files/${i.file_id}">고객 파일 받기 (${(i.file_size / 1048576).toFixed(1)}MB)</a>`
         : `<label>해상도 <select data-dpi="${n}">${[72, 100, 150, 200, 300].map(d => `<option ${d === (p?.exportDpi ?? 150) ? 'selected' : ''}>${d}</option>`).join('')}</select> dpi</label>

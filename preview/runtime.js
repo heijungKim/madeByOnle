@@ -52,14 +52,14 @@ function quote({ items, method }) {
   if (!items?.length) bad('장바구니가 비어 있습니다.');
   const lines = items.map(it => {
     const d = find(it.designId), p = state.catalog.find(x => x.id === d.productId);
-    return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, qty: it.qty, ...priceItem(p, { ...d, qty: it.qty }, state.shop) };
+    return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: !!d.preview, qty: it.qty, ...priceItem(p, { ...d, qty: it.qty }, state.shop) };
   });
   const itemsTotal = lines.reduce((s, l) => s + l.total, 0), fee = shippingFee(itemsTotal, method, state.shop);
   return { lines, itemsTotal, shippingFee: fee, amount: itemsTotal + fee };
 }
 const order = id => state.orders.find(o => o.id === id) ?? bad('주문을 찾을 수 없습니다.', 404);
 const publicOrder = o => ({ id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '), itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount, payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, tracking: o.tracking, items: o.lines });
-const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize }; }) });
+const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize, hasPreview: !!d.preview }; }) });
 
 // 비밀번호는 미리보기에서도 알아볼 수 없게 바꿔 이 브라우저에만 둡니다.
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('preview:' + s)))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -103,7 +103,7 @@ function handle([path, query], b, method) {
   if (path === '/me/leave') { const u = need(); if (u.pass !== b.password) bad('비밀번호가 맞지 않습니다.'); state.members = state.members.filter(x => x !== u); state.me = null; return { ok: true }; }
   if (path === '/reset') { const u = state.members.find(x => x.id === state.resets[b.token]) ?? bad('만료되었거나 이미 사용한 주소입니다. 재설정을 다시 요청해 주세요.'); u.pass = b.password; delete state.resets[b.token]; return { ok: true }; }
   if (path === '/my/orders') { const u = need(); return state.orders.filter(o => o.member === u.id && o.pay_status !== 'ready').map(publicOrder); }
-  if (path === '/my/designs') { const u = need(); return Object.values(state.designs).filter(d => d.member === u.id).reverse().map(d => ({ designId: d.id, productName: state.catalog.find(p => p.id === d.productId).name, w: d.w, h: d.h, fileName: d.fileName, created: d.created })); }
+  if (path === '/my/designs') { const u = need(); return Object.values(state.designs).filter(d => d.member === u.id).reverse().map(d => ({ designId: d.id, productName: state.catalog.find(p => p.id === d.productId).name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: !!d.preview, created: d.created })); }
   if (path === '/admin/members') return state.members.map(({ pass, ...u }) => ({ ...u, orders: state.orders.filter(o => o.member === u.id && o.pay_status === 'paid').length }));
   if ((m = /^\/admin\/members\/(.+)\/reset$/.exec(path))) { const k = uuid(); state.resets[k] = m[1]; return { path: `/reset?token=${k}` }; }
   if (path === '/designs') {
@@ -114,7 +114,7 @@ function handle([path, query], b, method) {
     state.designs[id] = { id, productId: p.id, w: b.w, h: b.h, options: b.options, note: b.note ?? '', json: b.json ?? null, preview: b.preview, fileId: f?.id ?? null, fileName: f?.name ?? null, fileSize: f?.size, member: state.me, created: Date.now() };
     return { id };
   }
-  if ((m = /^\/designs\/([\w-]+)$/.exec(path))) return find(m[1]);
+  if ((m = /^\/designs\/([\w-]+)$/.exec(path))) { const d = find(m[1]); return { ...d, hasPreview: !!d.preview }; }
   if (path === '/quote') return quote(b);
   if (path === '/orders') {
     const phone = String(b.phone).replace(/\D/g, '');
