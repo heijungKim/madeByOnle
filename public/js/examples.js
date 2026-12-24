@@ -11,6 +11,7 @@ export const EXAMPLES = {
   banner: { size: '사람 키와 견준 현수막 크기', uses: [
     u('banner-open', '개업과 이벤트', '외벽이나 간판 아래에는 가로 3~5m가 알맞습니다.', 'banner'), u('banner-event', '축제와 행사', '무대와 입구에는 높이가 넉넉한 크기를 고르세요.', 'event'),
     u('banner-birth', '생일과 돌잔치', '상 뒤 벽에는 가로 1.5~2.4m가 어울립니다.', 'birthday'), u('banner-grad', '졸업과 수능 응원', '교문에는 멀리서 읽히는 5m 크기가 좋습니다.'),
+    u('banner-sale', '할인과 특가', '매장 앞에는 가로 3~4m가 알맞습니다.', 'sale'), u('banner-sports', '체육대회와 응원', '운동장 울타리에는 끈이 달린 마감을 고르세요.', 'sports'),
     u('banner-group', '회사와 단체 모임', '행사장 정면 폭을 먼저 재어 주세요.', 'team'), u('banner-church', '교회와 기관 행사', '실내 정면에는 봉이나 끈으로 겁니다.'),
     u('banner-recruit', '학원과 어린이집 모집', '울타리에는 아일렛과 로프가 편합니다.'), u('banner-site', '임대와 공사 안내', '오래 걸어 두면 타포린, 바람이 세면 메쉬를 권합니다.')] },
   'sheet-print': { size: '벽에 붙인 켈지 크기 비교', uses: [
@@ -20,7 +21,7 @@ export const EXAMPLES = {
     u('glass-logo', '유리창 문구', '투명 켈지는 글자만 보입니다.', 'window'), u('glass-hours', '영업시간', '눈높이에 맞춰 문 옆에 붙입니다.', 'hours'), u('glass-frost', '시선 가리기', '안개 시트로 앉은 눈높이만 가립니다.', 'frost'),
     u('glass-sale', '할인과 신메뉴 알림', '잠깐 붙일 때는 재접착 켈지가 좋습니다.'), u('glass-room', '회의실과 상담실 유리', '띠 모양 안개 시트에 방 이름을 넣습니다.')] },
   'sheet-label': { size: '손에 올린 스티커 크기 비교', uses: [
-    u('label-jar', '병과 용기', '물에 강한 유포지를 씁니다.', 'label'), u('label-seal', '봉투와 상자 봉인', '지름 4~5cm가 쓰기 편합니다.', 'seal'), u('label-cup', '컵과 봉투 로고', '동그란 모양으로 칼선을 넣습니다.', 'round'),
+    u('label-jar', '병과 용기', '물에 강한 유포지를 씁니다.', 'label'), u('label-bottle', '물병과 텀블러', '물에 강한 유포지에 유광 코팅을 더합니다.', 'bottle'), u('label-seal', '봉투와 상자 봉인', '지름 4~5cm가 쓰기 편합니다.', 'seal'), u('label-cup', '컵과 봉투 로고', '동그란 모양으로 칼선을 넣습니다.', 'round'),
     u('label-goods', '캐릭터 굿즈', '한 장에 여러 도안을 모읍니다.', 'char'), u('label-clear', '유리병 투명 라벨', '인쇄한 부분만 보입니다.', 'clear'), u('label-box', '택배 상자와 포장', '상자 윗면에 크게 붙입니다.')] },
   print: { size: '벽에 건 포스터 크기 비교', uses: [
     u('print-poster', '방과 거실', '나무 걸이를 고르면 바로 걸 수 있습니다.', 'print'), u('print-photo', '사진 크게 뽑기', '인화지는 사진 색이 선명합니다.', 'real'), u('print-menu', '매장 메뉴 포스터', '유포지는 젖지 않습니다.', 'yupo'),

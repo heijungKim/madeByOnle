@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { EXAMPLES, OPTIONS, READY, optId } from '../public/js/examples.js';
-import { ITEMS } from '../public/js/items.js';
+import { TYPES } from '../public/js/items.js';
 import { defaultCatalog } from '../src/catalog.js';
 
 // 사진마다 담을 장면. 따옴표 안 글자는 그대로 인쇄물에 들어가야 합니다.
@@ -83,7 +83,7 @@ ${[...by].map(([n, xs]) => `\n### ${n} (${xs.length}장)\n\n| | 종류 | 이름 
 
 ## 상품별 옵션
 지금 고를 수 있는 옵션과, 퍼블로그 현수막 페이지를 참고해 더하면 좋을 옵션입니다. 제안은 제작할 수 있는지와 가격을 정한 뒤에 넣습니다.
-${defaultCatalog.map(p => `\n### ${p.name}\n- 진열 상품: ${ITEMS.filter(i => i.product === p.id).map(i => i.name).join(', ')}\n${p.options.map(o => `- ${o.label}: ${o.choices.map(c => c.label).join(', ')}`).join('\n')}${IDEAS[p.id] ? `\n- **더하면 좋을 것**\n${IDEAS[p.id].map(x => `  - [ ] ${x}`).join('\n')}` : ''}`).join('\n')}
+${defaultCatalog.map(p => `\n### ${p.name}\n- 진열 상품: ${TYPES.filter(i => i.product === p.id).map(i => i.name).join(', ')}\n${p.options.map(o => `- ${o.label}: ${o.choices.map(c => c.label).join(', ')}`).join('\n')}${IDEAS[p.id] ? `\n- **더하면 좋을 것**\n${IDEAS[p.id].map(x => `  - [ ] ${x}`).join('\n')}` : ''}`).join('\n')}
 `;
   writeFileSync(new URL('../docs/예시이미지-예정목록.md', import.meta.url), md);
   console.log(`사진 ${list.length}장`, Object.fromEntries([...by].map(([k, v]) => [k, v.length])));

@@ -36,7 +36,7 @@ page('checkout.js', [go, search, ["history.replaceState(null, '', '/checkout');"
 page('complete.js', [search]);
 page('order.js', []);
 page('contact.js', []); page('notice.js', []);
-page('product.js', [search, ['document.title = `${item.name} | ${shop.name}`;', '']]);
+page('product.js', [search, ['document.title = `${type.name} | ${shop.name}`;', '']]);
 page('admin.js', [
   ['location.hash', 'pv.hash'], ["addEventListener('hashchange'", "addEventListener('previewhash'"],
   ['= prompt(', '= await ask('], ['!confirm(', '!await ask('], ['환불 사유를 입력해 주세요.`)', '환불 사유를 입력해 주세요.`, { input: true })'],
