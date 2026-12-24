@@ -1,6 +1,6 @@
 // 직접 만들기에서 고른 것(디자인, 글자, 사진)을 편집기와 같은 형식의 인쇄 도안으로 조립합니다. 단위는 mm.
-import { loadFont } from './render.js?v=9833f2c7';
-import { matOf, seeThrough } from './materials.js?v=9833f2c7';
+import { loadFont } from './render.js?v=b6cb1aed';
+import { matOf, seeThrough } from './materials.js?v=b6cb1aed';
 
 const LT = { originX: 'left', originY: 'top' };
 // 글자를 주어진 상자(maxW × maxH) 안에 꽉 차게 맞춥니다.
