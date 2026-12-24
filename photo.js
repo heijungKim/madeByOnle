@@ -1,5 +1,5 @@
 // 사진 모양·색감 바꾸기와 QR 만들기. 결과는 이미지 파일로 만들어 다른 사진처럼 올립니다.
-import qrcode from './qrcode.js?v=014767d8';
+import qrcode from './qrcode.js?v=eab863ba';
 
 export async function bakePhoto(src, { cut = '', tone = '' }) {
   const img = new Image(); img.src = src; await img.decode();
