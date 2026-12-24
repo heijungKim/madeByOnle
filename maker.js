@@ -1,15 +1,15 @@
-import { nav as pv } from './nav.js?v=75be6da9';
+import { nav as pv } from './nav.js?v=575f4449';
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
-import { $, api, upload, cart, esc, nf, num } from './common.js?v=75be6da9';
-import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js?v=75be6da9';
-import { mountTips } from './tip.js?v=75be6da9';
-import { renderDesign, revive, loadFont, sharpen } from './render.js?v=75be6da9';
-import { TYPES, CATS } from './items.js?v=75be6da9';
-import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=75be6da9';
-import { matOf, matKey, MATS } from './materials.js?v=75be6da9';
-import { SHAPES, icon, shapeObject } from './shapes.js?v=75be6da9';
-import { bakePhoto, qrFile } from './photo.js?v=75be6da9';
-import { openDrawer } from './drawer.js?v=75be6da9';
+import { $, api, upload, cart, esc, nf, num, fitHeight } from './common.js?v=575f4449';
+import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js?v=575f4449';
+import { mountTips } from './tip.js?v=575f4449';
+import { renderDesign, revive, loadFont, sharpen } from './render.js?v=575f4449';
+import { ITEMS, TYPES, CATS } from './items.js?v=575f4449';
+import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=575f4449';
+import { matOf, matKey, MATS } from './materials.js?v=575f4449';
+import { SHAPES, icon, shapeObject } from './shapes.js?v=575f4449';
+import { bakePhoto, qrFile } from './photo.js?v=575f4449';
+import { openDrawer } from './drawer.js?v=575f4449';
 
 const swatch = m => `<span class="msw" aria-hidden="true"><i style="background:${m.bg}"></i><i style="background:${m.tex};background-size:${m.texs}"></i></span>`;
 const btn = (attr, v, label, on, more = '') => `<button type="button" class="txt" data-${attr}="${v}" aria-pressed="${on}" ${more}>${label}</button>`;
@@ -28,22 +28,25 @@ const PAD = 26; // 가장자리 손잡이가 보이도록 그림판을 판보다
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export function mountMaker(root, { catalog, shop, item, chooser = false, photo = false, heading = 'h3' }) {
-  let s, product, showPhoto = photo, turn = 0, busy = false, moved = false, dpi = Infinity, ink = '#2b2622', guides = [], tab = '', big = false;
+  let s, product, showPhoto = photo, turn = 0, busy = false, moved = false, dpi = Infinity, ink = '#2b2622', guides = [], tab = '', pane = 'bg', big = false;
   const fresh = it => {
     product = catalog.find(p => p.id === it.product);
-    return { it, w: it.w, h: it.h, options: { ...defaultOptions(product), ...it.options }, des: it.des, text: it.text, font: it.font, ink: 'auto', bg: it.bg ?? '', pos: [.5, .5], zoom: 1, qty: s?.qty ?? 1, photo: s?.photo ?? null, qr: s?.qr ?? null, own: false, msg: '' };
+    return { it, w: it.w, h: it.h, options: { ...defaultOptions(product), ...it.options }, des: it.des, text: it.text, font: it.font, ink: 'auto', bg: it.bg ?? '', pos: [.5, .5], zoom: 1, qty: s?.qty ?? 1, photo: s?.photo ?? null, qr: s?.qr ?? null, msg: '' };
   };
   s = fresh(item);
   const H = t => `<${heading}>${t}</${heading}>`;
   root.innerHTML = `<div class="make"><div class="sticky"><div class="stage2" id="mkStage"><img class="bg" id="mkBg" alt=""><div class="sb" id="mkSb"><div class="plate" id="mkPlate" role="group" aria-label="디자인 미리보기"><div class="cvb"><canvas id="mkCv"></canvas></div><i class="tex"></i><span id="mkPins"></span></div><span id="mkFoot"></span></div><img class="shot" id="mkShot" alt="" hidden>${photo ? '<button type="button" class="see" id="mkSee"></button>' : ''}</div>
       <div class="tools" role="toolbar" aria-label="꾸미기 도구"><button type="button" data-tab="text">글자</button><button type="button" data-tab="photo">사진</button><button type="button" data-tab="qr">QR</button><button type="button" data-tab="deco">장식</button><i></i><button type="button" id="mkUndo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button type="button" id="mkRedo" aria-label="다시 하기" title="다시 하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button><button type="button" id="mkBig" aria-pressed="false">크게</button></div>
       <div class="cap"><b id="mkName"></b><span id="mkSpec"></span></div><p class="muted" id="mkNote" role="status"></p></div>
-    <form class="pick" id="mk"><div id="mkHead"></div><div id="mkDes"></div><div id="mkDeco"></div><div id="mkOpts"></div>
+    <form class="pick" id="mk"><div id="mkHead"></div><div id="mkOpts"></div>
+      <div class="ptab" role="group" aria-label="꾸미기"><button type="button" data-pane="bg">배경 디자인</button><button type="button" data-pane="deco">글자와 꾸미기</button><p class="more"><button type="button" class="txt" id="mkEdit">큰 편집기</button><button type="button" class="txt" id="mkFile">완성 파일로 주문</button></p></div><div class="pane"><div id="mkDes"></div><div id="mkDeco"></div></div>
       <div class="buy"><div class="qty"><button type="button" data-q="-1" aria-label="수량 줄이기">−</button><input id="mkQty" type="text" inputmode="numeric" autocomplete="off" data-num data-min="1" data-max="1000" value="1" aria-label="수량"><button type="button" data-q="1" aria-label="수량 늘리기">+</button></div>
-        <p class="price"><span id="mkPrice"></span><small id="mkPnote"></small></p><button class="btn" id="mkAdd">장바구니에 담기</button><p class="error" id="mkErr" role="alert"></p>
-        <p class="more"><button type="button" class="txt" id="mkEdit">큰 편집기에서 열기</button><button type="button" class="txt" id="mkFile">완성 파일로 주문하기</button></p></div></form>
+        <p class="price"><span id="mkPrice"></span><small id="mkPnote"></small></p><button class="btn" id="mkAdd">장바구니에 담기</button><p class="error" id="mkErr" role="alert"></p></div></form>
       <input type="file" id="mkPhoto" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"><input type="file" id="mkAddPhoto" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"><input type="file" id="mkQr" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"></div>`;
   const q = x => $(x, root), plate = q('#mkPlate');
+  fitHeight(root);
+  const open = v => { pane = v; q('#mkDes').hidden = v !== 'bg'; q('#mkDeco').hidden = v === 'bg'; q('.pane').scrollTop = 0; for (const b of root.querySelectorAll('[data-pane]')) b.setAttribute('aria-pressed', b.dataset.pane === v); };
+  open(pane);
   mountTips(q('#mk'), b => b.dataset.opt && { pid: product.id, key: b.dataset.opt, id: b.dataset.v, label: product.options.find(o => o.key === b.dataset.opt)?.choices.find(c => c.id === b.dataset.v)?.label });
 
   // ── 그림판 ──
@@ -91,7 +94,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   cv.on('mouse:up', () => { if (guides.length) { guides = []; cv.requestRenderAll(); } });
   const touch = o => { for (const x of o.type === 'activeselection' ? o.getObjects() : [o]) if (x.role === 'main') moved = true; };
   cv.on('object:modified', ({ target }) => { touch(target); note(); deco(); commit(); });
-  for (const ev of ['selection:created', 'selection:updated', 'selection:cleared']) cv.on(ev, () => { if (!restoring) { if (cv.getActiveObject()) tab = ''; deco(); } });
+  for (const ev of ['selection:created', 'selection:updated', 'selection:cleared']) cv.on(ev, () => { if (!restoring) { if (cv.getActiveObject()) { tab = ''; if (pane !== 'deco') open('deco'); } deco(); } });
   cv.on('text:changed', async ({ target: t }) => {
     const ta = q('#mkText'); if (ta) ta.value = t.text;
     if (t.role === 'main') { moved = true; if (objs('main').length === 1) s.text = t.text; }
@@ -200,22 +203,22 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   function panels() {
     const key = matKey[product.id], mat = product.options.find(o => o.key === key), rest = product.options.filter(o => o !== mat);
     q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line kinds">${CATS.filter(c => designs(c.id).length).map(c => btn('cat', c.id, c.name, c.id === s.it.cat)).join('')}</div><div class="line subs">${designs(s.it.cat).map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>` : '';
-    const custom = s.own || !s.it.sizes.some(([a, b]) => a === s.w && b === s.h), plain = ['plain', 'line'].includes(s.des);
-    q('#mkDes').innerHTML = `${H('배경 디자인')}<div class="sws">${DESIGNS.map(d => `<button type="button" class="sw" data-des="${d.id}" aria-pressed="${d.id === s.des}"><span>${d.img ? `<img src="${d.img}" alt="" loading="lazy">` : d.id === 'line' ? '<i></i>' : '가나'}</span>${d.n}</button>`).join('')}
+    const plain = ['plain', 'line'].includes(s.des);
+    q('#mkDes').innerHTML = `<div class="sws">${DESIGNS.map(d => `<button type="button" class="sw" data-des="${d.id}" aria-pressed="${d.id === s.des}"><span>${d.img ? `<img src="${d.img}" alt="" loading="lazy">` : d.id === 'line' ? '<i></i>' : '가나'}</span>${d.n}</button>`).join('')}
         <button type="button" class="sw up" data-act="${s.photo && s.des !== 'photo' ? 'usephoto' : 'bgphoto'}" aria-pressed="${s.des === 'photo'}"><span>${s.photo ? `<img src="${esc(s.photo)}" alt="">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'}</span><b>${s.photo ? (s.des === 'photo' ? '사진 바꾸기' : '내 사진') : '내 사진 깔기'}</b></button></div>
-      ${plain ? `<div class="optrow"><span class="ol">바탕색</span><div class="line inks">${btn('bg', '', '소재 그대로', !s.bg)}${BGS.map(([c, n]) => btn('bg', c, `<i style="background:${c}"></i>${n}`, s.bg === c)).join('')}<label class="txt cc">직접<input type="color" id="mkBgc" value="${s.bg || '#ffffff'}" aria-label="바탕색 직접 고르기"></label></div></div>` : ''}
+      ${plain ? `<div class="optrow"><span class="ol">바탕색</span><div class="line inks">${btn('bg', '', '소재 그대로', !s.bg)}${BGS.map(([c, n]) => btn('bg', c, `<i style="background:${c}"></i><span>${n}</span>`, s.bg === c, `title="${n}"`)).join('')}<label class="txt cc">직접<input type="color" id="mkBgc" value="${s.bg || '#ffffff'}" aria-label="바탕색 직접 고르기"></label></div></div>` : ''}
       ${s.des === 'photo' ? `<div class="rgs">${range('mkZoom', '확대', 1, 3, .05, s.zoom, '배')}${range('mkPx', '좌우 위치', 0, 100, 1, s.pos[0] * 100, '%')}${range('mkPy', '위아래 위치', 0, 100, 1, s.pos[1] * 100, '%')}</div>` : ''}`;
-    q('#mkOpts').innerHTML = `${mat ? `<div>${H('소재')}<div class="mats">${mat.choices.map(c => { const m = MATS[`${product.id}.${c.id}`]; return `<button type="button" class="mt" data-opt="${key}" data-v="${c.id}" aria-pressed="${s.options[key] === c.id}">${swatch(m)}<span><b>${esc(c.label)}</b><small>${m.d}</small></span>${s.it.options[key] === c.id ? '<em>추천</em>' : ''}</button>`; }).join('')}</div></div>` : ''}
-      <div>${H('크기와 마감')}<div class="line">${(product.fixedSizes ?? s.it.sizes).map(([a, b]) => btn('size', `${a}x${b}`, `${a.toLocaleString()} × ${b.toLocaleString()}mm`, !custom && a === s.w && b === s.h)).join('')}${product.fixedSizes ? '' : btn('own', 1, '직접 입력', custom)}</div>
-        ${(custom || s.it.own) && !product.fixedSizes ? `<div class="own"><label class="f">가로(mm)<input id="mkW" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.w)}"></label><label class="f">세로(mm)<input id="mkH" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.h)}"></label>${product.join ? `<p class="muted">최대 ${product.maxLong.toLocaleString()} × ${product.maxShort.toLocaleString()}mm. 높이가 ${product.join.over.toLocaleString()}mm를 넘으면 천을 이어 붙입니다.</p>` : ''}</div>` : ''}
-        ${rest.map(o => `<div class="optrow" role="group" aria-label="${esc(o.label)}"><span class="ol">${esc(o.label)}</span><div class="line">${o.choices.filter(c => c.id !== 'custom').map(c => btn('opt', o.key, `${esc(c.label)}${c.each ? ` <small>+${won(c.each)}</small>` : ''}`, s.options[o.key] === c.id, `data-v="${c.id}"`)).join('')}</div></div>`).join('')}</div>`;
+    const row = (label, body) => `<div class="optrow" role="group" aria-label="${esc(label)}"><span class="ol">${esc(label)}</span><div class="line chips">${body}</div></div>`;
+    q('#mkOpts').innerHTML = row('크기', `${(product.fixedSizes ?? s.it.sizes).map(([a, b]) => btn('size', `${a}x${b}`, `${a.toLocaleString()} × ${b.toLocaleString()}`, a === s.w && b === s.h)).join('')}${product.fixedSizes ? '<span class="unit">mm</span>' : `<span class="wh"><input id="mkW" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.w)}" aria-label="가로(mm)" title="가로(mm)"><i>×</i><input id="mkH" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.h)}" aria-label="세로(mm)" title="세로(mm)"><i>mm</i></span>`}${product.join ? `<span class="hint">높이 ${product.join.over.toLocaleString()}mm 초과는 천을 이어 붙입니다</span>` : ''}`)
+      + (mat ? row('소재', mat.choices.map(c => btn('opt', key, `${swatch(MATS[`${product.id}.${c.id}`])}${esc(c.label)}${s.it.options[key] === c.id ? ' <em>추천</em>' : ''}`, s.options[key] === c.id, `data-v="${c.id}"`)).join('') + `<span class="hint">${MATS[`${product.id}.${s.options[key]}`].d}</span>`) : '')
+      + rest.map(o => row(o.label, o.choices.filter(c => c.id !== 'custom').map(c => btn('opt', o.key, `${esc(c.label)}${c.each ? ` <small>+${won(c.each)}</small>` : ''}`, s.options[o.key] === c.id, `data-v="${c.id}"`)).join(''))).join('');
     q('#mkQty').value = nf(s.qty); deco();
   }
   const isText = o => o?.type === 'i-text', fontOf = o => MAKER_FONTS.find(f => f.family === o.fontFamily) ?? MAKER_FONTS[0];
   const paint = o => (o.type === 'path' && o.stroke && (!o.fill || o.fill === 'transparent') ? 'stroke' : 'fill');
   const nameOf = o => (isText(o) ? o.text.replace(/\s+/g, ' ').slice(0, 12) || '빈 글자' : o.name || (o.role === 'qr' ? 'QR' : o.type === 'image' ? '사진' : '장식'));
   const hex = c => `#${new fabric.Color(c || '#000').toHex().toLowerCase()}`;
-  const colors = (now, auto) => `<div class="optrow"><span class="ol">색</span><div class="line inks">${INKS.filter(([c]) => auto || c !== 'auto').map(([c, n]) => btn('ink', c, `<i style="background:${c === 'auto' ? 'conic-gradient(#2b2622 0 50%, #fff 0)' : c}"></i>${n}`, c === now)).join('')}<label class="txt cc">직접<input type="color" id="mkInk" value="${now === 'auto' ? hex(ink) : hex(now)}" aria-label="색 직접 고르기"></label></div></div>`;
+  const colors = (now, auto) => `<div class="optrow"><span class="ol">색</span><div class="line inks">${INKS.filter(([c]) => auto || c !== 'auto').map(([c, n]) => btn('ink', c, `<i style="background:${c === 'auto' ? 'conic-gradient(#2b2622 0 50%, #fff 0)' : c}"></i><span>${n}</span>`, c === now, `title="${n}"`)).join('')}<label class="txt cc">직접<input type="color" id="mkInk" value="${now === 'auto' ? hex(ink) : hex(now)}" aria-label="색 직접 고르기"></label></div></div>`;
   function names() {
     const el = q('#mkLayers'); if (!el) return; const on = cv.getActiveObjects(), all = cv.getObjects();
     el.innerHTML = objs().map(o => `<button type="button" data-layer="${all.indexOf(o)}" aria-pressed="${on.includes(o)}">${esc(nameOf(o))}</button>`).reverse().join('');
@@ -238,22 +241,22 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
       title = o.name || '장식'; html = `${colors(o[paint(o)])}<div class="rgs">${paint(o) === 'stroke' ? range('mkLine', '선 굵기', .3, 4, .1, o.strokeWidth) : ''}${range('mkOp', '진하기', 10, 100, 1, o.opacity * 100, '%')}</div>${order}`;
     } else {
       const f = mine ? fontOf(o) : MAKER_FONTS.find(x => x.id === s.font), mm = mine && o.fontSize * o.scaleY;
-      html = `<textarea id="mkText" rows="${menu && !mine ? 5 : 2}" maxlength="300" aria-label="${mine ? '고른 글자' : '기본 문구'}">${esc(mine ? o.text : s.text)}</textarea>
+      html = `<div class="txrow"><textarea id="mkText" rows="${menu && !mine ? 5 : mine ? Math.min(3, o.text.split('\n').length) : 2}" maxlength="300" aria-label="${mine ? '고른 글자' : '기본 문구'}">${esc(mine ? o.text : s.text)}</textarea>
         ${menu && !mine ? '<p class="muted">한 줄에 메뉴와 가격을 띄어 쓰면 줄을 맞춰 배치합니다. 예: 아메리카노 4,500</p>' : ''}
-        ${!mine && !menu ? `<div class="line phr">${PHRASES[s.it.place].map(p => `<button type="button" class="txt" data-phr="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+        ${!mine && !menu ? `<div class="line phr">${PHRASES[s.it.place].map(p => `<button type="button" class="txt" data-phr="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}</div>
         <div class="line fonts">${MAKER_FONTS.map(x => btn('font', x.id, x.n, x === f, `style="font-family:'${x.family}';${x.id === 'pen' || x.id === 'brush' ? 'font-size:21px' : ''}"`)).join('')}</div>
         ${colors(mine ? (o.role === 'main' && s.ink === 'auto' && !o.lock ? 'auto' : o.fill) : s.ink, !mine || o.role === 'main')}
         ${mine ? `<div class="rgs">${range('mkSize', '크기', Math.max(1, s.h * .015).toFixed(1), Math.max(s.h * .9, mm).toFixed(1), .1, mm, 'mm')}${range('mkSp', '글자 간격', -100, 600, 10, o.charSpacing)}${/\n/.test(o.text) ? range('mkLh', '줄 간격', .8, 2.4, .05, o.lineHeight, '배') : ''}</div>
           <div class="optrow"><span class="ol">정렬</span><div class="line">${[['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']].map(([v, n]) => btn('al', v, n, o.textAlign === v)).join('')}${['gm', 'sans'].includes(f.id) ? btn('bold', 1, '굵게', Number(o.fontWeight) >= 700) : ''}</div></div>
           <div class="optrow"><span class="ol">테두리</span><div class="line">${OUT.map(([v, n]) => btn('out', v, n, (o.strokeWidth ? o.stroke : '') === v)).join('')}</div></div>${order}` : `<p class="muted">미리보기에서 글자를 누르면 끌어서 옮기고 크기, 간격, 테두리를 바꿀 수 있습니다.</p>`}`;
     }
-    q('#mkDeco').innerHTML = `${H(title)}${html}<div class="layers2"><span class="ol">넣은 것</span><div id="mkLayers"></div></div>`;
+    q('#mkDeco').innerHTML = `${title === '글자' ? '' : H(title)}${html}<div class="layers2"><span class="ol">넣은 것</span><div id="mkLayers"></div></div>`;
     for (const b of root.querySelectorAll('.tools [data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === (tab || (mine ? (isText(o) ? 'text' : o.type === 'image' ? (title === 'QR' ? 'qr' : 'photo') : 'deco') : '')));
     names();
   }
 
   // ── 넣기와 고치기 ──
-  const seeDeco = () => { const r = q('#mkDeco').getBoundingClientRect(); if (r.top > innerHeight - 160 || r.bottom < 380 || (innerWidth <= 860 && r.top > innerHeight - 220)) q('#mkDeco').scrollIntoView({ behavior: 'smooth' }); };
+  const seeDeco = () => { open('deco'); const r = q('#mkDeco').getBoundingClientRect(); if (r.top > innerHeight - 160 || r.bottom < 380 || (innerWidth <= 860 && r.top > innerHeight - 220)) q('#mkDeco').scrollIntoView({ behavior: 'smooth' }); };
   function add(o) {
     dress(Object.assign(o, { role: 'add' })); cv.add(o);
     const n = objs('add').length - 1, d = Math.min(s.w, s.h) * .05 * (n % 5); setCenter(o, s.w / 2 + d, s.h * .6 + d);
@@ -299,6 +302,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     if (b.id === 'mkSee') { showPhoto = !showPhoto; return scene(); }
     if (b.id === 'mkUndo' || b.id === 'mkRedo') return step(b.id === 'mkUndo' ? -1 : 1);
     if (b.id === 'mkBig') { big = !big; showPhoto = false; return scene(); }
+    if (d.pane) return open(d.pane);
     if (d.q) { s.qty = clamp(s.qty + Number(d.q), 1, 1000); q('#mkQty').value = nf(s.qty); return price(); }
     if (d.tab) { if (d.tab === 'text') return guard(addText).then(seeDeco); if (d.tab === 'photo') return pickFile('#mkAddPhoto'); cv.discardActiveObject(); cv.requestRenderAll(); tab = d.tab; deco(); return seeDeco(); }
     if (d.layer) { showPhoto = false; scene(); cv.setActiveObject(cv.item(Number(d.layer))); cv.requestRenderAll(); return; }
@@ -327,8 +331,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     else if (d.des) s.des = d.des;
     else if (d.bg !== undefined) s.bg = d.bg;
     else if (d.opt) s.options[d.opt] = d.v;
-    else if (d.size) { resize(...d.size.split('x').map(Number)); s.own = false; }
-    else if (d.own) s.own = true;
+    else if (d.size) { resize(...d.size.split('x').map(Number)); }
     else if (d.phr) return setMain(d.phr, true);
     else if (d.font) { s.font = d.font; if (moved) restyle(); }
     else if (d.ink) { s.ink = d.ink; if (moved) restyle(); }
@@ -368,7 +371,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     if (t.id === 'mkInk') { if (o) return void on(x => { x.lock = true; x.set(paint(x), v); }); s.ink = v; if (moved) return restyle(); }
     else if (t.id === 'mkBgc') s.bg = v;
     else if (t.id === 'mkZoom') s.zoom = Number(v); else if (t.id === 'mkPx') s.pos = [v / 100, s.pos[1]]; else if (t.id === 'mkPy') s.pos = [s.pos[0], v / 100];
-    else if (t.id === 'mkW' || t.id === 'mkH') { const n = num(v) || 0, w = t.id === 'mkW' ? n : s.w, h = t.id === 'mkH' ? n : s.h; if (sizeError(product, w, h)) { q('#mkPrice').textContent = ''; q('#mkPnote').textContent = sizeError(product, w, h); q('#mkAdd').disabled = q('#mkEdit').disabled = true; return; } resize(w, h); }
+    else if (t.id === 'mkW' || t.id === 'mkH') { const n = num(v) || 0, w = t.id === 'mkW' ? n : s.w, h = t.id === 'mkH' ? n : s.h; if (sizeError(product, w, h)) { q('#mkPrice').textContent = ''; q('#mkPnote').textContent = sizeError(product, w, h); q('#mkAdd').disabled = q('#mkEdit').disabled = true; return; } resize(w, h); for (const b of root.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', b.dataset.size === `${w}x${h}`); }
     else return;
     showPhoto = false; soon();
   });

@@ -1,5 +1,5 @@
 // 검색엔진 최적화: 주소마다 제목, 설명, 공유 이미지, 구조화 정보를 만듭니다. 서버, 관리자 화면, 미리보기가 함께 씁니다.
-import { ITEMS, TYPES, CATS, typeOf, price } from './items.js?v=75be6da9';
+import { ITEMS, TYPES, CATS, typeOf, price } from './items.js?v=575f4449';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pic = n => '/img' + `/${n}.jpg`;

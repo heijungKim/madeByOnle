@@ -1,10 +1,10 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
-import { defaultCatalog } from './catalog.js?v=75be6da9';
-import { cleanCatalog, cleanShop } from './validate.js?v=75be6da9';
-import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=75be6da9';
-import { basic, diff, count, apply } from './site.js?v=75be6da9';
-import { cleanSeo } from './seo.js?v=75be6da9';
-import { summarize } from './summary.js?v=75be6da9';
+import { defaultCatalog } from './catalog.js?v=575f4449';
+import { cleanCatalog, cleanShop } from './validate.js?v=575f4449';
+import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=575f4449';
+import { basic, diff, count, apply } from './site.js?v=575f4449';
+import { cleanSeo } from './seo.js?v=575f4449';
+import { summarize } from './summary.js?v=575f4449';
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);

@@ -1,6 +1,6 @@
-import { thumbUrl, api } from './runtime.js?v=75be6da9';
-export { api, upload } from './runtime.js?v=75be6da9';
-import { dim, vbankText } from './pricing.js?v=75be6da9';
+import { thumbUrl, api } from './runtime.js?v=575f4449';
+export { api, upload } from './runtime.js?v=575f4449';
+import { dim, vbankText } from './pricing.js?v=575f4449';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -80,4 +80,11 @@ export function orderView(o) {
       <dt>결제 상태</dt><dd>${PAY[o.payStatus]}${o.payMethod ? `, ${esc(o.payMethod)}` : ''}</dd>
       <dt>받는 방법</dt><dd>${o.method === 'pickup' ? '방문 수령' : `택배, ${esc(o.address)}`}</dd>
       ${o.tracking ? `<dt>송장번호</dt><dd>${esc(o.tracking)}</dd>` : ''}</dl></div>`;
+}
+
+/** 만들기 칸을 화면 높이에 맞추도록 위쪽 여백(--off)을 잽니다. 페이지 아래쪽에 있으면 화면 맨 위에 붙였을 때를 기준으로 합니다. */
+export function fitHeight(root) {
+  const set = () => { const y = root.getBoundingClientRect().top + scrollY; root.style.setProperty('--off', `${Math.round(y < innerHeight * .45 ? y : 20)}px`); };
+  const on = () => (root.isConnected ? set() : removeEventListener('resize', on));
+  set(); addEventListener('resize', on); document.fonts?.ready.then(on);
 }
