@@ -1,13 +1,13 @@
-import { $, api, esc } from './common.js';
-import { won } from './pricing.js';
-import { CATS, ITEMS, findItem, card, heartBtn, bindHearts } from './items.js';
-import { mountMaker } from './maker.js';
-import { mountGoods } from './goods.js';
-import { INFO } from './product-info.js';
-import { EXAMPLES, OPTIONS, exKey, optId, photo } from './examples.js';
-import { MATS, matKey } from './materials.js';
-import { nav as pv } from './nav.js';
-import { ask } from './runtime.js';
+import { $, api, esc } from './common.js?v=9833f2c7';
+import { won } from './pricing.js?v=9833f2c7';
+import { CATS, ITEMS, findItem, card, heartBtn, bindHearts } from './items.js?v=9833f2c7';
+import { mountMaker } from './maker.js?v=9833f2c7';
+import { mountGoods } from './goods.js?v=9833f2c7';
+import { INFO } from './product-info.js?v=9833f2c7';
+import { EXAMPLES, OPTIONS, exKey, optId, photo } from './examples.js?v=9833f2c7';
+import { MATS, matKey } from './materials.js?v=9833f2c7';
+import { nav as pv } from './nav.js?v=9833f2c7';
+import { ask } from './runtime.js?v=9833f2c7';
 
 export default async function () {
 

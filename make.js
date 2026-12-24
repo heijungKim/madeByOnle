@@ -1,9 +1,9 @@
-import { $, api, esc } from './common.js';
-import { ITEMS, PLACES } from './items.js';
-import { mountMaker } from './maker.js';
-import { MATS } from './materials.js';
-import { nav as pv } from './nav.js';
-import { ask } from './runtime.js';
+import { $, api, esc } from './common.js?v=9833f2c7';
+import { ITEMS, PLACES } from './items.js?v=9833f2c7';
+import { mountMaker } from './maker.js?v=9833f2c7';
+import { MATS } from './materials.js?v=9833f2c7';
+import { nav as pv } from './nav.js?v=9833f2c7';
+import { ask } from './runtime.js?v=9833f2c7';
 
 export default async function () {
 

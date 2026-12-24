@@ -1,7 +1,7 @@
-import { $, api } from './common.js';
-import { ITEMS, wish, shelf, bindHearts } from './items.js';
-import { nav as pv } from './nav.js';
-import { ask } from './runtime.js';
+import { $, api } from './common.js?v=9833f2c7';
+import { ITEMS, wish, shelf, bindHearts } from './items.js?v=9833f2c7';
+import { nav as pv } from './nav.js?v=9833f2c7';
+import { ask } from './runtime.js?v=9833f2c7';
 
 export default async function () {
 
