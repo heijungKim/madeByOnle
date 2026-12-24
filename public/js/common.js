@@ -108,3 +108,10 @@ export function orderView(o) {
       <dt>받는 방법</dt><dd>${o.method === 'pickup' ? '방문 수령' : `택배, ${esc(o.address)}`}</dd>
       ${o.tracking ? `<dt>송장번호</dt><dd>${esc(o.tracking)}</dd>` : ''}</dl></div>`;
 }
+
+/** 만들기 칸을 화면 높이에 맞추도록 위쪽 여백(--off)을 잽니다. 페이지 아래쪽에 있으면 화면 맨 위에 붙였을 때를 기준으로 합니다. */
+export function fitHeight(root) {
+  const set = () => { const y = root.getBoundingClientRect().top + scrollY; root.style.setProperty('--off', `${Math.round(y < innerHeight * .45 ? y : 20)}px`); };
+  const on = () => (root.isConnected ? set() : removeEventListener('resize', on));
+  set(); addEventListener('resize', on); document.fonts?.ready.then(on);
+}

@@ -22,8 +22,8 @@ const opts = p.options.map(o => [o, o.choices.filter(c => OPTIONS[`${p.id}.${o.k
 const steps = [['고르기', p.goods ? '규격과 수량을 고릅니다. 회원 가입 없이도 주문할 수 있습니다.' : '크기와 소재를 고르고, 화면에서 직접 만들거나 완성된 파일을 올립니다.'],
   ...(p.goods ? [] : [['도안 확인', '결제하면 담당자가 인쇄 품질을 살피고, 고칠 곳이 있으면 제작 전에 연락드립니다.']]), [p.goods ? '배송' : '제작과 배송', `${esc(shop.leadTime)}. 방문해서 받으면 배송비가 없습니다.`]];
 
-$('#pd').innerHTML = `<p class="crumb"><a href="/">홈</a> / <a href="/category?c=${cat.id}">${cat.name}</a> / ${type.name}</p>
-  <header class="pdhead"><h1>${type.name}</h1><p>${item.desc}</p>${heartBtn(type)}</header><div id="maker"></div>
+$('#pd').innerHTML = `<div class="pdtop"><p class="crumb"><a href="/">홈</a> / <a href="/category?c=${cat.id}">${cat.name}</a> / ${type.name}</p>
+  <header class="pdhead"><h1>${type.name}</h1><p>${item.desc}</p>${heartBtn(type)}</header></div><div id="maker"></div>
   <p class="muted pdship">${esc(shop.leadTime)}, 배송비 ${won(shop.shippingFee)} (${won(shop.freeShippingOver)} 이상 무료)</p>
   <nav class="line pdjump" aria-label="상세 안내"><a class="txt" href="#uses">활용</a>${mats.length ? '<a class="txt" href="#material">소재</a>' : ''}${opts.length ? '<a class="txt" href="#options">옵션</a>' : ''}<a class="txt" href="#how">고르는 방법</a><a class="txt" href="#size">${p.goods ? '규격과 가격' : '크기와 가격'}</a><a class="txt" href="#order">주문 안내</a></nav>
   <section class="pdsec" id="uses"><h2>${p.goods ? '이렇게 씁니다' : '이렇게 활용하세요'}</h2><ul class="exlist">${uses.map(x => `<li>${photo(x.id, x.img, x.title)}<b>${x.title}</b><span>${x.desc}</span>${preset(x) ? `<a class="under" href="/product?item=${x.img}">이 크기와 디자인으로 만들기</a>` : ''}</li>`).join('')}</ul></section>
