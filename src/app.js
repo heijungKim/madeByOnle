@@ -11,6 +11,8 @@ import { memberRoutes } from './members.js';
 import { defaultCatalog } from './catalog.js';
 import { pageVars } from './vars.js';
 import { cleanDesign, cleanCatalog, cleanShop } from './validate.js';
+import { cleanSeo, keyOf, metaOf, headTags, sitemap } from '../public/js/seo.js';
+import { summarize } from './summary.js';
 import { priceItem, shippingFee, sizeError, resolveOptions, dim } from '../public/js/pricing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,6 +62,9 @@ export function createApp(cfg) {
   // ── 화면 ──────────────────────────────────────────────
   const pages = { '/': 'index', '/404': 'notfound', ...Object.fromEntries(['make', 'design', 'cart', 'checkout', 'complete', 'order', 'category', 'product', 'wish', 'login', 'signup', 'find', 'reset', 'mypage',
     'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy', 'admin'].map(p => [`/${p}`, p])) };
+  const baseUrl = req => notifier.conf().siteUrl || `${req.protocol}://${req.get('host')}`;
+  app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /api/\n${db.setting('seo').index ? `Sitemap: ${baseUrl(req)}/sitemap.xml\n` : ''}`));
+  app.get('/sitemap.xml', (req, res, next) => (db.setting('seo').index ? res.type('application/xml').send(sitemap(baseUrl(req))) : next()));
   for (const [url, name] of Object.entries(pages)) {
     app.get(url, async (req, res) => {
       if (name === 'notfound') res.status(404);
@@ -68,8 +73,10 @@ export function createApp(cfg) {
         .map(f => readFile(join(ROOT, 'views', f), 'utf8')));
       const vars = pageVars(s);
       const parts = { head, header, footer };
+      const seo = db.setting('seo'), key = keyOf(url, k => (typeof req.query[k] === 'string' ? req.query[k] : ''));
+      const tags = key ? headTags(metaOf(key, seo, s), { seo, shop: s, catalog: db.setting('catalog'), base: baseUrl(req) }) : '<meta name="robots" content="noindex">';
       res.type('html').set('Cache-Control', 'no-cache').send(
-        page.replace(/<!--(head|header|footer)-->/g, (_, k) => parts[k]).replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? ''));
+        (key ? page.replace(/<title>.*?<\/title>|<meta name="description"[^>]*>/g, '') : page).replace(/<!--(head|header|footer)-->/g, (_, k) => parts[k]).replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '').replace('</head>', () => `${tags}\n</head>`));
     });
   }
   app.use(express.static(join(ROOT, 'public')));
@@ -358,11 +365,14 @@ export function createApp(cfg) {
     if (!f) throw new Bad('파일을 찾을 수 없습니다.', 404);
     res.download(f.id, f.name, { root: dir('files'), headers: { 'Content-Type': 'application/octet-stream' } });
   });
-  admin.get('/settings', (req, res) => res.json({ catalog: db.setting('catalog'), shop: db.setting('shop'), market: defaultCatalog }));
+  const allSettings = req => ({ catalog: db.setting('catalog'), shop: db.setting('shop'), seo: db.setting('seo'), siteUrl: baseUrl(req), market: defaultCatalog });
+  admin.get('/settings', (req, res) => res.json(allSettings(req)));
+  admin.get('/summary', (req, res) => res.json(summarize(db.prepare("SELECT created, amount, pay_status, work_status FROM orders WHERE pay_status != 'ready'").all(), db.prepare('SELECT COUNT(*) n FROM inquiries WHERE done = 0').get().n)));
   admin.put('/settings', (req, res) => {
     if (req.body?.catalog) db.saveSetting('catalog', cleanCatalog(req.body.catalog, db.setting('catalog')));
     if (req.body?.shop) db.saveSetting('shop', cleanShop(req.body.shop));
-    res.json({ catalog: db.setting('catalog'), shop: db.setting('shop'), market: defaultCatalog });
+    if (req.body?.seo) db.saveSetting('seo', cleanSeo(req.body.seo));
+    res.json(allSettings(req));
   });
 
   admin.get('/notify', (req, res) => res.json({ settings: publicNotify(notifier.conf()), shopEmail: db.setting('shop').email, log: notifier.list() }));

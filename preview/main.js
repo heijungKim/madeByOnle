@@ -1,7 +1,8 @@
 import { PAGES } from './pages.js';
 import { headerState } from './common.js';
 import { ITEMS, CATS } from './items.js';
-import { ready, shop } from './runtime.js';
+import { ready, shop, seo } from './runtime.js';
+import { keyOf, metaOf } from './seo.js';
 import { nav } from './nav.js';
 import { pageVars } from './vars.js';
 
@@ -45,6 +46,9 @@ nav.go = async url => {
   const g = k => new URLSearchParams(u.search).get(k);
   shown = page === 'product' ? `product-${g('item') ?? g('id') ?? ITEMS[0].id}` : page === 'category' && (g('c') || g('for')) ? `category-${g('c') || g('for')}` : HASH[page];
   if (location.hash !== `#${shown}`) location.hash = shown;
+  const key = keyOf(u.pathname, g), m = key && metaOf(key, seo(), s);
+  document.title = m ? m.title : PAGES[page].title.replace('{{shop}}', s.name);
+  if (m) document.querySelector('meta[name=description]')?.setAttribute('content', m.description);
   headerState();
   for (const b of document.querySelectorAll('.pvbar a')) b.toggleAttribute('aria-current', (b.dataset.v === 'admin') === (page === 'admin'));
   try { await (await RUN[page]?.())?.default(); if (page !== 'admin' && u.hash) setTimeout(() => document.querySelector(u.hash)?.scrollIntoView({ behavior: 'instant' }), 60); }

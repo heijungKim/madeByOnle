@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { defaultCatalog, defaultShop } from './catalog.js';
+import { basic, apply } from './site.js';
 
 export function openDb(dir) {
   for (const d of ['uploads', 'files', 'previews']) mkdirSync(join(dir, d), { recursive: true });
@@ -57,8 +57,9 @@ export function openDb(dir) {
     if (!db.prepare(`PRAGMA table_info(${x})`).all().some(c => c.name === 'member_id')) db.exec(`ALTER TABLE ${x} ADD COLUMN member_id INTEGER`);
   }
   const ins = db.prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)');
-  ins.run('catalog', JSON.stringify(defaultCatalog));
-  ins.run('shop', JSON.stringify(defaultShop));
+  // 데이터 폴더에 site.json이 있으면 미리보기 사이트에서 정한 단가와 설정으로 시작합니다. 이미 저장된 값은 건드리지 않습니다.
+  const f = join(dir, 'site.json'), start = apply(basic(), existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
+  for (const k of ['catalog', 'shop', 'seo']) ins.run(k, JSON.stringify(start[k]));
   ins.run('notify', '{}'); // 비어 있으면 notify.js의 기본값과 .env의 웹훅 주소를 씁니다
 
   return Object.assign(db, {

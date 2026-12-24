@@ -1,11 +1,17 @@
 <!doctype html>
 <html lang="ko">
-<head><!--head--><meta name="robots" content="noindex"><title>관리자 | {{shop}}</title>
+<head><!--head--><title>관리자 | {{shop}}</title>
 <link rel="stylesheet" href="/css/fonts.css"></head>
 <body class="admin">
-<header class="top"><a class="brand" href="/admin">{{shop}} 관리자</a>
-  <nav id="nav" hidden><a href="#orders">주문</a><a href="#members">회원</a><a href="#inquiries">문의</a><a href="#notices">공지</a><a href="#prices">가격 설정</a><a href="#notify">알림</a><a href="#shop">상점 정보</a><button id="logout" class="link">로그아웃</button></nav></header>
-<main class="wrap" id="main"></main>
+<header class="side" id="side" hidden><a class="brand" href="/admin">{{shop}}</a>
+  <button type="button" class="menubtn" id="menu" aria-expanded="false" aria-controls="nav">메뉴</button>
+  <nav id="nav" aria-label="관리자 메뉴">
+    <a href="#home">홈</a>
+    <h2>주문</h2><a href="#orders">주문 관리 <b data-n="orders"></b></a><a href="#inquiries">문의 <b data-n="inquiries"></b></a><a href="#members">회원</a>
+    <h2>판매</h2><a href="#prices">가격 설정</a><a href="#fees">배송비와 할인</a>
+    <h2>사이트</h2><a href="#seo">검색엔진 최적화</a><a href="#notices">공지사항</a><a href="#shop">상점 정보</a><a href="#notify">알림</a>
+    <p><a href="/">쇼핑몰 보기</a><button id="logout" class="link">로그아웃</button></p></nav></header>
+<main id="main"></main>
 <script src="/vendor/fabric.min.js"></script>
 <script type="module" src="/js/admin.js"></script>
 </body></html>

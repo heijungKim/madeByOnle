@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync as read, writeFileSync as write, mkdirSync, rmSync, copyFileSync, cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { basic, apply } from '../src/site.js';
+import { metaOf, headTags } from '../public/js/seo.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'preview/dist');
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
@@ -36,7 +38,7 @@ page('checkout.js', [go, search, ["history.replaceState(null, '', '/checkout');"
 page('complete.js', [search]);
 page('order.js', []);
 page('contact.js', []); page('notice.js', []);
-page('product.js', [search, ['document.title = `${type.name} | ${shop.name}`;', '']]);
+page('product.js', [search]);
 page('admin.js', [
   ['location.hash', 'pv.hash'], ["addEventListener('hashchange'", "addEventListener('previewhash'"],
   ['= prompt(', '= await ask('], ['!confirm(', '!await ask('], ['환불 사유를 입력해 주세요.`)', '환불 사유를 입력해 주세요.`, { input: true })'],
@@ -47,8 +49,8 @@ let common = src('public/js/common.js');
 common = common.slice(0, common.indexOf('export async function api(')) + common.slice(common.indexOf('export const cart'));
 put('common.js', "import { thumbUrl, api } from './runtime.js';\nexport { api, upload } from './runtime.js';\n" + swap(common, 'common.js', [['/api/designs/${esc(i.designId)}/preview.png', '${esc(thumbUrl(i.designId))}']]));
 put('nav.js', '// 주소 대신 쓰는 화면 이동 상태\nexport const nav = { search: \'\', hash: \'\', go() {}, set next(url) { this.go(url); } };\n');
-for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'tip.js', 'drawer.js', 'product-info.js', 'items.js', 'examples.js']) put(f, src(`public/js/${f}`));
-put('validate.js', src('src/validate.js')); put('catalog.js', src('src/catalog.js')); put('vars.js', src('src/vars.js'));
+for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'tip.js', 'drawer.js', 'product-info.js', 'items.js', 'seo.js', 'examples.js']) put(f, src(`public/js/${f}`));
+put('validate.js', src('src/validate.js')); put('catalog.js', src('src/catalog.js')); put('vars.js', src('src/vars.js')); put('summary.js', src('src/summary.js')); put('site.js', swap(src('src/site.js'), 'site.js', [['../public/js/', './']]));
 for (const f of ['runtime.js', 'main.js']) copyFileSync(join(root, 'preview', f), join(out, f));
 put('photo.js', swap(src('public/js/photo.js'), 'photo.js', [["'/vendor/qrcode.js'", "'./qrcode.js'"]])); copyFileSync(join(root, 'public/vendor/qrcode.js'), join(out, 'qrcode.js'));
 copyFileSync(join(root, 'public/vendor/fabric.min.js'), join(out, 'fabric.min.js'));
@@ -57,7 +59,7 @@ const parts = Object.fromEntries(['header', 'footer'].map(k => [k, src(`views/pa
 const pages = {};
 for (const n of ['index', 'make', 'design', 'cart', 'complete', 'order', 'admin', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'notfound', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy']) {
   const [, cls = '', body] = /<body(?: class="([^"]*)")?>([\s\S]*)<\/body>/.exec(src(`views/${n}.html`));
-  pages[n] = { cls: cls ?? '', html: body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--(header|footer)-->/g, (_, k) => parts[k]) };
+  pages[n] = { title: /<title>(.*?)<\/title>/.exec(src(`views/${n}.html`))[1], cls: cls ?? '', html: body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--(header|footer)-->/g, (_, k) => parts[k]) };
 }
 put('pages.js', `export const PAGES = ${JSON.stringify(pages, null, 1)};\n`);
 
@@ -79,14 +81,13 @@ put('index.html', `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>오늘을만들다 미리보기</title>
+<!--seo-->
 <meta name="claude:search" content="현수막, 켈지, 배너, 유리창 시트지, 스티커, 안내판, 다보를 주문하는 쇼핑몰의 미리보기입니다. 상품 분류와 상세, 크기별 가격 계산, 디자인 편집기, 장바구니와 결제, 로그인과 회원가입, 마이페이지, 관리자 화면을 눌러 볼 수 있습니다. 실제 결제는 되지 않습니다. 나무와 베이지 톤의 거실 사진, 반듯한 고딕 제목(G마켓 산스), 한 화면씩 넘어가는 메인을 쓴 차분한 분위기의 인쇄 쇼핑몰 시안입니다. 디자인과 소재, 글자를 고르면 완성 모습이 바로 보입니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<link rel="icon" type="image/png" href="./img/logo-mark.png">
+<link rel="icon" type="image/png" href="/img/logo-mark.png">
 ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}
 <link rel="stylesheet" href="./style.css">
-${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'validate', 'pricing', 'home'].map(f => `<link rel="modulepreload" href="./${f}.js">`).join('\n')}
+${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'validate', 'pricing', 'site', 'seo', 'home'].map(f => `<link rel="modulepreload" href="./${f}.js">`).join('\n')}
 </head>
 <body>
 <aside class="pvbar" aria-label="미리보기 안내"><p>미리보기입니다. 실제로 주문되거나 결제되지 않습니다.</p><a href="/" data-v="shop">고객 화면</a><a href="/admin" data-v="admin">관리자 화면</a></aside>
@@ -96,12 +97,15 @@ ${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'val
 </body>
 </html>
 `);
+// 메신저에 주소를 붙였을 때 보이는 제목과 그림. 둘러보기용이라 검색에는 늘 나오지 않게 합니다. SITE_JSON에 적용 중인 site.json 위치를 주면 그 값을 씁니다.
+const site = apply(basic(), process.env.SITE_JSON ? JSON.parse(readFileSync(process.env.SITE_JSON, 'utf8')) : null), seo = { ...site.seo, index: false };
+const tags = headTags(metaOf('home', seo, site.shop), { ...site, seo, base: 'https://shop.onle.kr' });
 // 내용이 바뀌면 파일 주소도 바뀌게 해서, 방문했던 브라우저에 남은 옛 파일이 섞이지 않게 합니다.
 const code = readdirSync(out).filter(f => /\.(js|css)$/.test(f)).sort(), hash = createHash('sha256');
 for (const f of code) hash.update(readFileSync(join(out, f)));
 const v = hash.digest('hex').slice(0, 8);
 for (const f of [...code.filter(f => f.endsWith('.js') && !f.endsWith('.min.js')), 'index.html']) {
-  const t = readFileSync(join(out, f), 'utf8');
+  const t = readFileSync(join(out, f), 'utf8').replace('<!--seo-->', () => tags);
   writeFileSync(join(out, f), t.replace(/(['"])\.\/([\w.-]+\.(?:js|css))\1/g, (m, q, n) => (code.includes(n) ? `${q}./${n}?v=${v}${q}` : m)));
 }
 console.log('완성:', out);

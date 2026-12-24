@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
@@ -10,6 +10,9 @@ import { createNotifier, cleanNotify } from '../src/notify.js';
 import { ITEMS, price } from '../public/js/items.js';
 import { EXAMPLES, OPTIONS, TIPS, READY, exKey } from '../public/js/examples.js';
 import { pending, SCENE } from '../tools/image-list.mjs';
+import { PAGES, SHARE } from '../public/js/seo.js';
+import { basic, diff, count, apply } from '../src/site.js';
+import { summarize } from '../src/summary.js';
 import { cleanup } from '../src/cleanup.js';
 import { priceItem, defaultOptions } from '../public/js/pricing.js';
 import { defaultCatalog, defaultShop } from '../src/catalog.js';
@@ -371,4 +374,41 @@ test('정리: 30일 지난 결제 전 자료만 삭제', async () => {
   await cleanup(app.locals.db, dataDir, Date.now() + 5.1 * 365.25 * 86_400_000);
   assert.deepEqual({ ...n() }, { r: 0, k: 0 });
   assert.equal(app.locals.db.prepare('SELECT count(*) n FROM notifications').get().n, 0);
+});
+
+test('검색엔진 최적화: 제목, 노출, 등록 코드, 사이트맵', async () => {
+  const cookie = await login(), html = async p => (await fetch(base + p)).text(), put = seo => call('/api/admin/settings', { seo }, { method: 'PUT', cookie });
+  assert.equal((await call('/api/admin/summary')).status, 401);
+  for (const [k, p] of Object.entries(PAGES)) if (p.image) assert.ok(existsSync(new URL(`../public${p.image}`, import.meta.url)), k);
+  for (const p of SHARE) assert.ok(existsSync(new URL(`../public${p}`, import.meta.url)), p);
+  assert.match(await html('/'), /name="robots" content="noindex"/); // 켜기 전에는 모두 막음
+  assert.equal((await fetch(`${base}/sitemap.xml`)).status, 404);
+  assert.equal((await put({ naver: '<script>' })).status, 400);
+  assert.equal((await put({ image: 'https://evil.example/x.png' })).status, 400);
+  const { data } = await put({ index: true, naver: '<meta name="naver-site-verification" content="abc123def456" />', google: 'G-code_1234567', pages: { 'item-big': { title: '큰 현수막 "6m" </title><script>', description: '$& 설명' }, nope: { title: 'x' } } });
+  assert.equal(data.seo.naver, 'abc123def456'); assert.deepEqual(Object.keys(data.seo.pages), ['item-big']);
+  const big = await html('/product?item=big');
+  assert.equal(big.match(/<title>/g).length, 1); assert.ok(!big.includes('</title><script>')); assert.ok(big.includes('content="$&#38; 설명"')); assert.ok(!/content="noindex"/.test(big));
+  assert.match(big, /rel="canonical" href="https:\/\/shop\.\w+(\.kr|\.test)?\/product\?item=big"/);
+  const ld = JSON.parse(/ld\+json">(.*?)<\/script>/.exec(big)[1]); assert.ok(ld['@graph'].find(x => x['@type'] === 'Product').offers.price > 0);
+  assert.match(await html('/product?item=wide'), /product\?item=big"/); // 합친 제품은 대표 주소로
+  const home = await html('/'); assert.match(home, /naver-site-verification" content="abc123def456"/); assert.match(home, /google-site-verification" content="G-code_1234567"/);
+  for (const p of ['/cart', '/login', '/admin', '/category?q=a', '/product?item=nope']) assert.match(await html(p), /content="noindex"/, p);
+  const map = await (await fetch(`${base}/sitemap.xml`)).text(); assert.equal(map.match(/<loc>/g).length, Object.keys(PAGES).length); assert.match(await html('/robots.txt'), /Sitemap: /);
+});
+
+test('site.json: 고친 값만 담고, 잘못된 값은 무시하고, 새 서버의 시작값으로 씀', () => {
+  const a = basic(); a.catalog[0].base = 6100; a.catalog[0].join.perM2 = 7000; a.shop.courier = '한진택배'; a.seo.index = true;
+  const d = diff(a, basic()); assert.equal(count(d), 4); assert.deepEqual(d.products, { banner: { base: 6100, join: 7000 } });
+  assert.deepEqual(apply(basic(), JSON.parse(JSON.stringify(d))), a); assert.equal(count(diff(basic(), basic())), 0);
+  assert.deepEqual(apply(basic(), { products: { banner: { base: -1, min: '9' }, x: { base: 1 } }, shop: { shippingFee: 'a' }, seo: { naver: '<' } }), basic());
+  for (const x of [null, [], 'a', { products: null, shop: 1, seo: [] }]) assert.deepEqual(apply(basic(), x), basic());
+  const dir = mkdtempSync(join(tmpdir(), 'shop-')); writeFileSync(join(dir, 'site.json'), JSON.stringify(d));
+  const db = openDb(dir); assert.equal(db.setting('catalog')[0].base, 6100); assert.equal(db.setting('shop').courier, '한진택배'); db.close(); rmSync(dir, { recursive: true });
+});
+
+test('관리자 홈 숫자: 한국 시간 기준, 결제 끝난 주문만', () => {
+  const now = Date.parse('2027-01-01T01:00:00+09:00'), o = (t, amount, pay_status = 'paid', work_status = 'received') => ({ created: Date.parse(t), amount, pay_status, work_status });
+  const s = summarize([o('2027-01-01T00:10:00+09:00', 100), o('2026-12-31T23:50:00+09:00', 1000), o('2027-01-01T00:20:00+09:00', 5, 'canceled'), o('2027-01-01T00:20:00+09:00', 7, 'waiting')], 2, now);
+  assert.deepEqual(s, { today: { count: 1, amount: 100 }, month: { count: 1, amount: 100 }, work: { received: 2 }, waiting: 1, inquiries: 2 });
 });

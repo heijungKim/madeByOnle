@@ -45,5 +45,4 @@ $('#pd').innerHTML = `<p class="crumb"><a href="/">홈</a> / <a href="/category?
     ${shop.discounts?.length ? `<tr><th>수량 할인</th><td class="w">${shop.discounts.map(d => `${d.qty}개 이상 ${d.rate}%`).join(', ')}</td></tr>` : ''}</tbody></table></div><p><a href="/guide">파일 접수와 교환·환불까지 자세히 보기</a></p></section>
   <section class="pdsec"><h2>함께 보면 좋은 제품</h2><ul class="cards">${same.map(x => card(x, catalog, shop)).join('')}</ul></section>`;
 bindHearts($('#pd'));
-document.title = `${type.name} | ${shop.name}`;
 (p.goods ? mountGoods : mountMaker)($('#maker'), { catalog, shop, item, photo: true, heading: 'h2' });
