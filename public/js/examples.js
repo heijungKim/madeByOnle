@@ -13,7 +13,16 @@ export const READY = new Set([
   'o-print-finish-cut', 'o-rollup-stand-std', 'o-rollup-stand-none', 'o-acrylic-thick-3t', 'o-acrylic-thick-5t', 'o-acrylic-thick-10t',
   'o-acrylic-shape-rect', 'o-acrylic-shape-round', 'o-acrylic-shape-oval', 'o-acrylic-shape-arch', 'o-acrylic-shape-custom', 'o-acrylic-hole-wood',
   'o-acrylic-hole-hole4', 'o-foam-thick-5t', 'o-foam-thick-10t', 'o-foam-coat-matte', 'o-foam-coat-gloss', 'o-pvc-thick-3t',
-  'o-pvc-thick-5t', 'o-pvc-hole-hole4',
+  'o-pvc-thick-5t', 'o-pvc-hole-hole4', 'wide-1', 'wide-2', 'tent-1', 'tent-2',
+  'flame-1', 'flame-2', 'magnet-1', 'magnet-2', 'reflect-1', 'reflect-2',
+  'backlit-1', 'backlit-2', 'fabric-1', 'fabric-2', 'canvas-1', 'canvas-2',
+  'double-1', 'double-2', 'wind-1', 'wind-2', 'mini-1', 'mini-2',
+  'aframe-1', 'aframe-2', 'letter-1', 'letter-2', 'perf-1', 'perf-2',
+  'static-1', 'static-2', 'holo-1', 'holo-2', 'kraft-1', 'kraft-2',
+  'silver-1', 'silver-2', 'remove-1', 'remove-2', 'dtf-1', 'dtf-2',
+  'acp-1', 'acp-2', 'honey-1', 'honey-2', 'standee-1', 'standee-2',
+  'easel-1', 'easel-2', 'hanger-1', 'hanger-2', 'squeegee-1', 'squeegee-2',
+  'tie-1', 'tie-2', 'gold-1',
 ]);
 
 const u = (id, title, desc, img) => ({ id, title, desc, img });
