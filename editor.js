@@ -1,11 +1,11 @@
-import { $, api, upload, cart, esc, sizeFields, readSize } from './common.js?v=042ecfeb';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=042ecfeb';
-import { FONTS, loadFont, revive, renderDesign, shapePath } from './render.js?v=042ecfeb';
-import { TEMPLATES } from './templates.js?v=042ecfeb';
-import { DESIGNS, cover } from './compose.js?v=042ecfeb';
-import { matOf } from './materials.js?v=042ecfeb';
-import { nav as pv } from './nav.js?v=042ecfeb';
-import { ask } from './runtime.js?v=042ecfeb';
+import { $, api, upload, cart, esc, sizeFields, readSize } from './common.js?v=eb32bae0';
+import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=eb32bae0';
+import { FONTS, loadFont, revive, renderDesign, shapePath } from './render.js?v=eb32bae0';
+import { TEMPLATES } from './templates.js?v=eb32bae0';
+import { DESIGNS, cover } from './compose.js?v=eb32bae0';
+import { matOf } from './materials.js?v=eb32bae0';
+import { nav as pv } from './nav.js?v=eb32bae0';
+import { ask } from './runtime.js?v=eb32bae0';
 
 export default async function () {
 

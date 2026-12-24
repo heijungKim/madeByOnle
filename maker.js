@@ -1,14 +1,14 @@
-import { nav as pv } from './nav.js?v=042ecfeb';
+import { nav as pv } from './nav.js?v=eb32bae0';
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
-import { $, api, upload, cart, esc } from './common.js?v=042ecfeb';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=042ecfeb';
-import { renderDesign, revive, loadFont } from './render.js?v=042ecfeb';
-import { TYPES, CATS } from './items.js?v=042ecfeb';
-import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=042ecfeb';
-import { matOf, matKey, MATS } from './materials.js?v=042ecfeb';
-import { SHAPES, icon, shapeObject } from './shapes.js?v=042ecfeb';
-import { bakePhoto, qrFile } from './photo.js?v=042ecfeb';
-import { openDrawer } from './drawer.js?v=042ecfeb';
+import { $, api, upload, cart, esc } from './common.js?v=eb32bae0';
+import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=eb32bae0';
+import { renderDesign, revive, loadFont } from './render.js?v=eb32bae0';
+import { TYPES, CATS } from './items.js?v=eb32bae0';
+import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=eb32bae0';
+import { matOf, matKey, MATS } from './materials.js?v=eb32bae0';
+import { SHAPES, icon, shapeObject } from './shapes.js?v=eb32bae0';
+import { bakePhoto, qrFile } from './photo.js?v=eb32bae0';
+import { openDrawer } from './drawer.js?v=eb32bae0';
 
 const swatch = m => `<span class="msw" aria-hidden="true"><i style="background:${m.bg}"></i><i style="background:${m.tex};background-size:${m.texs}"></i></span>`;
 const btn = (attr, v, label, on, more = '') => `<button type="button" class="txt" data-${attr}="${v}" aria-pressed="${on}" ${more}>${label}</button>`;

@@ -1,5 +1,5 @@
 // 진열 상품: 상품 설정(가격·옵션) 위에 용도별 크기와 옵션, 첫 도안을 미리 골라 둔 목록입니다.
-import { priceItem, defaultOptions, won, dim } from './pricing.js?v=042ecfeb';
+import { priceItem, defaultOptions, won, dim } from './pricing.js?v=eb32bae0';
 
 export const CATS = [
   { id: 'banner', name: '현수막', img: 'banner', desc: '개업과 행사, 거리 안내까지. 걸 곳에 맞는 천과 마감을 고르세요.' },
@@ -20,7 +20,7 @@ const A = (color, hole, shape = 'rect', thick = '5t') => ({ thick, color, shape,
 export const ITEMS = [
   // banner
   it('banner', 'banner', 'street', '일반 현수막', '일반', '가장 많이 쓰는 천 현수막입니다. 개업, 행사, 체육대회, 생일까지 문구만 바꿔 씁니다.', [[3000, 900], [5000, 900], [5000, 1500]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'sea', text: '오늘, 문을 엽니다', env: 'street' }),
-  it('big', 'banner', 'street', '대형 현수막', '대형', '높이 1.8m, 가로 5~10m입니다. 건물 정면과 운동장에서 멀리서도 보입니다.', [[5000, 1800], [7000, 1800], [10000, 1800]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: '한마음 체육대회', env: 'street', bg: '#1f4a9c', img: './img/sports.jpg' }),
+  it('big', 'banner', 'street', '대형 현수막', '대형', '높이 1.8m, 가로 5~10m입니다. 건물 정면과 운동장에서 멀리서도 보입니다.', [[5000, 1800], [7000, 1800], [10000, 1800]], { material: 'cloth', finish: 'rope' }, { cat: 'banner', des: 'plain', text: 'GRAND OPENING', env: 'street', bg: '#1d4a38' }),
   it('event', 'banner', 'street', '행사 현수막', '행사', '축제와 모임을 알리는 높이가 넉넉한 현수막입니다.', [[2400, 1200], [3000, 1500], [2000, 1000]], { material: 'cloth', finish: 'eyelet' }, { cat: 'banner', des: 'plain', text: '봄 축제', env: 'street', bg: '#b9573c', as: 'banner' }),
   it('guerrilla', 'banner', 'street', '게릴라 현수막', '게릴라', '양쪽에 각목이 달려 있어 기둥 사이에 바로 묶습니다.', [[1800, 600], [2400, 600], [3000, 700]], { material: 'cloth', finish: 'wood' }, { cat: 'banner', des: 'plain', text: '이번 주말 할인 행사', env: 'street', bg: '#7a3b30' }),
   it('mesh', 'banner', 'street', '메쉬 현수막', '메쉬', '구멍이 나 있어 바람이 통하는 천입니다. 건물 외벽과 공사장에 겁니다.', [[5000, 1500], [3000, 1500], [8000, 1800]], { material: 'mesh', finish: 'rope' }, { cat: 'banner', des: 'mist', text: '새로운 공간을 준비합니다', env: 'street' }),

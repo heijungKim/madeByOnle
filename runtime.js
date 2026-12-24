@@ -1,7 +1,7 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
-import { defaultCatalog, defaultShop } from './catalog.js?v=042ecfeb';
-import { cleanCatalog, cleanShop } from './validate.js?v=042ecfeb';
-import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=042ecfeb';
+import { defaultCatalog, defaultShop } from './catalog.js?v=eb32bae0';
+import { cleanCatalog, cleanShop } from './validate.js?v=eb32bae0';
+import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=eb32bae0';
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);

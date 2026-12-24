@@ -1,13 +1,13 @@
-import { $, api, esc } from './common.js?v=042ecfeb';
-import { won } from './pricing.js?v=042ecfeb';
-import { CATS, ITEMS, TYPES, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=042ecfeb';
-import { mountMaker } from './maker.js?v=042ecfeb';
-import { mountGoods } from './goods.js?v=042ecfeb';
-import { INFO } from './product-info.js?v=042ecfeb';
-import { EXAMPLES, OPTIONS, exKey, optId, photo } from './examples.js?v=042ecfeb';
-import { MATS, matKey } from './materials.js?v=042ecfeb';
-import { nav as pv } from './nav.js?v=042ecfeb';
-import { ask } from './runtime.js?v=042ecfeb';
+import { $, api, esc } from './common.js?v=eb32bae0';
+import { won } from './pricing.js?v=eb32bae0';
+import { CATS, ITEMS, TYPES, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=eb32bae0';
+import { mountMaker } from './maker.js?v=eb32bae0';
+import { mountGoods } from './goods.js?v=eb32bae0';
+import { INFO } from './product-info.js?v=eb32bae0';
+import { EXAMPLES, OPTIONS, exKey, optId, photo } from './examples.js?v=eb32bae0';
+import { MATS, matKey } from './materials.js?v=eb32bae0';
+import { nav as pv } from './nav.js?v=eb32bae0';
+import { ask } from './runtime.js?v=eb32bae0';
 
 export default async function () {
 
@@ -41,7 +41,7 @@ $('#pd').innerHTML = `<p class="crumb"><a href="/">홈</a> / <a href="/category?
     ${p.base ? `<tr><th>기본 단가</th><td class="w">1㎡당 ${won(p.base)}</td></tr>` : ''}
     ${p.options.map(o => o.choices.map(c => `<tr><th>${esc(o.label)}</th><td class="w">${esc(c.label)}: ${extra(c)}</td></tr>`).join('')).join('')}
     ${p.goods ? '' : `<tr><th>파일 해상도</th><td class="w">실제 크기 기준 ${p.minDpi}dpi 이상 권장</td></tr>`}</tbody></table></div></section>
-  <section class="pdsec"><h2>주문 전 확인</h2><ul class="hints">${i.care.map(x => `<li>${esc(x)}</li>`).join('')}${p.goods ? '' : '<li>모니터 색과 인쇄 색은 다를 수 있습니다.</li>'}</ul>
+  <section class="pdsec"><h2>주문 전 확인</h2><ul class="hints">${i.care.map(x => `<li>${esc(x)}</li>`).join('')}${p.goods ? '' : '<li>모니터 색과 인쇄 색은 다를 수 있습니다.</li>'}<li>활용과 옵션 사진은 이해를 돕는 연출 이미지입니다. 실제 제품과 조금 다를 수 있습니다.</li></ul>
     <p>${p.goods ? '쓰지 않았다면 받은 날부터 7일 안에 반품할 수 있습니다.' : '주문 제작 상품이라 제작을 시작한 뒤에는 단순 변심으로 취소할 수 없습니다.'} <a href="/guide#refund">교환·환불 안내</a></p></section>
   <section class="pdsec" id="order"><h2>주문 안내</h2><ol class="flow">${steps.map(([a, b], n) => `<li><b>${n + 1}. ${a}</b>${b}</li>`).join('')}</ol>
     <div class="tablewrap"><table><tbody><tr><th>배송비</th><td class="w">${won(shop.shippingFee)}, 상품 금액 ${won(shop.freeShippingOver)} 이상 무료</td></tr>

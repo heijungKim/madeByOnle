@@ -1,6 +1,20 @@
 // 상세 페이지의 예시 사진 목록. img가 있으면 그 사진을, 없으면 READY에 id가 있을 때 ./img/ex/<id>.jpg를 보여 주고, 둘 다 아니면 사진 자리만 잡아 둡니다.
 // 새 사진을 만들면 public./img/ex/<id>.jpg로 넣고 READY에 id를 적습니다. 만들 사진의 설명은 tools/image-list.mjs에 있습니다.
-export const READY = new Set([]);
+export const READY = new Set([
+  'banner-grad', 'banner-church', 'banner-recruit', 'banner-site', 'sheet-stair', 'sheet-pillar',
+  'glass-sale', 'glass-room', 'label-box', 'print-canvas', 'print-show', 'xb-fair',
+  'xb-desk', 'ru-talk', 'ru-fair', 'ru-lobby', 'ac-plaque', 'ac-shelf',
+  'fo-talk', 'fo-prop', 'pv-park', 'pv-safe', 'pv-shop', 'st-set',
+  'st-water', 'da-wall', 'da-size', 'da-step', 'su-sign', 'su-size',
+  'ro-tie', 'ro-size', 'ta-back', 'ta-size', 'z-banner', 'z-sheet-print',
+  'z-sheet-glass', 'z-sheet-label', 'z-print', 'z-xbanner', 'z-rollup', 'z-acrylic',
+  'z-foam', 'z-pvc', 'o-banner-finish-cut', 'o-banner-finish-eyelet', 'o-banner-finish-rope', 'o-banner-finish-pocket',
+  'o-banner-finish-silicone', 'o-banner-finish-suction', 'o-sheet-coat-matte', 'o-sheet-coat-floor', 'o-sheet-cut-sheet', 'o-print-coat-gloss',
+  'o-print-finish-cut', 'o-rollup-stand-std', 'o-rollup-stand-none', 'o-acrylic-thick-3t', 'o-acrylic-thick-5t', 'o-acrylic-thick-10t',
+  'o-acrylic-shape-rect', 'o-acrylic-shape-round', 'o-acrylic-shape-oval', 'o-acrylic-shape-arch', 'o-acrylic-shape-custom', 'o-acrylic-hole-wood',
+  'o-acrylic-hole-hole4', 'o-foam-thick-5t', 'o-foam-thick-10t', 'o-foam-coat-matte', 'o-foam-coat-gloss', 'o-pvc-thick-3t',
+  'o-pvc-thick-5t', 'o-pvc-hole-hole4',
+]);
 
 const u = (id, title, desc, img) => ({ id, title, desc, img });
 // 켈지는 쓰는 곳이 크게 달라 분류별로 나눕니다.
