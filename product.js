@@ -1,13 +1,13 @@
-import { $, api, esc } from './common.js?v=ac05bb01';
-import { won } from './pricing.js?v=ac05bb01';
-import { CATS, ITEMS, TYPES, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=ac05bb01';
-import { mountMaker } from './maker.js?v=ac05bb01';
-import { mountGoods } from './goods.js?v=ac05bb01';
-import { INFO } from './product-info.js?v=ac05bb01';
-import { EXAMPLES, OPTIONS, exKey, exSize, optId, photo } from './examples.js?v=ac05bb01';
-import { MATS, matKey } from './materials.js?v=ac05bb01';
-import { nav as pv } from './nav.js?v=ac05bb01';
-import { ask } from './runtime.js?v=ac05bb01';
+import { $, api, esc } from './common.js?v=9ba71179';
+import { won } from './pricing.js?v=9ba71179';
+import { CATS, ITEMS, TYPES, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=9ba71179';
+import { mountMaker } from './maker.js?v=9ba71179';
+import { mountGoods } from './goods.js?v=9ba71179';
+import { INFO } from './product-info.js?v=9ba71179';
+import { EXAMPLES, OPTIONS, exKey, exSize, optId, photo } from './examples.js?v=9ba71179';
+import { MATS, matKey } from './materials.js?v=9ba71179';
+import { nav as pv } from './nav.js?v=9ba71179';
+import { ask } from './runtime.js?v=9ba71179';
 
 export default async function () {
 
@@ -49,7 +49,6 @@ $('#pd').innerHTML = `<p class="crumb"><a href="/">홈</a> / <a href="/category?
     ${shop.discounts?.length ? `<tr><th>수량 할인</th><td class="w">${shop.discounts.map(d => `${d.qty}개 이상 ${d.rate}%`).join(', ')}</td></tr>` : ''}</tbody></table></div><p><a href="/guide">파일 접수와 교환·환불까지 자세히 보기</a></p></section>
   <section class="pdsec"><h2>함께 보면 좋은 제품</h2><ul class="cards">${same.map(x => card(x, catalog, shop)).join('')}</ul></section>`;
 bindHearts($('#pd'));
-
 (p.goods ? mountGoods : mountMaker)($('#maker'), { catalog, shop, item, photo: true, heading: 'h2' });
 
 }

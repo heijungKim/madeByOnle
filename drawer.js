@@ -1,6 +1,6 @@
 // 담은 직후 오른쪽에서 열리는 장바구니
-import { $, api, cart, esc, thumb, nf } from './common.js?v=ac05bb01';
-import { dim } from './pricing.js?v=ac05bb01';
+import { $, api, cart, esc, thumb, nf } from './common.js?v=9ba71179';
+import { dim } from './pricing.js?v=9ba71179';
 
 export async function openDrawer() {
   $('#drawer')?.remove();

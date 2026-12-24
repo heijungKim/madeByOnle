@@ -1,8 +1,8 @@
 // 디자인 없이 파는 기성품(다보, 로프, 거치대 등)의 구매 칸. 주문 흐름을 그대로 쓰려고 빈 도안에 제품 사진을 붙여 담습니다.
-import { $, api, cart, esc } from './common.js?v=ac05bb01';
-import { priceItem, defaultOptions, won } from './pricing.js?v=ac05bb01';
-import { mountTips } from './tip.js?v=ac05bb01';
-import { openDrawer } from './drawer.js?v=ac05bb01';
+import { $, api, cart, esc } from './common.js?v=9ba71179';
+import { priceItem, defaultOptions, won } from './pricing.js?v=9ba71179';
+import { mountTips } from './tip.js?v=9ba71179';
+import { openDrawer } from './drawer.js?v=9ba71179';
 
 export function mountGoods(root, { catalog, shop, item }) {
   const p = catalog.find(x => x.id === item.product), s = { ...defaultOptions(p), ...item.options }; let qty = 1;

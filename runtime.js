@@ -1,11 +1,14 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
-import { defaultCatalog, defaultShop } from './catalog.js?v=ac05bb01';
-import { cleanCatalog, cleanShop } from './validate.js?v=ac05bb01';
-import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=ac05bb01';
+import { defaultCatalog } from './catalog.js?v=9ba71179';
+import { cleanCatalog, cleanShop } from './validate.js?v=9ba71179';
+import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js?v=9ba71179';
+import { basic, diff, count, apply } from './site.js?v=9ba71179';
+import { cleanSeo } from './seo.js?v=9ba71179';
+import { summarize } from './summary.js?v=9ba71179';
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);
-let state = { catalog: copy(defaultCatalog), shop: copy(defaultShop), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {}, priceV: 3 };
+let state = { ...basic(), site: basic(), designs: {}, files: {}, orders: [], notices: [], inquiries: [], members: [], me: null, resets: {}, priceV: 3 };
 
 // 새로고침해도 남도록 이 브라우저에만 보관합니다. 막혀 있으면 메모리에만 둡니다.
 const idb = new Promise(ok => {
@@ -19,23 +22,26 @@ const save = async () => {
   const db = await idb;
   if (db) await new Promise(ok => { try { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(state, 'state'); t.oncomplete = t.onerror = t.onabort = ok; } catch { ok(); } });
 };
-// 기본 단가를 새로 맞추면 priceV를 올립니다. 그러면 전에 저장된 금액 대신 새 단가가 보입니다.
-// 예전 저장분은 새 상품 목록으로 바꾸되, 관리자 화면에서 고친 금액은 옮겨 옵니다.
-const renew = (v, keep) => {
-  v.catalog = copy(defaultCatalog).map(p => {
-    const old = v.catalog.find(x => x.id === p.id); if (!old || !keep) return p;
-    p.base = old.base; p.min = old.min; if (p.join && old.join) p.join.perM2 = old.join.perM2;
-    for (const o of p.options) for (const c of o.choices) { const x = old.options.find(y => y.key === o.key)?.choices.find(y => y.id === c.id); if (x) Object.assign(c, { perM2: x.perM2, each: x.each }); }
-    return p;
-  });
-  for (const d of Object.values(v.designs)) if (d.productId === 'wide') d.productId = 'banner'; // 장폭은 현수막에 합쳤습니다
-  for (const d of Object.values(v.designs)) if (d.options?.hole === 'led') d.options.hole = 'none';
+// 사이트에 적용된 값: 기본값에 site.json을 덮어쓴 것. 모든 손님이 같은 값을 봅니다.
+const SITE_FILE = 'https://github.com/heijungKim/madeByOnle/edit/gh-pages/site.json';
+const KEYS = ['catalog', 'shop', 'seo'], pick = v => copy(Object.fromEntries(KEYS.map(k => [k, v[k]])));
+const loadSite = async () => {
+  try { const r = await fetch('./site.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) }); if (r.ok) return apply(basic(), await r.json()); } catch { /* 파일이 없거나 깨졌으면 기본값 */ }
+  return basic();
 };
+// 이 기기의 관리자 화면에서 고쳤지만 아직 사이트에 적용하지 않은 값은 이 기기에서만 보입니다. 그때 사이트에 있던 값(state.site)과 비교해 고친 것만 골라냅니다.
 export const ready = (async () => {
-  const db = await idb;
-  if (!db) return;
-  await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => { if (r.result) state = { ...state, ...r.result, shop: { ...state.shop, ...r.result.shop } }; renew(state, r.result?.priceV === 3); state.priceV = 3; if (state.shop.name === '상호 입력') state.shop = copy(defaultShop); ok(); }; r.onerror = ok; } catch { ok(); } });
+  const [db, site] = await Promise.all([idb, loadSite()]);
+  let old = null;
+  if (db) old = await new Promise(ok => { try { const r = db.transaction('s').objectStore('s').get('state'); r.onsuccess = () => ok(r.result ?? null); r.onerror = () => ok(null); } catch { ok(null); } });
+  const mine = old?.priceV === 3 && old.shop?.name !== '상호 입력' ? diff(old, old.site ?? basic()) : null;
+  if (old) state = { ...state, ...old };
+  Object.assign(state, apply(copy(site), mine), { site, priceV: 3 });
+  for (const d of Object.values(state.designs)) if (d.productId === 'wide') d.productId = 'banner'; // 장폭은 현수막에 합쳤습니다
+  for (const d of Object.values(state.designs)) if (d.options?.hole === 'led') d.options.hole = 'none';
+  if (old) await save();
 })();
+export const seo = () => state.seo;
 export const shop = () => state.shop;
 
 const bad = (m, status = 400) => { throw Object.assign(new Error(m), { status }); };
@@ -142,6 +148,7 @@ function handle([path, query], b, method) {
     state.inquiries.unshift({ ...b, id: uuid(), phone: b.phone.replace(/\D/g, ''), created: Date.now(), done: 0 });
     return { ok: true };
   }
+  if (path === '/admin/summary') return summarize(state.orders, state.inquiries.filter(q => !q.done).length);
   if (path === '/admin/inquiries') return state.inquiries;
   if ((m = /^\/admin\/inquiries\/(.+)$/.exec(path))) { state.inquiries.find(q => q.id === m[1]).done = b.done ? 1 : 0; return { ok: true }; }
   if (path === '/admin/notices') {
@@ -152,7 +159,9 @@ function handle([path, query], b, method) {
   if (path === '/admin/settings') {
     if (b?.catalog) state.catalog = cleanCatalog(b.catalog, state.catalog);
     if (b?.shop) state.shop = cleanShop(b.shop);
-    return { catalog: state.catalog, shop: state.shop, market: defaultCatalog };
+    if (b?.seo) state.seo = cleanSeo(b.seo);
+    if (b?.reset) Object.assign(state, pick(state.site));
+    return { ...pick(state), market: defaultCatalog, siteUrl: 'https://shop.onle.kr', publish: { n: count(diff(state, state.site)), url: SITE_FILE, text: `${JSON.stringify(diff(state, basic()), null, 1)}\n` } };
   }
   // 둘러보기용이라 알림 키와 주소는 받지 않습니다. 이 브라우저에도 저장하지 않습니다.
   if (path === '/admin/notify' && method === 'GET') return { preview: true, shopEmail: state.shop.email, log: [], settings: { mailOwner: true, mailBuyer: true, discord: true, discordInquiry: true, discordSignup: true, mailTo: '', mailFrom: '', siteUrl: 'https://shop.onle.kr', hasResendKey: false, hasDiscordUrl: false } };

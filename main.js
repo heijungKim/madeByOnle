@@ -1,9 +1,10 @@
-import { PAGES } from './pages.js?v=ac05bb01';
-import { headerState } from './common.js?v=ac05bb01';
-import { ITEMS, CATS } from './items.js?v=ac05bb01';
-import { ready, shop } from './runtime.js?v=ac05bb01';
-import { nav } from './nav.js?v=ac05bb01';
-import { pageVars } from './vars.js?v=ac05bb01';
+import { PAGES } from './pages.js?v=9ba71179';
+import { headerState } from './common.js?v=9ba71179';
+import { ITEMS, CATS } from './items.js?v=9ba71179';
+import { ready, shop, seo } from './runtime.js?v=9ba71179';
+import { keyOf, metaOf } from './seo.js?v=9ba71179';
+import { nav } from './nav.js?v=9ba71179';
+import { pageVars } from './vars.js?v=9ba71179';
 
 const PATHS = { '/': 'index', '/design': 'design', '/cart': 'cart', '/complete': 'complete', '/order': 'order', '/admin': 'admin' };
 const EXTRA = ['make', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
@@ -11,11 +12,11 @@ for (const p of EXTRA) PATHS['/' + p] = p;
 PATHS['/404'] = 'notfound';
 const HASH = { notfound: 'notfound', index: 'home', design: 'design', cart: 'cart', complete: 'complete', order: 'order', admin: 'admin', ...Object.fromEntries(EXTRA.map(p => [p, p])) };
 const RUN = {
-  index: () => import('./home.js?v=ac05bb01'), design: () => import('./editor.js?v=ac05bb01'), cart: () => import('./cart.js?v=ac05bb01'),
-  complete: () => import('./complete.js?v=ac05bb01'), order: () => import('./order.js?v=ac05bb01'), admin: () => import('./admin.js?v=ac05bb01'),
-  make: () => import('./make.js?v=ac05bb01'), category: () => import('./category.js?v=ac05bb01'), wish: () => import('./wish.js?v=ac05bb01'), mypage: () => import('./mypage.js?v=ac05bb01'), checkout: () => import('./checkout.js?v=ac05bb01'),
-  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=ac05bb01')])),
-  product: () => import('./product.js?v=ac05bb01'), contact: () => import('./contact.js?v=ac05bb01'), notice: () => import('./notice.js?v=ac05bb01'),
+  index: () => import('./home.js?v=9ba71179'), design: () => import('./editor.js?v=9ba71179'), cart: () => import('./cart.js?v=9ba71179'),
+  complete: () => import('./complete.js?v=9ba71179'), order: () => import('./order.js?v=9ba71179'), admin: () => import('./admin.js?v=9ba71179'),
+  make: () => import('./make.js?v=9ba71179'), category: () => import('./category.js?v=9ba71179'), wish: () => import('./wish.js?v=9ba71179'), mypage: () => import('./mypage.js?v=9ba71179'), checkout: () => import('./checkout.js?v=9ba71179'),
+  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=9ba71179')])),
+  product: () => import('./product.js?v=9ba71179'), contact: () => import('./contact.js?v=9ba71179'), notice: () => import('./notice.js?v=9ba71179'),
 };
 const app = document.getElementById('app');
 let current = '', shown = '';
@@ -45,6 +46,9 @@ nav.go = async url => {
   const g = k => new URLSearchParams(u.search).get(k);
   shown = page === 'product' ? `product-${g('item') ?? g('id') ?? ITEMS[0].id}` : page === 'category' && (g('c') || g('for')) ? `category-${g('c') || g('for')}` : HASH[page];
   if (location.hash !== `#${shown}`) location.hash = shown;
+  const key = keyOf(u.pathname, g), m = key && metaOf(key, seo(), s);
+  document.title = m ? m.title : PAGES[page].title.replace('{{shop}}', s.name);
+  if (m) document.querySelector('meta[name=description]')?.setAttribute('content', m.description);
   headerState();
   for (const b of document.querySelectorAll('.pvbar a')) b.toggleAttribute('aria-current', (b.dataset.v === 'admin') === (page === 'admin'));
   try { await (await RUN[page]?.())?.default(); if (page !== 'admin' && u.hash) setTimeout(() => document.querySelector(u.hash)?.scrollIntoView({ behavior: 'instant' }), 60); }
