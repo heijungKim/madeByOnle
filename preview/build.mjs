@@ -27,7 +27,7 @@ page('editor.js', [go, search,
   ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"],
   ["addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });", '']]);
 page('cart.js', [go]);
-page('category.js', [search]); page('wish.js', []);
+page('category.js', [search, [" history.replaceState(null, '', url());", '']]); page('wish.js', []);
 put('maker.js', "import { nav as pv } from './nav.js';\n" + swap(src('public/js/maker.js'), 'maker.js', [go, ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"]]));
 page('auth.js', [go, search]);
 page('mypage.js', [go, search]);

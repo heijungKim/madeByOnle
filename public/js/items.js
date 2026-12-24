@@ -94,3 +94,10 @@ export function bindHearts(el, after) {
   });
 }
 export const card = (i, catalog, shop) => `<li class="card"><a href="/product?item=${i.id}"><img src="${i.img}" alt="" loading="lazy"><span class="cn"><b>${i.name}</b><span>${won(price(i, catalog, shop))}</span></span><small>${dim(i.w, i.h) || '디자인 없이 바로 구매'}</small></a>${heartBtn(i)}</li>`;
+// 화면 폭을 꽉 채우는 진열. 다섯 개부터는 첫 제품을 네 칸 크기로 놓고, 마지막 줄의 빈칸은 문의 칸이 채웁니다.
+export function shelf(l, catalog, shop, { lead = true, flip = false } = {}) {
+  const n = l.length, big = lead && n > 4, cols = n === 3 ? 3 : 4;
+  const wide = (cols - ((n + (big ? 3 : 0)) % cols)) % cols, slim = (n - (big || n === 3 ? 1 : 0)) % 2;
+  const ask = wide || slim ? `<li class="askcell" style="--w:${wide || 1};--wd:${wide ? 'flex' : 'none'};--sd:${slim ? 'flex' : 'none'}"><p>찾는 크기나 수량이 따로 있나요?</p><a class="under" href="/contact">문의하기</a></li>` : '';
+  return `<ul class="shelf${big ? ' feat' : ''}${flip ? ' flip' : ''}${cols === 3 ? ' three' : ''}">${l.map(i => card(i, catalog, shop)).join('')}${ask}</ul>`;
+}
