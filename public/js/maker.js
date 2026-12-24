@@ -2,7 +2,7 @@
 import { $, api, upload, cart, esc, nf, num } from './common.js';
 import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js';
 import { mountTips } from './tip.js';
-import { renderDesign, revive, loadFont } from './render.js';
+import { renderDesign, revive, loadFont, sharpen } from './render.js';
 import { TYPES, CATS } from './items.js';
 import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js';
 import { matOf, matKey, MATS } from './materials.js';
@@ -68,11 +68,11 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   }
   function fit() {
     const pw = plate.clientWidth, ph = plate.clientHeight; if (!pw || !root.isConnected) return;
-    cv.setDimensions({ width: pw + PAD * 2, height: ph + PAD * 2 });
+    sharpen(); cv.setDimensions({ width: pw + PAD * 2, height: ph + PAD * 2 });
     cv.setViewportTransform([pw / s.w, 0, 0, pw / s.w, PAD, PAD]); cv.requestRenderAll();
   }
   const watch = new ResizeObserver(() => { if (!root.isConnected) { watch.disconnect(); return cv.dispose(); } fit(); });
-  watch.observe(plate);
+  watch.observe(plate); addEventListener('resize', () => { if (root.isConnected) fit(); });
   cv.on('after:render', ({ ctx }) => {
     if (ctx !== cv.contextContainer || !guides.length) return;
     ctx.save(); ctx.transform(...cv.viewportTransform); ctx.lineWidth = 1 / k(); ctx.strokeStyle = '#c0533a';

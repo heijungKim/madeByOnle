@@ -1,6 +1,6 @@
 import { $, api, upload, cart, esc, sizeFields, readSize, nf, num } from './common.js';
 import { priceItem, defaultOptions, sizeError, won } from './pricing.js';
-import { FONTS, loadFont, revive, renderDesign, shapePath } from './render.js';
+import { FONTS, loadFont, revive, renderDesign, shapePath, sharpen } from './render.js';
 import { TEMPLATES } from './templates.js';
 import { DESIGNS, cover } from './compose.js';
 import { matOf } from './materials.js';
@@ -31,7 +31,7 @@ fabric.FabricObject.ownDefaults.objectCaching = false; // 화면 글자를 또�
 const cv = new fabric.Canvas('cv', { selection: false, preserveObjectStacking: true, backgroundColor: 'transparent' });
 let fitZoom = 1;
 function fit() {
-  cv.setDimensions({ width: board.clientWidth, height: board.clientHeight });
+  sharpen(); cv.setDimensions({ width: board.clientWidth, height: board.clientHeight });
   const pad = Math.min(48, board.clientWidth * 0.06);
   fitZoom = Math.min((cv.width - pad * 2) / size.w, (cv.height - pad * 2 - 40) / size.h);
   cv.setViewportTransform([fitZoom, 0, 0, fitZoom, (cv.width - size.w * fitZoom) / 2, (cv.height - 40 - size.h * fitZoom) / 2]);
