@@ -1,4 +1,4 @@
-import { text } from './compose.js?v=575f4449';
+import { text } from './compose.js?v=014767d8';
 
 const rect = (left, top, width, height, fill) => new fabric.Rect({ originX: 'left', originY: 'top', left, top, width, height, fill });
 

@@ -1,6 +1,6 @@
-import { thumbUrl, api } from './runtime.js?v=575f4449';
-export { api, upload } from './runtime.js?v=575f4449';
-import { dim, vbankText } from './pricing.js?v=575f4449';
+import { thumbUrl, api } from './runtime.js?v=014767d8';
+export { api, upload } from './runtime.js?v=014767d8';
+import { dim, vbankText } from './pricing.js?v=014767d8';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -44,7 +44,8 @@ export function readSize(form) {
 export const WORK = { received: '접수', proof: '도안 확인', producing: '제작 중', shipped: '출고', done: '완료' };
 export const PAY = { ready: '결제 전', waiting: '입금 대기', paid: '결제 완료', canceled: '취소·환불' };
 export { vbankText };
-export const thumb = i => (i.fileName ? `<div class="thumb">${esc(i.fileName.length > 24 ? i.fileName.slice(0, 20) + '…' : i.fileName)}</div>` : `<div class="thumb"><img src="${esc(thumbUrl(i.designId))}" alt="${esc(i.productName)} 도안"></div>`);
+export const previewUrl = id => thumbUrl(id);
+export const thumb = i => (i.fileName && !i.hasPreview ? `<div class="thumb">${esc(i.fileName.length > 24 ? i.fileName.slice(0, 20) + '…' : i.fileName)}</div>` : `<div class="thumb"><img src="${esc(previewUrl(i.designId))}" alt="${esc(i.productName)} 도안"></div>`);
 export const nf = n => Number(n).toLocaleString('ko-KR');
 
 // 숫자 칸(data-num)에는 1,000처럼 콤마를 찍어 보여 줍니다. 값을 읽을 때는 num(), 코드로 넣을 때는 nf()를 씁니다. 빈칸은 NaN입니다.

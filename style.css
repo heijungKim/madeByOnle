@@ -201,6 +201,7 @@ button { cursor: pointer; }
 .filepane { flex: 1; overflow: auto; padding: 32px; background: var(--ground); }
 .drop { display: grid; gap: 6px; place-content: center; text-align: center; min-height: 240px; padding: 24px; border: 2px dashed var(--edge); background: var(--paper); cursor: pointer; }
 .drop:hover, .drop.over, .drop:focus-within { border-color: var(--ink); background: var(--sand); }
+.fview { margin: 0 0 18px; } .fstage { container-type: size; height: clamp(240px, calc(100dvh - 520px), 620px); display: grid; place-items: center; } .fstage[hidden] { display: none; } .fplate { background: #fff; box-shadow: 0 0 0 1px var(--line), 10px 16px 28px -10px rgba(90,65,40,.32); } .fplate canvas { display: block; width: 100%; height: 100%; object-fit: contain; } .fview figcaption { margin-top: 18px; font-size: 15px; color: var(--muted); text-align: center; } .fview .warn { color: var(--ink); font-weight: 600; } .fview .warn .txt { min-height: 32px; margin-left: 8px; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; } .has .drop { min-height: 76px; padding: 12px; } .has .drop strong { font-size: 16px; }
 .drop strong { font-size: 18px; }
 .drop span { font-size: 14px; color: var(--muted); }
 .filestate { margin: 16px 0; font-weight: 600; }
@@ -443,6 +444,7 @@ main:not(.slides):not(.editor) { min-height: calc(100dvh - var(--bar, 0px) - var
 @media (min-width: 861px) and (max-height: 800px) { .chips .hint { display: none; } }
 @media (max-width: 860px) { .pick { gap: 18px; } .ptab { flex-wrap: wrap; } .ptab .more { margin: 0; flex: 1 1 100%; order: -1; justify-content: flex-end; } .chips .hint { flex: 1 1 100%; } .chips .txt, .wh input { min-height: 42px; } .wh input { width: 92px; font-size: 16px; } .pane .sws { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 12px 9px; } .pane .sw { font-size: 13px; } .ptab button { min-height: 46px; } }
 @media (min-width: 861px) and (max-height: 720px) { .pdtop .crumb { padding-top: 6px; } .pdtop .pdhead h1 { font-size: 24px; } #maker { margin-top: 8px; } .chips .txt, .wh input { min-height: 30px; height: 30px; } #mkOpts { gap: 5px; } .ptab button { min-height: 34px; } .pane { min-height: 104px; } }
+@media (max-width: 860px) { .fstage { height: 230px; } }
 
 :root { color-scheme: light; --bar: 44px; }
 .pvbar { display: flex; align-items: center; gap: 4px 16px; height: 44px; overflow: hidden; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }

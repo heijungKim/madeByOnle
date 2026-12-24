@@ -1,7 +1,7 @@
 // 관리자가 정한 값(단가, 상점 정보, 검색 설정)을 파일 하나(site.json)로 주고받습니다. 기본값과 다른 것만 담습니다.
-import { defaultCatalog, defaultShop } from './catalog.js?v=575f4449';
-import { cleanShop } from './validate.js?v=575f4449';
-import { cleanSeo, defaultSeo } from './seo.js?v=575f4449';
+import { defaultCatalog, defaultShop } from './catalog.js?v=014767d8';
+import { cleanShop } from './validate.js?v=014767d8';
+import { cleanSeo, defaultSeo } from './seo.js?v=014767d8';
 
 export const basic = () => structuredClone({ catalog: defaultCatalog, shop: defaultShop, seo: defaultSeo });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
