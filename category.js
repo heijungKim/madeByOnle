@@ -1,7 +1,7 @@
-import { $, api, esc } from './common.js?v=eb32bae0';
-import { ITEMS, TYPES, CATS, PLACES, price, shelf, bindHearts } from './items.js?v=eb32bae0';
-import { nav as pv } from './nav.js?v=eb32bae0';
-import { ask } from './runtime.js?v=eb32bae0';
+import { $, api, esc } from './common.js?v=bff23707';
+import { ITEMS, TYPES, CATS, PLACES, price, shelf, bindHearts } from './items.js?v=bff23707';
+import { nav as pv } from './nav.js?v=bff23707';
+import { ask } from './runtime.js?v=bff23707';
 
 export default async function () {
 

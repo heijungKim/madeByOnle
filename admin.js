@@ -1,8 +1,8 @@
-import { $, api, esc, nf, WORK, PAY, thumb, vbankText } from './common.js?v=eb32bae0';
-import { dim, priceItem, defaultOptions } from './pricing.js?v=eb32bae0';
-import { renderDesign, pngWithDpi } from './render.js?v=eb32bae0';
-import { nav as pv } from './nav.js?v=eb32bae0';
-import { ask } from './runtime.js?v=eb32bae0';
+import { $, api, esc, nf, WORK, PAY, thumb, vbankText } from './common.js?v=bff23707';
+import { dim, priceItem, defaultOptions } from './pricing.js?v=bff23707';
+import { renderDesign, pngWithDpi } from './render.js?v=bff23707';
+import { nav as pv } from './nav.js?v=bff23707';
+import { ask } from './runtime.js?v=bff23707';
 
 export default async function () {
 
