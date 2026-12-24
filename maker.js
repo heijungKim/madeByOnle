@@ -1,14 +1,14 @@
-import { nav as pv } from './nav.js?v=b6cb1aed';
+import { nav as pv } from './nav.js?v=042ecfeb';
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
-import { $, api, upload, cart, esc } from './common.js?v=b6cb1aed';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=b6cb1aed';
-import { renderDesign, revive, loadFont } from './render.js?v=b6cb1aed';
-import { ITEMS, CATS } from './items.js?v=b6cb1aed';
-import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=b6cb1aed';
-import { matOf, matKey, MATS } from './materials.js?v=b6cb1aed';
-import { SHAPES, icon, shapeObject } from './shapes.js?v=b6cb1aed';
-import { bakePhoto, qrFile } from './photo.js?v=b6cb1aed';
-import { openDrawer } from './drawer.js?v=b6cb1aed';
+import { $, api, upload, cart, esc } from './common.js?v=042ecfeb';
+import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=042ecfeb';
+import { renderDesign, revive, loadFont } from './render.js?v=042ecfeb';
+import { TYPES, CATS } from './items.js?v=042ecfeb';
+import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=042ecfeb';
+import { matOf, matKey, MATS } from './materials.js?v=042ecfeb';
+import { SHAPES, icon, shapeObject } from './shapes.js?v=042ecfeb';
+import { bakePhoto, qrFile } from './photo.js?v=042ecfeb';
+import { openDrawer } from './drawer.js?v=042ecfeb';
 
 const swatch = m => `<span class="msw" aria-hidden="true"><i style="background:${m.bg}"></i><i style="background:${m.tex};background-size:${m.texs}"></i></span>`;
 const btn = (attr, v, label, on, more = '') => `<button type="button" class="txt" data-${attr}="${v}" aria-pressed="${on}" ${more}>${label}</button>`;
@@ -21,7 +21,7 @@ const PHRASES = {
 const BGS = [['#ffffff', '흰색'], ['#f0e8dd', '모래색'], ['#2b2622', '먹색'], ['#5d604d', '올리브'], ['#7a3b30', '벽돌색'], ['#8fa9ad', '물빛']];
 const OUT = [['', '없음'], ['#ffffff', '흰색'], ['#2b2622', '먹색']];
 const EXTRA = ['role', 'orig', 'cut', 'tone', 'name', 'lock'];
-const designs = cat => ITEMS.filter(i => i.cat === cat && !i.goods);
+const designs = cat => TYPES.filter(i => i.cat === cat && !i.goods);
 const srcPath = s => s.replace(/^.*\/img\/d-/, './img/d-');
 const PAD = 26; // 가장자리 손잡이가 보이도록 그림판을 판보다 넓게 둡니다.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -33,7 +33,6 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     return { it, w: it.w, h: it.h, options: { ...defaultOptions(product), ...it.options }, des: it.des, text: it.text, font: it.font, ink: 'auto', bg: it.bg ?? '', pos: [.5, .5], zoom: 1, qty: s?.qty ?? 1, photo: s?.photo ?? null, qr: s?.qr ?? null, own: false, msg: '' };
   };
   s = fresh(item);
-  const subs = c => (c.groups ?? [{ items: designs(c.id).map(i => i.id) }]).map(g => `<div class="line subs">${g.name ? `<span class="ol">${g.name}</span>` : ''}${designs(c.id).filter(i => g.items.includes(i.id)).map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>`).join('');
   const H = t => `<${heading}>${t}</${heading}>`;
   root.innerHTML = `<div class="make"><div class="sticky"><div class="stage2" id="mkStage"><img class="bg" id="mkBg" alt=""><div class="sb" id="mkSb"><div class="plate" id="mkPlate" role="group" aria-label="디자인 미리보기"><div class="cvb"><canvas id="mkCv"></canvas></div><i class="tex"></i><span id="mkPins"></span></div><span id="mkFoot"></span></div><img class="shot" id="mkShot" alt="" hidden>${photo ? '<button type="button" class="see" id="mkSee"></button>' : ''}</div>
       <div class="tools" role="toolbar" aria-label="꾸미기 도구"><button type="button" data-tab="text">글자</button><button type="button" data-tab="photo">사진</button><button type="button" data-tab="qr">QR</button><button type="button" data-tab="deco">장식</button><i></i><button type="button" id="mkUndo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button type="button" id="mkRedo" aria-label="다시 하기" title="다시 하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button><button type="button" id="mkBig" aria-pressed="false">크게</button></div>
@@ -198,7 +197,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   // ── 오른쪽 고르기 ──
   function panels() {
     const key = matKey[product.id], mat = product.options.find(o => o.key === key), rest = product.options.filter(o => o !== mat);
-    q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line kinds">${CATS.filter(c => designs(c.id).length).map(c => btn('cat', c.id, c.name, c.id === s.it.cat)).join('')}</div>${subs(CATS.find(c => c.id === s.it.cat))}` : '';
+    q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line kinds">${CATS.filter(c => designs(c.id).length).map(c => btn('cat', c.id, c.name, c.id === s.it.cat)).join('')}</div><div class="line subs">${designs(s.it.cat).map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>` : '';
     const custom = s.own || !s.it.sizes.some(([a, b]) => a === s.w && b === s.h), plain = ['plain', 'line'].includes(s.des);
     q('#mkDes').innerHTML = `${H('배경 디자인')}<div class="sws">${DESIGNS.map(d => `<button type="button" class="sw" data-des="${d.id}" aria-pressed="${d.id === s.des}"><span>${d.img ? `<img src="${d.img}" alt="" loading="lazy">` : d.id === 'line' ? '<i></i>' : '가나'}</span>${d.n}</button>`).join('')}
         <button type="button" class="sw up" data-act="${s.photo && s.des !== 'photo' ? 'usephoto' : 'bgphoto'}" aria-pressed="${s.des === 'photo'}"><span>${s.photo ? `<img src="${esc(s.photo)}" alt="">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'}</span><b>${s.photo ? (s.des === 'photo' ? '사진 바꾸기' : '내 사진') : '내 사진 깔기'}</b></button></div>

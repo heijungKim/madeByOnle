@@ -1,6 +1,6 @@
-import { $, api, cart, esc, orderView } from './common.js?v=b6cb1aed';
-import { nav as pv } from './nav.js?v=b6cb1aed';
-import { ask } from './runtime.js?v=b6cb1aed';
+import { $, api, cart, esc, orderView } from './common.js?v=042ecfeb';
+import { nav as pv } from './nav.js?v=042ecfeb';
+import { ask } from './runtime.js?v=042ecfeb';
 
 export default async function () {
 
