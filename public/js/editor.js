@@ -1,4 +1,4 @@
-import { $, api, upload, cart, esc, sizeFields, readSize } from './common.js';
+import { $, api, upload, cart, esc, sizeFields, readSize, nf, num } from './common.js';
 import { priceItem, defaultOptions, sizeError, won } from './pricing.js';
 import { FONTS, loadFont, revive, renderDesign, shapePath } from './render.js';
 import { TEMPLATES } from './templates.js';
@@ -305,7 +305,7 @@ props.addEventListener('input', async e => {
 props.addEventListener('change', () => snapshot());
 
 // ── 규격·옵션·가격 ──
-const state = () => ({ ...size, options, qty: Number($('#qty').value) });
+const state = () => ({ ...size, options, qty: (num($('#qty').value) || 0) });
 function drawSpec() {
   form.product.innerHTML = catalog.filter(p => !p.goods).map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   $('#sizeRow').innerHTML = sizeFields(product, size.w, size.h);
@@ -386,7 +386,7 @@ $('#add').onclick = async () => {
       body.preview = out.toDataURL('image/png');
     }
     const { id } = await api('/designs', body);
-    const items = cart.get(), line = { designId: id, qty: Number($('#qty').value) };
+    const items = cart.get(), line = { designId: id, qty: (num($('#qty').value) || 0) };
     const at = items.findIndex(i => i.designId === qs.get('design'));
     at >= 0 ? items.splice(at, 1, line) : items.push(line);
     cart.set(items); dirty = false;
@@ -406,7 +406,7 @@ if (qs.get('design')) {
     product = catalog.find(p => p.id === saved.productId) ?? product;
     size = { w: saved.w, h: saved.h }; options = { ...defaultOptions(product), ...saved.options };
     form.note.value = saved.note;
-    const line = cart.get().find(i => i.designId === saved.id); if (line) $('#qty').value = line.qty;
+    const line = cart.get().find(i => i.designId === saved.id); if (line) $('#qty').value = nf(line.qty);
     if (saved.fileId) { file = { id: saved.fileId, name: saved.fileName }; fileState(`${file.name} 파일을 올렸습니다.`); mode = 'file'; }
   } catch { saved = null; }
 }

@@ -1,4 +1,4 @@
-import { $, api, cart, esc, thumb, nf } from './common.js';
+import { $, api, cart, esc, thumb, nf, num } from './common.js';
 import { dim } from './pricing.js';
 
 const { shop } = await api('/config');
@@ -20,7 +20,7 @@ async function refresh() {
   $('#empty').hidden = items.length > 0; $('#full').hidden = !items.length;
   if (!items.length) return;
   $('#items').innerHTML = q.lines.map((l, i) => `<li>${thumb(l)}<div><h3 aria-level="2">${esc(l.productName)} ${dim(l.w, l.h)}</h3><p class="muted">${esc(l.optionText)}</p>
-    <div class="acts"><label>수량 <input type="number" inputmode="numeric" min="1" max="1000" value="${l.qty}" data-qty="${i}"></label>${dim(l.w, l.h) ? `<a href="/design?design=${l.designId}">수정</a>` : ''}<button type="button" data-del="${i}">삭제</button></div></div>
+    <div class="acts"><label>수량 <input type="text" inputmode="numeric" autocomplete="off" data-num data-min="1" data-max="1000" value="${nf(l.qty)}" data-qty="${i}"></label>${dim(l.w, l.h) ? `<a href="/design?design=${l.designId}">수정</a>` : ''}<button type="button" data-del="${i}">삭제</button></div></div>
     <p class="amt">${nf(l.total)}원${l.rate ? `<small>${l.rate}% 할인 적용</small>` : ''}</p></li>`).join('');
   $('#sItems').textContent = `${nf(q.itemsTotal)}원`;
   $('#sShip').textContent = q.shippingFee ? `${nf(q.shippingFee)}원` : '무료';
@@ -30,7 +30,7 @@ async function refresh() {
 
 $('#items').addEventListener('change', e => {
   if (!e.target.dataset.qty) return;
-  const items = cart.get(), n = Math.min(1000, Math.max(1, Math.round(Number(e.target.value)) || 1));
+  const items = cart.get(), n = Math.min(1000, Math.max(1, num(e.target.value) || 1));
   items[e.target.dataset.qty].qty = n; cart.set(items); refresh();
 });
 $('#items').addEventListener('click', e => {

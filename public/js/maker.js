@@ -1,5 +1,5 @@
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
-import { $, api, upload, cart, esc } from './common.js';
+import { $, api, upload, cart, esc, nf, num } from './common.js';
 import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js';
 import { mountTips } from './tip.js';
 import { renderDesign, revive, loadFont } from './render.js';
@@ -38,7 +38,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
       <div class="tools" role="toolbar" aria-label="꾸미기 도구"><button type="button" data-tab="text">글자</button><button type="button" data-tab="photo">사진</button><button type="button" data-tab="qr">QR</button><button type="button" data-tab="deco">장식</button><i></i><button type="button" id="mkUndo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button type="button" id="mkRedo" aria-label="다시 하기" title="다시 하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button><button type="button" id="mkBig" aria-pressed="false">크게</button></div>
       <div class="cap"><b id="mkName"></b><span id="mkSpec"></span></div><p class="muted" id="mkNote" role="status"></p></div>
     <form class="pick" id="mk"><div id="mkHead"></div><div id="mkDes"></div><div id="mkDeco"></div><div id="mkOpts"></div>
-      <div class="buy"><div class="qty"><button type="button" data-q="-1" aria-label="수량 줄이기">−</button><input id="mkQty" type="number" inputmode="numeric" min="1" max="1000" value="1" aria-label="수량"><button type="button" data-q="1" aria-label="수량 늘리기">+</button></div>
+      <div class="buy"><div class="qty"><button type="button" data-q="-1" aria-label="수량 줄이기">−</button><input id="mkQty" type="text" inputmode="numeric" autocomplete="off" data-num data-min="1" data-max="1000" value="1" aria-label="수량"><button type="button" data-q="1" aria-label="수량 늘리기">+</button></div>
         <p class="price"><span id="mkPrice"></span><small id="mkPnote"></small></p><button class="btn" id="mkAdd">장바구니에 담기</button><p class="error" id="mkErr" role="alert"></p>
         <p class="more"><button type="button" class="txt" id="mkEdit">큰 편집기에서 열기</button><button type="button" class="txt" id="mkFile">완성 파일로 주문하기</button></p></div></form>
       <input type="file" id="mkPhoto" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"><input type="file" id="mkAddPhoto" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"><input type="file" id="mkQr" class="sr" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp"></div>`;
@@ -206,9 +206,9 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
       ${s.des === 'photo' ? `<div class="rgs">${range('mkZoom', '확대', 1, 3, .05, s.zoom, '배')}${range('mkPx', '좌우 위치', 0, 100, 1, s.pos[0] * 100, '%')}${range('mkPy', '위아래 위치', 0, 100, 1, s.pos[1] * 100, '%')}</div>` : ''}`;
     q('#mkOpts').innerHTML = `${mat ? `<div>${H('소재')}<div class="mats">${mat.choices.map(c => { const m = MATS[`${product.id}.${c.id}`]; return `<button type="button" class="mt" data-opt="${key}" data-v="${c.id}" aria-pressed="${s.options[key] === c.id}">${swatch(m)}<span><b>${esc(c.label)}</b><small>${m.d}</small></span>${s.it.options[key] === c.id ? '<em>추천</em>' : ''}</button>`; }).join('')}</div></div>` : ''}
       <div>${H('크기와 마감')}<div class="line">${(product.fixedSizes ?? s.it.sizes).map(([a, b]) => btn('size', `${a}x${b}`, `${a.toLocaleString()} × ${b.toLocaleString()}mm`, !custom && a === s.w && b === s.h)).join('')}${product.fixedSizes ? '' : btn('own', 1, '직접 입력', custom)}</div>
-        ${(custom || s.it.own) && !product.fixedSizes ? `<div class="own"><label class="f">가로(mm)<input id="mkW" type="number" inputmode="numeric" value="${s.w}"></label><label class="f">세로(mm)<input id="mkH" type="number" inputmode="numeric" value="${s.h}"></label>${product.join ? `<p class="muted">최대 ${product.maxLong.toLocaleString()} × ${product.maxShort.toLocaleString()}mm. 높이가 ${product.join.over.toLocaleString()}mm를 넘으면 천을 이어 붙입니다.</p>` : ''}</div>` : ''}
+        ${(custom || s.it.own) && !product.fixedSizes ? `<div class="own"><label class="f">가로(mm)<input id="mkW" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.w)}"></label><label class="f">세로(mm)<input id="mkH" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.h)}"></label>${product.join ? `<p class="muted">최대 ${product.maxLong.toLocaleString()} × ${product.maxShort.toLocaleString()}mm. 높이가 ${product.join.over.toLocaleString()}mm를 넘으면 천을 이어 붙입니다.</p>` : ''}</div>` : ''}
         ${rest.map(o => `<div class="optrow" role="group" aria-label="${esc(o.label)}"><span class="ol">${esc(o.label)}</span><div class="line">${o.choices.filter(c => c.id !== 'custom').map(c => btn('opt', o.key, `${esc(c.label)}${c.each ? ` <small>+${won(c.each)}</small>` : ''}`, s.options[o.key] === c.id, `data-v="${c.id}"`)).join('')}</div></div>`).join('')}</div>`;
-    q('#mkQty').value = s.qty; deco();
+    q('#mkQty').value = nf(s.qty); deco();
   }
   const isText = o => o?.type === 'i-text', fontOf = o => MAKER_FONTS.find(f => f.family === o.fontFamily) ?? MAKER_FONTS[0];
   const paint = o => (o.type === 'path' && o.stroke && (!o.fill || o.fill === 'transparent') ? 'stroke' : 'fill');
@@ -298,7 +298,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     if (b.id === 'mkSee') { showPhoto = !showPhoto; return scene(); }
     if (b.id === 'mkUndo' || b.id === 'mkRedo') return step(b.id === 'mkUndo' ? -1 : 1);
     if (b.id === 'mkBig') { big = !big; showPhoto = false; return scene(); }
-    if (d.q) { s.qty = clamp(s.qty + Number(d.q), 1, 1000); q('#mkQty').value = s.qty; return price(); }
+    if (d.q) { s.qty = clamp(s.qty + Number(d.q), 1, 1000); q('#mkQty').value = nf(s.qty); return price(); }
     if (d.tab) { if (d.tab === 'text') return guard(addText).then(seeDeco); if (d.tab === 'photo') return pickFile('#mkAddPhoto'); cv.discardActiveObject(); cv.requestRenderAll(); tab = d.tab; deco(); return seeDeco(); }
     if (d.layer) { showPhoto = false; scene(); cv.setActiveObject(cv.item(Number(d.layer))); cv.requestRenderAll(); return; }
     if (d.shape) return void add(shapeObject(d.shape, Math.min(s.w, s.h) * .28, ink));
@@ -358,7 +358,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     if (out && t.type === 'range') out.textContent = `${Math.round(v * 10) / 10}${/[^\d.-]*$/.exec(out.textContent)[0]}`;
     const on = (fn, after) => guard(async () => { await style(o, fn); after?.(); touch(o); note(); commit(); });
     if (t.id === 'mkText') { if (isText(o)) on(x => x.set('text', v), () => { if (o.role === 'main' && objs('main').filter(isText).length === 1) s.text = v; names(); }); else setMain(v); return; }
-    if (t.id === 'mkQty') { s.qty = Number(v); return price(); }
+    if (t.id === 'mkQty') { s.qty = num(v) || 0; return price(); }
     if (t.id === 'mkSize') return void on(x => x.set({ fontSize: Number(v), scaleX: x.scaleX / x.scaleY, scaleY: 1, strokeWidth: x.strokeWidth ? v * .06 : 0 }));
     if (t.id === 'mkSp') return void on(x => x.set('charSpacing', Number(v)));
     if (t.id === 'mkLh') return void on(x => x.set('lineHeight', Number(v)));
@@ -367,7 +367,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
     if (t.id === 'mkInk') { if (o) return void on(x => { x.lock = true; x.set(paint(x), v); }); s.ink = v; if (moved) return restyle(); }
     else if (t.id === 'mkBgc') s.bg = v;
     else if (t.id === 'mkZoom') s.zoom = Number(v); else if (t.id === 'mkPx') s.pos = [v / 100, s.pos[1]]; else if (t.id === 'mkPy') s.pos = [s.pos[0], v / 100];
-    else if (t.id === 'mkW' || t.id === 'mkH') { const n = Number(v), w = t.id === 'mkW' ? n : s.w, h = t.id === 'mkH' ? n : s.h; if (sizeError(product, w, h)) { q('#mkPrice').textContent = ''; q('#mkPnote').textContent = sizeError(product, w, h); q('#mkAdd').disabled = q('#mkEdit').disabled = true; return; } resize(w, h); }
+    else if (t.id === 'mkW' || t.id === 'mkH') { const n = num(v) || 0, w = t.id === 'mkW' ? n : s.w, h = t.id === 'mkH' ? n : s.h; if (sizeError(product, w, h)) { q('#mkPrice').textContent = ''; q('#mkPnote').textContent = sizeError(product, w, h); q('#mkAdd').disabled = q('#mkEdit').disabled = true; return; } resize(w, h); }
     else return;
     showPhoto = false; soon();
   });
