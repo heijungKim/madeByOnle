@@ -1,5 +1,6 @@
 // 실제 사이트 소스에서 서버 없이 도는 미리보기를 만듭니다: node preview/build.mjs
-import { readFileSync as read, writeFileSync as write, mkdirSync, rmSync, copyFileSync, cpSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync as read, writeFileSync as write, mkdirSync, rmSync, copyFileSync, cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -95,4 +96,12 @@ ${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'val
 </body>
 </html>
 `);
+// 내용이 바뀌면 파일 주소도 바뀌게 해서, 방문했던 브라우저에 남은 옛 파일이 섞이지 않게 합니다.
+const code = readdirSync(out).filter(f => /\.(js|css)$/.test(f)).sort(), hash = createHash('sha256');
+for (const f of code) hash.update(readFileSync(join(out, f)));
+const v = hash.digest('hex').slice(0, 8);
+for (const f of [...code.filter(f => f.endsWith('.js') && !f.endsWith('.min.js')), 'index.html']) {
+  const t = readFileSync(join(out, f), 'utf8');
+  writeFileSync(join(out, f), t.replace(/(['"])\.\/([\w.-]+\.(?:js|css))\1/g, (m, q, n) => (code.includes(n) ? `${q}./${n}?v=${v}${q}` : m)));
+}
 console.log('완성:', out);
