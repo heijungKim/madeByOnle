@@ -17,6 +17,11 @@ export function defaultOptions(p) {
   return Object.fromEntries(p.options.map(o => [o.key, o.choices[0].id]));
 }
 
+/** 지금 파는 것만 고릅니다. off는 판매를 끝낸 상품이나 옵션으로, 예전 주문을 읽기 위해서만 남겨 둡니다. now로 지정한 것은 함께 보여 줍니다. */
+export const live = (list, now) => list.filter(x => !x.off || x.id === now);
+/** 새 주문에 판매를 끝낸 것이 들어 있으면 그 이름 */
+export const ended = (p, options) => (p.off ? p.name : p.options.map(o => o.choices.find(c => c.id === options?.[o.key])).find(c => c?.off)?.label);
+
 export function resolveOptions(p, options) {
   return p.options.map(o => {
     const choice = o.choices.find(x => x.id === options?.[o.key]);

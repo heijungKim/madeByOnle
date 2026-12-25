@@ -1,13 +1,13 @@
-import { $, api, esc } from './common.js?v=eab863ba';
-import { ITEMS, TYPES, CATS, PLACES, price, shelf, bindHearts } from './items.js?v=eab863ba';
-import { nav as pv } from './nav.js?v=eab863ba';
-import { ask } from './runtime.js?v=eab863ba';
+import { $, api, esc } from './common.js?v=95161223';
+import { ITEMS, TYPES, CATS, catOf, PLACES, price, shelf, bindHearts } from './items.js?v=95161223';
+import { nav as pv } from './nav.js?v=95161223';
+import { ask } from './runtime.js?v=95161223';
 
 export default async function () {
 
 const { catalog, shop } = await api('/config');
 const qs = new URLSearchParams(pv.search);
-const c = CATS.find(x => x.id === qs.get('c')), q = (qs.get('q') ?? '').trim();
+const c = catOf(qs.get('c')), q = (qs.get('q') ?? '').trim();
 let d = PLACES.find(x => x.id === qs.get('for')), dir = 0;
 const kind = i => catalog.find(p => p.id === i.product)?.name ?? '';
 let base = TYPES.filter(i => !c || i.cat === c.id);
@@ -45,10 +45,13 @@ function draw() {
   const of = i => price(i, catalog, shop), l = base.filter(i => !d || i.place === d.id);
   if (dir) l.sort((a, b) => dir * (of(a) - of(b)));
   $('#count').textContent = `${l.length}가지`;
-  const split = whole && !d && !dir;
+  const split = whole && !d && !dir, first = (x, own) => (x.top ? x.top.map(id => own.find(i => i.id === id)) : own.slice(0, 5));
   $('#cards').innerHTML = split ? CATS.map((x, k) => {
     const own = l.filter(i => i.cat === x.id);
-    return `<section class="catsec" id="sec-${x.id}" data-c="${x.id}" aria-labelledby="h-${x.id}"><header><h2 id="h-${x.id}">${x.name}</h2><p>${x.desc}</p>${own.length > 5 ? `<a class="under" href="/category?c=${x.id}">${own.length}가지 모두 보기</a>` : ''}</header>${shelf(own.slice(0, 5), catalog, shop, { flip: k % 2 === 1 })}</section>`;
+    return `<section class="catsec" id="sec-${x.id}" data-c="${x.id}" aria-labelledby="h-${x.id}"><header><h2 id="h-${x.id}">${x.name}</h2><p>${x.desc}</p>${own.length > 5 ? `<a class="under" href="/category?c=${x.id}">${own.length}가지 모두 보기</a>` : ''}</header>${shelf(first(x, own), catalog, shop, { flip: k % 2 === 1 })}</section>`;
+  }).join('') : c?.groups && !dir && !q && !d ? c.groups.map((g, k) => {
+    const own = l.filter(i => g.ids.includes(i.id));
+    return `<section class="catsec" aria-labelledby="g-${k}"><header><h2 id="g-${k}">${g.name}</h2><p>${g.desc}</p><span class="muted">${own.length}가지</span></header>${shelf(own, catalog, shop, { flip: k % 2 === 1 })}</section>`;
   }).join('') : l.length ? `<p class="catcount" aria-hidden="true">${l.length}가지</p>${shelf(l, catalog, shop, { lead: !dir && !q, note: true })}` : '<div class="empty"><p>조건에 맞는 제품이 없습니다.</p><a class="btn" href="/category">전체 제품 보기</a></div>';
   mark(c?.id ?? (q ? null : ''));
   spy();

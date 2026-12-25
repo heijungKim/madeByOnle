@@ -1,10 +1,10 @@
-import { PAGES } from './pages.js?v=eab863ba';
-import { headerState } from './common.js?v=eab863ba';
-import { ITEMS, CATS } from './items.js?v=eab863ba';
-import { ready, shop, seo } from './runtime.js?v=eab863ba';
-import { keyOf, metaOf } from './seo.js?v=eab863ba';
-import { nav } from './nav.js?v=eab863ba';
-import { pageVars } from './vars.js?v=eab863ba';
+import { PAGES } from './pages.js?v=95161223';
+import { headerState } from './common.js?v=95161223';
+import { ITEMS, GONE, PLACES, catOf } from './items.js?v=95161223';
+import { ready, shop, seo } from './runtime.js?v=95161223';
+import { keyOf, metaOf } from './seo.js?v=95161223';
+import { nav } from './nav.js?v=95161223';
+import { pageVars } from './vars.js?v=95161223';
 
 const PATHS = { '/': 'index', '/design': 'design', '/cart': 'cart', '/complete': 'complete', '/order': 'order', '/admin': 'admin' };
 const EXTRA = ['make', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
@@ -12,11 +12,11 @@ for (const p of EXTRA) PATHS['/' + p] = p;
 PATHS['/404'] = 'notfound';
 const HASH = { notfound: 'notfound', index: 'home', design: 'design', cart: 'cart', complete: 'complete', order: 'order', admin: 'admin', ...Object.fromEntries(EXTRA.map(p => [p, p])) };
 const RUN = {
-  index: () => import('./home.js?v=eab863ba'), design: () => import('./editor.js?v=eab863ba'), cart: () => import('./cart.js?v=eab863ba'),
-  complete: () => import('./complete.js?v=eab863ba'), order: () => import('./order.js?v=eab863ba'), admin: () => import('./admin.js?v=eab863ba'),
-  make: () => import('./make.js?v=eab863ba'), category: () => import('./category.js?v=eab863ba'), wish: () => import('./wish.js?v=eab863ba'), mypage: () => import('./mypage.js?v=eab863ba'), checkout: () => import('./checkout.js?v=eab863ba'),
-  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=eab863ba')])),
-  product: () => import('./product.js?v=eab863ba'), contact: () => import('./contact.js?v=eab863ba'), notice: () => import('./notice.js?v=eab863ba'),
+  index: () => import('./home.js?v=95161223'), design: () => import('./editor.js?v=95161223'), cart: () => import('./cart.js?v=95161223'),
+  complete: () => import('./complete.js?v=95161223'), order: () => import('./order.js?v=95161223'), admin: () => import('./admin.js?v=95161223'),
+  make: () => import('./make.js?v=95161223'), category: () => import('./category.js?v=95161223'), wish: () => import('./wish.js?v=95161223'), mypage: () => import('./mypage.js?v=95161223'), checkout: () => import('./checkout.js?v=95161223'),
+  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=95161223')])),
+  product: () => import('./product.js?v=95161223'), contact: () => import('./contact.js?v=95161223'), notice: () => import('./notice.js?v=95161223'),
 };
 const app = document.getElementById('app');
 let current = '', shown = '';
@@ -65,8 +65,8 @@ listen.call(document, 'click', e => {
 listen.call(document, 'submit', e => { if (e.target.matches('.find')) { e.preventDefault(); nav.go(`/category?q=${encodeURIComponent(e.target.q.value)}`); } });
 function deep() {
   const [, kind, id] = /^#(product|category)-([\w-]+)$/.exec(location.hash) ?? [];
-  if (kind === 'product') return ITEMS.some(i => i.id === id) ? `/product?item=${id}` : `/product?id=${id}`;
-  return kind && (CATS.some(c => c.id === id) ? `/category?c=${id}` : `/category?for=${id}`);
+  if (kind === 'product') return ITEMS.some(i => i.id === id) || GONE[id] ? `/product?item=${id}` : `/product?id=${id}`;
+  return kind && (catOf(id) ? `/category?c=${catOf(id).id}` : PLACES.some(x => x.id === id) ? `/category?for=${id}` : '/category');
 }
 const fromHash = () => deep() ?? Object.keys(PATHS).find(p => HASH[PATHS[p]] === location.hash.slice(1) && p !== '/complete') ?? '/';
 listen.call(window, 'hashchange', () => { if (location.hash.slice(1) !== shown) nav.go(fromHash()); });

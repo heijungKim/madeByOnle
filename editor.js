@@ -1,12 +1,12 @@
-import { $, api, upload, cart, esc, sizeFields, readSize, nf, num, previewUrl } from './common.js?v=eab863ba';
-import { viewFile } from './fileview.js?v=eab863ba';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js?v=eab863ba';
-import { FONTS, loadFont, revive, renderDesign, shapePath, sharpen } from './render.js?v=eab863ba';
-import { TEMPLATES } from './templates.js?v=eab863ba';
-import { DESIGNS, cover } from './compose.js?v=eab863ba';
-import { matOf } from './materials.js?v=eab863ba';
-import { nav as pv } from './nav.js?v=eab863ba';
-import { ask } from './runtime.js?v=eab863ba';
+import { $, api, upload, cart, esc, sizeFields, readSize, nf, num, previewUrl } from './common.js?v=95161223';
+import { viewFile } from './fileview.js?v=95161223';
+import { priceItem, defaultOptions, sizeError, won, live } from './pricing.js?v=95161223';
+import { FONTS, loadFont, revive, renderDesign, shapePath, sharpen } from './render.js?v=95161223';
+import { TEMPLATES } from './templates.js?v=95161223';
+import { DESIGNS, cover } from './compose.js?v=95161223';
+import { matOf } from './materials.js?v=95161223';
+import { nav as pv } from './nav.js?v=95161223';
+import { ask } from './runtime.js?v=95161223';
 
 export default async function () {
 
@@ -312,9 +312,9 @@ props.addEventListener('change', () => snapshot());
 // ── 규격·옵션·가격 ──
 const state = () => ({ ...size, options, qty: (num($('#qty').value) || 0) });
 function drawSpec() {
-  form.product.innerHTML = catalog.filter(p => !p.goods).map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  form.product.innerHTML = live(catalog, product.id).filter(p => !p.goods).map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}${p.off ? ' (판매 종료)' : ''}</option>`).join('');
   $('#sizeRow').innerHTML = sizeFields(product, size.w, size.h);
-  $('#options').innerHTML = product.options.map(o => `<label class="f">${esc(o.label)}<select data-opt="${o.key}">${o.choices.map(ch => `<option value="${ch.id}" ${options[o.key] === ch.id ? 'selected' : ''}>${esc(ch.label)}</option>`).join('')}</select></label>`).join('');
+  $('#options').innerHTML = product.options.map(o => `<label class="f">${esc(o.label)}<select data-opt="${o.key}">${live(o.choices, options[o.key]).map(ch => `<option value="${ch.id}" ${options[o.key] === ch.id ? 'selected' : ''}>${esc(ch.label)}${ch.off ? ' (판매 종료)' : ''}</option>`).join('')}</select></label>`).join('');
   $('#hintDpi').textContent = `${product.minDpi}dpi`;
 }
 let sizeOk = true;
