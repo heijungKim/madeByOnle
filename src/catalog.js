@@ -7,6 +7,7 @@ const c = (id, label, perM2 = 0, each = 0) => ({ id, label, perM2, each });
 const est = (...a) => ({ ...c(...a), est: true });
 const goods = (id, name, desc, options) => ({ id, name, desc, goods: true, base: 0, min: 0, size: { w: 1, h: 1 }, fixedSizes: [[1, 1]], safe: 0, bleed: 0, minDpi: 0, exportDpi: 72, options });
 
+const off = x => ({ ...x, off: 1 }); // 판매를 끝낸 옵션. 예전 주문을 읽을 때만 씁니다.
 export const defaultCatalog = [
   {
     id: 'banner', name: '현수막', desc: '행사·매장·분양 현장에 거는 대형 천 출력',
@@ -14,16 +15,16 @@ export const defaultCatalog = [
     join: { over: 1800, perM2: 6700, est: true }, // 천 한 장(1.8m)보다 높으면 이어 붙이고 둘레를 줄로 박습니다
     safe: 30, bleed: 0, minDpi: 50, exportDpi: 100,
     options: [
-      { key: 'material', label: '소재', choices: [c('cloth', '현수막 천'), est('mesh', '메쉬 천', 4200), est('tarp', '타포린', 8000), c('tent', '텐트천', 4500), est('flame', '방염 천', 6200)] },
+      { key: 'material', label: '소재', choices: [c('cloth', '현수막 천'), off(est('mesh', '메쉬 천', 4200)), est('tarp', '타포린', 8000), c('tent', '텐트천', 4500), est('flame', '방염 천', 6200)] },
       { key: 'finish', label: '마감', choices: [c('cut', '열재단만'), c('eyelet', '아일렛(고리) 4곳', 0, 1400), c('rope', '아일렛 + 로프', 0, 1700), c('wood', '양쪽 각목 + 로프', 0, 3700), est('pole', '위아래 봉 + 끈', 0, 6000), est('pocket', '봉미싱(봉 없음)', 0, 3000), est('silicone', '실리콘 양면테이프', 0, 4000), est('suction', '유리 접착 고무', 0, 4000)] },
     ],
   },
   {
-    id: 'sheet', name: '켈지·스티커', desc: '유리창, 벽면, 바닥, 차량에 붙이는 접착 출력',
+    id: 'sheet', name: '켈지·시트지', desc: '유리창, 벽면, 가구, 차량에 붙이는 접착 출력',
     base: 0, min: 0, size: { w: 600, h: 400 }, minSide: 50, maxShort: 1200, maxLong: 5000,
     safe: 5, bleed: 3, minDpi: 100, exportDpi: 150,
     options: [
-      { key: 'material', label: '소재', choices: [c('solvent', '백색 켈지', 12600, 6600), c('gray', '회색 켈지', 13000, 6600), c('clear', '투명 켈지', 25100, 6600), c('remove', '재접착 켈지', 15400, 6600), est('frost', '안개 시트', 27200, 6600), c('yupo', '유포지', 8500, 6600), est('holo', '홀로그램', 31400, 6600), est('kraft', '크라프트지', 9500, 6600), est('silver', '은무지', 10500, 6600), est('magnet', '자석 시트', 30000, 6600), est('reflect', '반사 시트', 42000, 6600), est('perf', '타공 시트', 26000, 6600), est('static', '무점착 시트', 27000, 6600)] },
+      { key: 'material', label: '소재', choices: [c('solvent', '백색 켈지', 12600, 6600), c('gray', '회색 켈지', 13000, 6600), c('clear', '투명 켈지', 25100, 6600), c('remove', '재접착 켈지', 15400, 6600), est('vinyl', '인쇄용 시트지', 16000, 6600), est('frost', '안개 시트', 27200, 6600), c('yupo', '유포지', 8500, 6600), off(est('holo', '홀로그램', 31400, 6600)), off(est('kraft', '크라프트지', 9500, 6600)), off(est('silver', '은무지', 10500, 6600)), est('magnet', '자석 시트', 30000, 6600), est('reflect', '반사 시트', 42000, 6600), off(est('perf', '타공 시트', 26000, 6600)), est('static', '무점착 시트', 27000, 6600)] },
       { key: 'coat', label: '코팅', choices: [c('none', '코팅 없음'), c('matte', '무광 코팅', 3400), c('gloss', '유광 코팅', 3400), est('floor', '바닥용 미끄럼 방지', 23100)] },
       { key: 'cut', label: '재단', choices: [c('sheet', '사각 재단'), est('kiss', '도안 모양대로 칼선', 0, 5300), est('letter', '글자만 남기고 따기', 0, 8000)] },
     ],
@@ -89,7 +90,7 @@ export const defaultCatalog = [
     options: [{ key: 'stand', label: '거치대', choices: [c('std', '탁상 거치대 포함', 0, 8000), est('none', '출력물만', 0, 1400)] }],
   },
   {
-    id: 'wind', name: '윈드 배너', desc: '깃발처럼 세우는 높은 실외 배너',
+    off: 1, id: 'wind', name: '윈드 배너', desc: '깃발처럼 세우는 높은 실외 배너',
     base: 0, min: 0, size: { w: 700, h: 2500 }, fixedSizes: [[700, 2500], [600, 2000]],
     safe: 60, bleed: 0, minDpi: 50, exportDpi: 100,
     options: [{ key: 'stand', label: '거치대', choices: [est('std', '깃대와 물통 받침 포함', 0, 75000), est('none', '깃발 천만', 0, 26000)] }],
@@ -101,7 +102,7 @@ export const defaultCatalog = [
     options: [{ key: 'side', label: '인쇄', choices: [c('both', '앞뒤 두 면', 60000, 52000), est('one', '앞면만', 40000, 34500)] }],
   },
   {
-    id: 'dtf', name: '전사 스티커', desc: '필름만 떼어 내고 그림만 남기는 스티커',
+    off: 1, id: 'dtf', name: '전사 스티커', desc: '필름만 떼어 내고 그림만 남기는 스티커',
     base: 0, min: 0, size: { w: 210, h: 297 }, minSide: 50, maxShort: 550, maxLong: 1000,
     safe: 4, bleed: 0, minDpi: 150, exportDpi: 300,
     options: [{ key: 'material', label: '소재', choices: [c('film', 'UV 전사 필름', 96000, 2000)] }],

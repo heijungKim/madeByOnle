@@ -1,6 +1,6 @@
 // 직접 만들기: 미리보기 위에서 글자, 사진, QR, 장식을 바로 옮기고 고쳐서 그대로 주문합니다. 만들기 페이지와 상품 상세가 함께 씁니다.
 import { $, api, upload, cart, esc, nf, num, fitHeight } from './common.js';
-import { priceItem, defaultOptions, sizeError, joined, won } from './pricing.js';
+import { priceItem, defaultOptions, sizeError, joined, won, live } from './pricing.js';
 import { mountTips } from './tip.js';
 import { renderDesign, revive, loadFont, sharpen } from './render.js';
 import { ITEMS, TYPES, CATS } from './items.js';
@@ -201,7 +201,7 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
   // ── 오른쪽 고르기 ──
   function panels() {
     const key = matKey[product.id], mat = product.options.find(o => o.key === key), rest = product.options.filter(o => o !== mat);
-    q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line kinds">${CATS.filter(c => designs(c.id).length).map(c => btn('cat', c.id, c.name, c.id === s.it.cat)).join('')}</div><div class="line subs">${designs(s.it.cat).map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>` : '';
+    q('#mkHead').innerHTML = chooser ? `${H('제품')}<div class="line kinds">${CATS.filter(c => designs(c.id).length).map(c => btn('cat', c.id, c.name, c.id === s.it.cat)).join('')}</div><div class="subs${CATS.find(c => c.id === s.it.cat).groups ? ' grp' : ''}">${(CATS.find(c => c.id === s.it.cat).groups ?? [{}]).map(g => `${g.name ? `<span class="ol">${g.name}</span>` : ''}<div class="line">${designs(s.it.cat).filter(i => !g.ids || g.ids.includes(i.id)).map(i => btn('item', i.id, i.short, i === s.it)).join('')}</div>`).join('')}</div>` : '';
     const plain = ['plain', 'line'].includes(s.des);
     q('#mkDes').innerHTML = `<div class="sws">${DESIGNS.map(d => `<button type="button" class="sw" data-des="${d.id}" aria-pressed="${d.id === s.des}"><span>${d.img ? `<img src="${d.img}" alt="" loading="lazy">` : d.id === 'line' ? '<i></i>' : '가나'}</span>${d.n}</button>`).join('')}
         <button type="button" class="sw up" data-act="${s.photo && s.des !== 'photo' ? 'usephoto' : 'bgphoto'}" aria-pressed="${s.des === 'photo'}"><span>${s.photo ? `<img src="${esc(s.photo)}" alt="">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'}</span><b>${s.photo ? (s.des === 'photo' ? '사진 바꾸기' : '내 사진') : '내 사진 깔기'}</b></button></div>
@@ -209,8 +209,8 @@ export function mountMaker(root, { catalog, shop, item, chooser = false, photo =
       ${s.des === 'photo' ? `<div class="rgs">${range('mkZoom', '확대', 1, 3, .05, s.zoom, '배')}${range('mkPx', '좌우 위치', 0, 100, 1, s.pos[0] * 100, '%')}${range('mkPy', '위아래 위치', 0, 100, 1, s.pos[1] * 100, '%')}</div>` : ''}`;
     const row = (label, body) => `<div class="optrow" role="group" aria-label="${esc(label)}"><span class="ol">${esc(label)}</span><div class="line chips">${body}</div></div>`;
     q('#mkOpts').innerHTML = row('크기', `${(product.fixedSizes ?? s.it.sizes).map(([a, b]) => btn('size', `${a}x${b}`, `${a.toLocaleString()} × ${b.toLocaleString()}`, a === s.w && b === s.h)).join('')}${product.fixedSizes ? '<span class="unit">mm</span>' : `<span class="wh"><input id="mkW" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.w)}" aria-label="가로(mm)" title="가로(mm)"><i>×</i><input id="mkH" type="text" inputmode="numeric" autocomplete="off" data-num value="${nf(s.h)}" aria-label="세로(mm)" title="세로(mm)"><i>mm</i></span>`}${product.join ? `<span class="hint">높이 ${product.join.over.toLocaleString()}mm 초과는 천을 이어 붙입니다</span>` : ''}`)
-      + (mat ? row('소재', mat.choices.map(c => btn('opt', key, `${swatch(MATS[`${product.id}.${c.id}`])}${esc(c.label)}${s.it.options[key] === c.id ? ' <em>추천</em>' : ''}`, s.options[key] === c.id, `data-v="${c.id}"`)).join('') + `<span class="hint">${MATS[`${product.id}.${s.options[key]}`].d}</span>`) : '')
-      + rest.map(o => row(o.label, o.choices.filter(c => c.id !== 'custom').map(c => btn('opt', o.key, `${esc(c.label)}${c.each ? ` <small>+${won(c.each)}</small>` : ''}`, s.options[o.key] === c.id, `data-v="${c.id}"`)).join(''))).join('');
+      + (mat ? row('소재', live(mat.choices).map(c => btn('opt', key, `${swatch(MATS[`${product.id}.${c.id}`])}${esc(c.label)}${s.it.options[key] === c.id ? ' <em>추천</em>' : ''}`, s.options[key] === c.id, `data-v="${c.id}"`)).join('') + `<span class="hint">${MATS[`${product.id}.${s.options[key]}`].d}</span>`) : '')
+      + rest.map(o => row(o.label, live(o.choices).filter(c => c.id !== 'custom').map(c => btn('opt', o.key, `${esc(c.label)}${c.each ? ` <small>+${won(c.each)}</small>` : ''}`, s.options[o.key] === c.id, `data-v="${c.id}"`)).join(''))).join('');
     q('#mkQty').value = nf(s.qty); deco();
   }
   const isText = o => o?.type === 'i-text', fontOf = o => MAKER_FONTS.find(f => f.family === o.fontFamily) ?? MAKER_FONTS[0];

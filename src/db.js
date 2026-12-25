@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { basic, apply } from './site.js';
+import { basic, apply, diff } from './site.js';
 
 export function openDb(dir) {
   for (const d of ['uploads', 'files', 'previews']) mkdirSync(join(dir, d), { recursive: true });
@@ -60,6 +60,9 @@ export function openDb(dir) {
   // 데이터 폴더에 site.json이 있으면 미리보기 사이트에서 정한 단가와 설정으로 시작합니다. 이미 저장된 값은 건드리지 않습니다.
   const f = join(dir, 'site.json'), start = apply(basic(), existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
   for (const k of ['catalog', 'shop', 'seo']) ins.run(k, JSON.stringify(start[k]));
+  // 상품과 옵션 구성은 코드의 것을 따르고, 관리자가 고친 단가만 이어 씁니다.
+  const saved = { ...basic(), catalog: JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'catalog'").get().value) };
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'catalog'").run(JSON.stringify(apply(basic(), { products: diff(saved, basic()).products }).catalog));
   ins.run('notify', '{}'); // 비어 있으면 notify.js의 기본값과 .env의 웹훅 주소를 씁니다
 
   return Object.assign(db, {

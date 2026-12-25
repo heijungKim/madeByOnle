@@ -7,14 +7,14 @@ import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { openDb } from '../src/db.js';
 import { createNotifier, cleanNotify } from '../src/notify.js';
-import { ITEMS, price } from '../public/js/items.js';
+import { ITEMS, TYPES, CATS, groupOf, price } from '../public/js/items.js';
 import { EXAMPLES, OPTIONS, TIPS, READY, exKey } from '../public/js/examples.js';
 import { pending, SCENE } from '../tools/image-list.mjs';
 import { PAGES, SHARE } from '../public/js/seo.js';
 import { basic, diff, count, apply } from '../src/site.js';
 import { summarize } from '../src/summary.js';
 import { cleanup } from '../src/cleanup.js';
-import { priceItem, defaultOptions } from '../public/js/pricing.js';
+import { priceItem, defaultOptions, ended } from '../public/js/pricing.js';
 import { defaultCatalog, defaultShop } from '../src/catalog.js';
 
 const PNG = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), Buffer.alloc(100)]);
@@ -196,7 +196,7 @@ test('예시 사진: 모든 상품에 목록이 있고, 사진 파일이나 만�
   const file = n => existsSync(new URL(`../public/img/${n}.jpg`, import.meta.url));
   for (const n of [...Object.values(EXAMPLES).flatMap(e => e.uses.map(x => x.img)), ...Object.values(OPTIONS).map(x => x[1])].filter(Boolean)) assert.ok(file(n), n);
   // 툴팁: 크기나 색 견본이 따로 있는 아크릴 색을 빼고, 고를 수 있는 옵션마다 설명이 있어야 합니다.
-  for (const p of defaultCatalog) for (const o of p.options) for (const c of o.choices) { const k = `${p.id}.${o.key}.${c.id}`; if (o.key !== 'color' && p.id !== 'dtf') assert.ok(TIPS[k] ?? OPTIONS[k], k); }
+  for (const p of defaultCatalog) for (const o of p.options) for (const c of o.choices) { const k = `${p.id}.${o.key}.${c.id}`; if (o.key !== 'color' && !p.off && !c.off) assert.ok(TIPS[k] ?? OPTIONS[k], k); }
   for (const [k, [, img]] of Object.entries(TIPS)) { const [p, o, c] = k.split('.'); assert.ok(defaultCatalog.find(x => x.id === p).options.find(x => x.key === o).choices.some(x => x.id === c), k); if (img) assert.ok(file(img), k); }
   for (const id of READY) assert.ok(file(`ex/${id}`), id);
   for (const [, , id] of pending()) assert.ok(SCENE[id], id);
@@ -414,4 +414,18 @@ test('관리자 홈 숫자: 한국 시간 기준, 결제 끝난 주문만', () =
   const now = Date.parse('2027-01-01T01:00:00+09:00'), o = (t, amount, pay_status = 'paid', work_status = 'received') => ({ created: Date.parse(t), amount, pay_status, work_status });
   const s = summarize([o('2027-01-01T00:10:00+09:00', 100), o('2026-12-31T23:50:00+09:00', 1000), o('2027-01-01T00:20:00+09:00', 5, 'canceled'), o('2027-01-01T00:20:00+09:00', 7, 'waiting')], 2, now);
   assert.deepEqual(s, { today: { count: 1, amount: 100 }, month: { count: 1, amount: 100 }, work: { received: 2 }, waiting: 1, inquiries: 2 });
+});
+
+test('판매를 끝낸 상품과 소재: 진열과 새 도안에서 빠지고, 저장된 단가는 이어 씀', async () => {
+  for (const i of ITEMS) { const p = defaultCatalog.find(x => x.id === i.product); assert.equal(ended(p, { ...defaultOptions(p), ...i.options }), undefined, i.id); }
+  for (const c of CATS.filter(x => x.groups)) assert.deepEqual(c.groups.flatMap(g => g.ids).sort(), TYPES.filter(i => i.cat === c.id).map(i => i.id).sort()); // 묶음에서 빠진 제품이 없어야 합니다.
+  assert.ok(ITEMS.every(groupOf));
+  for (const d of [{ options: { material: 'mesh', finish: 'rope' } }, { productId: 'wind', w: 700, h: 2500, options: { stand: 'std' } }]) assert.match((await call('/api/designs', design(d))).data.error, /판매하지 않습니다/);
+  const dir = mkdtempSync(join(tmpdir(), 'shop-old-'));
+  let db = openDb(dir); const old = db.setting('catalog'), sheet = old.find(p => p.id === 'sheet');
+  sheet.name = '켈지·스티커'; sheet.options[0].choices = sheet.options[0].choices.filter(c => c.id !== 'vinyl'); sheet.options[0].choices[0].perM2 = 11111;
+  db.saveSetting('catalog', old); db.close(); db = openDb(dir);
+  const now = db.setting('catalog').find(p => p.id === 'sheet');
+  assert.equal(now.name, '켈지·시트지'); assert.equal(now.options[0].choices[0].perM2, 11111); assert.ok(now.options[0].choices.some(c => c.id === 'vinyl'));
+  db.close(); rmSync(dir, { recursive: true, force: true });
 });

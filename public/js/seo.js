@@ -1,5 +1,5 @@
 // 검색엔진 최적화: 주소마다 제목, 설명, 공유 이미지, 구조화 정보를 만듭니다. 서버, 관리자 화면, 미리보기가 함께 씁니다.
-import { ITEMS, TYPES, CATS, typeOf, price } from './items.js';
+import { ITEMS, TYPES, CATS, catOf, typeOf, price } from './items.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pic = n => '/img' + `/${n}.jpg`;
@@ -8,8 +8,8 @@ export const defaultSeo = { index: false, image: SHARE[0], naver: '', google: ''
 
 // [주소, 관리자 화면에 보이는 이름, 기본 제목, 기본 설명]
 const FIXED = {
-  home: ['/', '메인', '현수막·켈지 주문 제작', '현수막, 켈지, 배너, 스티커, 안내판을 직접 디자인하고 한 개부터 주문하세요.'],
-  category: ['/category', '전체 제품', '전체 제품', '현수막, 켈지, 배너, 시트지, 스티커, 안내판, 다보까지 크기와 소재를 골라 주문하세요.'],
+  home: ['/', '메인', '현수막·켈지 주문 제작', '현수막, 켈지, 시트지, 배너, 안내판을 직접 디자인하고 한 개부터 주문하세요.'],
+  category: ['/category', '전체 제품', '전체 제품', '현수막, 켈지, 시트지, 배너, 안내판, 다보까지 크기와 소재를 골라 주문하세요.'],
   make: ['/make', '직접 만들기', '직접 만들기', '제품과 디자인을 고르고 글자만 바꾸면 완성 모습과 가격이 바로 보입니다.'],
   guide: ['/guide', '이용 안내', '이용 안내', '주문 순서, 완성 파일 준비, 제작 기간과 배송, 취소와 환불을 안내합니다.'],
   faq: ['/faq', '자주 묻는 질문', '자주 묻는 질문', '현수막과 인쇄물 주문 전에 많이 묻는 내용을 모았습니다.'],
@@ -28,7 +28,7 @@ export const PAGES = Object.fromEntries([
 
 /** 주소에 맞는 이름표. 검색 결과, 로그인, 장바구니처럼 검색에 나올 필요가 없는 화면은 null입니다. */
 export function keyOf(path, get) {
-  if (path === '/category') { const c = get('c'); return get('q') ? null : c ? (PAGES[`cat-${c}`] ? `cat-${c}` : null) : 'category'; }
+  if (path === '/category') { const c = get('c'); return get('q') ? null : c ? (catOf(c) ? `cat-${catOf(c).id}` : null) : 'category'; }
   if (path === '/product') {
     const id = get('item'), p = get('id'), i = id ? ITEMS.find(x => x.id === id) : p ? ITEMS.find(x => x.product === p) : ITEMS[0];
     return i ? `item-${typeOf(i).id}` : null;

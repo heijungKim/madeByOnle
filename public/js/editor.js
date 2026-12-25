@@ -1,6 +1,6 @@
 import { $, api, upload, cart, esc, sizeFields, readSize, nf, num, previewUrl } from './common.js';
 import { viewFile } from './fileview.js';
-import { priceItem, defaultOptions, sizeError, won } from './pricing.js';
+import { priceItem, defaultOptions, sizeError, won, live } from './pricing.js';
 import { FONTS, loadFont, revive, renderDesign, shapePath, sharpen } from './render.js';
 import { TEMPLATES } from './templates.js';
 import { DESIGNS, cover } from './compose.js';
@@ -308,9 +308,9 @@ props.addEventListener('change', () => snapshot());
 // ── 규격·옵션·가격 ──
 const state = () => ({ ...size, options, qty: (num($('#qty').value) || 0) });
 function drawSpec() {
-  form.product.innerHTML = catalog.filter(p => !p.goods).map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  form.product.innerHTML = live(catalog, product.id).filter(p => !p.goods).map(p => `<option value="${p.id}" ${p === product ? 'selected' : ''}>${esc(p.name)}${p.off ? ' (판매 종료)' : ''}</option>`).join('');
   $('#sizeRow').innerHTML = sizeFields(product, size.w, size.h);
-  $('#options').innerHTML = product.options.map(o => `<label class="f">${esc(o.label)}<select data-opt="${o.key}">${o.choices.map(ch => `<option value="${ch.id}" ${options[o.key] === ch.id ? 'selected' : ''}>${esc(ch.label)}</option>`).join('')}</select></label>`).join('');
+  $('#options').innerHTML = product.options.map(o => `<label class="f">${esc(o.label)}<select data-opt="${o.key}">${live(o.choices, options[o.key]).map(ch => `<option value="${ch.id}" ${options[o.key] === ch.id ? 'selected' : ''}>${esc(ch.label)}${ch.off ? ' (판매 종료)' : ''}</option>`).join('')}</select></label>`).join('');
   $('#hintDpi').textContent = `${product.minDpi}dpi`;
 }
 let sizeOk = true;

@@ -1,6 +1,6 @@
 import { PAGES } from './pages.js';
 import { headerState } from './common.js';
-import { ITEMS, CATS } from './items.js';
+import { ITEMS, GONE, PLACES, catOf } from './items.js';
 import { ready, shop, seo } from './runtime.js';
 import { keyOf, metaOf } from './seo.js';
 import { nav } from './nav.js';
@@ -65,8 +65,8 @@ listen.call(document, 'click', e => {
 listen.call(document, 'submit', e => { if (e.target.matches('.find')) { e.preventDefault(); nav.go(`/category?q=${encodeURIComponent(e.target.q.value)}`); } });
 function deep() {
   const [, kind, id] = /^#(product|category)-([\w-]+)$/.exec(location.hash) ?? [];
-  if (kind === 'product') return ITEMS.some(i => i.id === id) ? `/product?item=${id}` : `/product?id=${id}`;
-  return kind && (CATS.some(c => c.id === id) ? `/category?c=${id}` : `/category?for=${id}`);
+  if (kind === 'product') return ITEMS.some(i => i.id === id) || GONE[id] ? `/product?item=${id}` : `/product?id=${id}`;
+  return kind && (catOf(id) ? `/category?c=${catOf(id).id}` : PLACES.some(x => x.id === id) ? `/category?for=${id}` : '/category');
 }
 const fromHash = () => deep() ?? Object.keys(PATHS).find(p => HASH[PATHS[p]] === location.hash.slice(1) && p !== '/complete') ?? '/';
 listen.call(window, 'hashchange', () => { if (location.hash.slice(1) !== shown) nav.go(fromHash()); });

@@ -14,7 +14,7 @@ import { pageVars } from './vars.js';
 import { cleanDesign, cleanCatalog, cleanShop } from './validate.js';
 import { cleanSeo, keyOf, metaOf, headTags, sitemap } from '../public/js/seo.js';
 import { summarize } from './summary.js';
-import { priceItem, shippingFee, sizeError, resolveOptions, dim } from '../public/js/pricing.js';
+import { priceItem, shippingFee, sizeError, resolveOptions, ended, dim } from '../public/js/pricing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const UUID = /^[0-9a-f-]{36}$/;
@@ -138,6 +138,8 @@ export function createApp(cfg) {
     if (!p) throw new Bad('상품을 선택해 주세요.');
     const err = sizeError(p, w, h);
     if (err) throw new Bad(err);
+    const gone = ended(p, options);
+    if (gone) throw new Bad(`‘${gone}’은(는) 지금 판매하지 않습니다. 다른 것을 골라 주세요.`);
     const picked = Object.fromEntries(resolveOptions(p, options).map(o => [o.key, o.choice.id]));
     const id = randomUUID();
     let clean = null, file = null;

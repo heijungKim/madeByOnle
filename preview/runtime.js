@@ -1,7 +1,7 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
 import { defaultCatalog } from './catalog.js';
 import { cleanCatalog, cleanShop } from './validate.js';
-import { priceItem, shippingFee, sizeError, resolveOptions } from './pricing.js';
+import { priceItem, shippingFee, sizeError, resolveOptions, ended } from './pricing.js';
 import { basic, diff, count, apply } from './site.js';
 import { cleanSeo } from './seo.js';
 import { summarize } from './summary.js';
@@ -109,6 +109,8 @@ function handle([path, query], b, method) {
   if (path === '/designs') {
     const p = state.catalog.find(x => x.id === b.productId), err = sizeError(p, b.w, b.h);
     if (err) bad(err);
+    const gone = ended(p, b.options);
+    if (gone) bad(`‘${gone}’은(는) 지금 판매하지 않습니다. 다른 것을 골라 주세요.`);
     resolveOptions(p, b.options);
     const f = state.files[b.fileId], id = uuid();
     state.designs[id] = { id, productId: p.id, w: b.w, h: b.h, options: b.options, note: b.note ?? '', json: b.json ?? null, preview: b.preview, fileId: f?.id ?? null, fileName: f?.name ?? null, fileSize: f?.size, member: state.me, created: Date.now() };

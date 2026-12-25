@@ -1,6 +1,6 @@
 import { $, api, esc } from './common.js';
-import { won } from './pricing.js';
-import { CATS, ITEMS, TYPES, typeOf, findItem, card, heartBtn, bindHearts } from './items.js';
+import { won, live } from './pricing.js';
+import { CATS, ITEMS, TYPES, groupOf, typeOf, findItem, card, heartBtn, bindHearts } from './items.js';
 import { mountMaker } from './maker.js';
 import { mountGoods } from './goods.js';
 import { INFO } from './product-info.js';
@@ -11,11 +11,11 @@ const { catalog, shop } = await api('/config');
 const item = findItem(new URLSearchParams(location.search));
 const type = typeOf(item); // 용도별 시작 설정으로 들어와도 제품은 하나입니다.
 const p = catalog.find(x => x.id === item.product), i = INFO[item.as ?? item.id] ?? INFO[p.id], cat = CATS.find(x => x.id === item.cat);
-const same = TYPES.filter(x => x !== type && (x.cat === item.cat || (item.place && x.place === item.place))).slice(0, 4);
+const same = TYPES.filter(x => x !== type && (x.cat === item.cat || (item.place && x.place === item.place))).sort((a, b) => (groupOf(b) === groupOf(item)) - (groupOf(a) === groupOf(item))).slice(0, 4);
 const range = p.fixedSizes ? p.fixedSizes.map(([w, h]) => `${w}×${h}mm`).join(', ') : `최소 ${p.minSide}mm, 최대 ${p.maxShort.toLocaleString()}×${p.maxLong.toLocaleString()}mm`;
 const extra = c => [c.perM2 && `1㎡당 ${won(c.perM2)}`, c.each && `개당 ${won(c.each)}`].filter(Boolean).join(' + ') || '추가금 없음';
 
-const mats = (p.options.find(o => o.key === matKey[p.id])?.choices ?? []).filter(c => MATS[`${p.id}.${c.id}`]);
+const mats = live(p.options.find(o => o.key === matKey[p.id])?.choices ?? []).filter(c => MATS[`${p.id}.${c.id}`]);
 const ex = EXAMPLES[exKey(item)], size = exSize(item), uses = ex.uses.filter(x => x.img !== item.id && !(x.img && TYPES.some(t => t !== type && t.id === x.img))); // 다른 제품의 사진은 뺍니다.
 const preset = x => ITEMS.find(i => i.id === x.img && i.as === type.id);
 const opts = p.options.map(o => [o, o.choices.filter(c => OPTIONS[`${p.id}.${o.key}.${c.id}`])]).filter(([, c]) => c.length);
@@ -36,7 +36,7 @@ $('#pd').innerHTML = `<div class="pdtop"><p class="crumb"><a href="/">홈</a> / 
     ${p.min ? `<tr><th>최저 가격</th><td class="w">추가금을 뺀 1개 기준 ${won(p.min)}</td></tr>` : ''}
     ${p.base ? `<tr><th>기본 단가</th><td class="w">1㎡당 ${won(p.base)}</td></tr>` : ''}
     ${p.join ? `<tr><th>높이 ${p.join.over.toLocaleString()}mm 초과</th><td class="w">이어 붙임, 1㎡당 ${won(p.join.perM2)} 추가</td></tr>` : ''}
-    ${p.options.map(o => o.choices.map(c => `<tr><th>${esc(o.label)}</th><td class="w">${esc(c.label)}: ${extra(c)}</td></tr>`).join('')).join('')}
+    ${p.options.map(o => live(o.choices).map(c => `<tr><th>${esc(o.label)}</th><td class="w">${esc(c.label)}: ${extra(c)}</td></tr>`).join('')).join('')}
     ${p.goods ? '' : `<tr><th>파일 해상도</th><td class="w">실제 크기 기준 ${p.minDpi}dpi 이상 권장</td></tr>`}</tbody></table></div></section>
   <section class="pdsec"><h2>주문 전 확인</h2><ul class="hints">${i.care.map(x => `<li>${esc(x)}</li>`).join('')}${p.goods ? '' : '<li>모니터 색과 인쇄 색은 다를 수 있습니다.</li>'}<li>활용과 옵션 사진은 이해를 돕는 연출 이미지입니다. 실제 제품과 조금 다를 수 있습니다.</li></ul>
     <p>${p.goods ? '쓰지 않았다면 받은 날부터 7일 안에 반품할 수 있습니다.' : '주문 제작 상품이라 제작을 시작한 뒤에는 단순 변심으로 취소할 수 없습니다.'} <a href="/guide#refund">교환·환불 안내</a></p></section>

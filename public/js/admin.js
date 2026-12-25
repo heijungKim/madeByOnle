@@ -1,5 +1,5 @@
 import { $, api, upload, esc, nf, num, WORK, PAY, thumb, vbankText } from './common.js';
-import { dim, priceItem, defaultOptions } from './pricing.js';
+import { dim, priceItem, defaultOptions, live } from './pricing.js';
 import { renderDesign, pngWithDpi } from './render.js';
 import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js';
 
@@ -199,11 +199,11 @@ function prices(id) {
   const cell = (path, label) => `<td class="n" data-l="${label.split(', ').at(-1)}"><input aria-label="${esc(label)}" type="text" inputmode="numeric" autocomplete="off" data-num data-step="100" required data-p="${path}" value="${Number.isNaN(at(p, path)) ? '' : nf(at(p, path))}">${at(market, path) ? `<small>${isEst(path) ? '추정' : '시중'} ${nf(at(market, path))}</small>` : ''}</td>`;
   const tabs = l => l.map(x => `<a href="#prices/${x.id}" ${x === p ? 'aria-current="page"' : ''}>${esc(x.name)}${same(x, settings.catalog.find(y => y.id === x.id)) ? '' : ' <b aria-label="저장 안 함">•</b>'}</a>`).join('');
   main.innerHTML = `${head('가격 설정', '제품을 고르고 금액을 바꾼 뒤 저장하세요. 부가세를 포함한 금액입니다.')}${publishBox()}
-  <nav class="ptabs" aria-label="제품"><h2>인쇄 제품</h2><div>${tabs(draft.filter(x => !x.goods))}</div><h2>부자재</h2><div>${tabs(draft.filter(x => x.goods))}</div></nav>
+  <nav class="ptabs" aria-label="제품"><h2>인쇄 제품</h2><div>${tabs(live(draft).filter(x => !x.goods))}</div><h2>부자재</h2><div>${tabs(draft.filter(x => x.goods))}</div></nav>
   <h2 class="pname">${esc(p.name)}</h2>
   <div class="admincols"><form id="pf" class="card"><div class="tablewrap"><table class="ptable"><thead><tr><th>항목</th>${goods ? '' : '<th class="n">1㎡당 (원)</th>'}<th class="n">1개당 (원)</th></tr></thead><tbody>
     ${goods ? '' : `<tr><td>기본 인쇄 가격</td>${cell('base', '기본, 1㎡당')}<td></td></tr><tr><td>최저 인쇄 가격</td><td></td>${cell('min', '최저, 1개당')}</tr>${p.join ? `<tr><td>높이 ${nf(p.join.over)}mm 초과, 이어 붙임</td>${cell('join.perM2', '이어 붙임, 1㎡당')}<td></td></tr>` : ''}`}
-    ${p.options.map((o, b) => `<tr class="grp"><th colspan="${goods ? 2 : 3}">${esc(o.label)}</th></tr>` + o.choices.map((x, d) => `<tr><td>${esc(x.label)}</td>${(goods ? ['each'] : ['perM2', 'each']).map(k => cell(`options.${b}.choices.${d}.${k}`, `${o.label} ${x.label}, ${k === 'each' ? '1개당' : '1㎡당'}`)).join('')}</tr>`).join('')).join('')}</tbody></table></div>
+    ${p.options.map((o, b) => `<tr class="grp"><th colspan="${goods ? 2 : 3}">${esc(o.label)}</th></tr>` + o.choices.map((x, d) => x.off ? '' : `<tr><td>${esc(x.label)}</td>${(goods ? ['each'] : ['perM2', 'each']).map(k => cell(`options.${b}.choices.${d}.${k}`, `${o.label} ${x.label}, ${k === 'each' ? '1개당' : '1㎡당'}`)).join('')}</tr>`).join('')).join('')}</tbody></table></div>
     <div class="pbar"><button class="btn">저장</button><button type="button" class="btn ghost" id="undo">이 상품 되돌리기</button><button type="button" class="btn ghost" id="market">시중 평균 넣기</button><span id="saved" role="status"></span></div></form>
   <aside class="sum"><h2 style="margin-top:0">견적 예시</h2><div id="eg"></div>
     <label class="f" style="margin-top:20px">이 상품 전체를 한 번에 조정 (%)<input id="pct" type="number" min="-90" max="300" step="1" placeholder="예: 10 또는 -5"></label><button type="button" class="btn ghost wide" id="apply">조정하기</button>
