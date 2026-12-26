@@ -1,10 +1,10 @@
-import { PAGES } from './pages.js?v=95161223';
-import { headerState } from './common.js?v=95161223';
-import { ITEMS, GONE, PLACES, catOf } from './items.js?v=95161223';
-import { ready, shop, seo } from './runtime.js?v=95161223';
-import { keyOf, metaOf } from './seo.js?v=95161223';
-import { nav } from './nav.js?v=95161223';
-import { pageVars } from './vars.js?v=95161223';
+import { PAGES } from './pages.js?v=11020d15';
+import { headerState } from './common.js?v=11020d15';
+import { ITEMS, GONE, PLACES, catOf } from './items.js?v=11020d15';
+import { ready, shop, seo } from './runtime.js?v=11020d15';
+import { keyOf, metaOf } from './seo.js?v=11020d15';
+import { nav } from './nav.js?v=11020d15';
+import { pageVars } from './vars.js?v=11020d15';
 
 const PATHS = { '/': 'index', '/design': 'design', '/cart': 'cart', '/complete': 'complete', '/order': 'order', '/admin': 'admin' };
 const EXTRA = ['make', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
@@ -12,11 +12,11 @@ for (const p of EXTRA) PATHS['/' + p] = p;
 PATHS['/404'] = 'notfound';
 const HASH = { notfound: 'notfound', index: 'home', design: 'design', cart: 'cart', complete: 'complete', order: 'order', admin: 'admin', ...Object.fromEntries(EXTRA.map(p => [p, p])) };
 const RUN = {
-  index: () => import('./home.js?v=95161223'), design: () => import('./editor.js?v=95161223'), cart: () => import('./cart.js?v=95161223'),
-  complete: () => import('./complete.js?v=95161223'), order: () => import('./order.js?v=95161223'), admin: () => import('./admin.js?v=95161223'),
-  make: () => import('./make.js?v=95161223'), category: () => import('./category.js?v=95161223'), wish: () => import('./wish.js?v=95161223'), mypage: () => import('./mypage.js?v=95161223'), checkout: () => import('./checkout.js?v=95161223'),
-  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=95161223')])),
-  product: () => import('./product.js?v=95161223'), contact: () => import('./contact.js?v=95161223'), notice: () => import('./notice.js?v=95161223'),
+  index: () => import('./home.js?v=11020d15'), design: () => import('./editor.js?v=11020d15'), cart: () => import('./cart.js?v=11020d15'),
+  complete: () => import('./complete.js?v=11020d15'), order: () => import('./order.js?v=11020d15'), admin: () => import('./admin.js?v=11020d15'),
+  make: () => import('./make.js?v=11020d15'), category: () => import('./category.js?v=11020d15'), wish: () => import('./wish.js?v=11020d15'), mypage: () => import('./mypage.js?v=11020d15'), checkout: () => import('./checkout.js?v=11020d15'),
+  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=11020d15')])),
+  product: () => import('./product.js?v=11020d15'), contact: () => import('./contact.js?v=11020d15'), notice: () => import('./notice.js?v=11020d15'),
 };
 const app = document.getElementById('app');
 let current = '', shown = '';

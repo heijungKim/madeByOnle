@@ -1,6 +1,6 @@
 // 직접 만들기에서 고른 것(디자인, 글자, 사진)을 편집기와 같은 형식의 인쇄 도안으로 조립합니다. 단위는 mm.
-import { loadFont } from './render.js?v=95161223';
-import { matOf, seeThrough } from './materials.js?v=95161223';
+import { loadFont } from './render.js?v=11020d15';
+import { matOf, seeThrough } from './materials.js?v=11020d15';
 
 const LT = { originX: 'left', originY: 'top' };
 // 글자를 주어진 상자(maxW × maxH) 안에 꽉 차게 맞춥니다.
@@ -44,7 +44,7 @@ const dark = c => { const [r, g, b] = new fabric.Color(c).getSource(); return r 
 /** s: { product(상품), kind, w, h, options, des, text, font, ink, photo, qr } → { json, dpi } */
 export async function compose(s) {
   const { product: p, w, h } = s, mat = matOf(p.id, s.options), glass = seeThrough(p.id, s.options);
-  const d = s.des === 'photo' ? { id: 'photo', img: s.photo, ink: '#ffffff', at: .82, op: s.pos } : DESIGNS.find(x => x.id === s.des);
+  const d = s.des === 'photo' ? { id: 'photo', img: s.photo, ink: s.light ? '#2b2622' : '#ffffff', at: s.ai ? .5 : .82, op: s.pos } : DESIGNS.find(x => x.id === s.des);
   const wide = w / h > 2.2, side = wide && d.side, round = ['oval', 'arch'].includes(s.options.shape), min = Math.min(w, h);
   const objs = [], ink = s.ink !== 'auto' ? s.ink : d.ink ?? (s.bg ? (dark(s.bg) ? '#ffffff' : '#2b2622') : mat.ink);
   const background = (!d.img && s.bg) || (glass ? 'transparent' : side || '#ffffff');

@@ -1,20 +1,20 @@
-import { $, api, esc } from './common.js?v=95161223';
-import { won, live } from './pricing.js?v=95161223';
-import { CATS, ITEMS, TYPES, groupOf, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=95161223';
-import { mountMaker } from './maker.js?v=95161223';
-import { mountGoods } from './goods.js?v=95161223';
-import { INFO } from './product-info.js?v=95161223';
-import { EXAMPLES, OPTIONS, exKey, exSize, optId, photo } from './examples.js?v=95161223';
-import { MATS, matKey } from './materials.js?v=95161223';
-import { nav as pv } from './nav.js?v=95161223';
-import { ask } from './runtime.js?v=95161223';
+import { $, api, esc } from './common.js?v=11020d15';
+import { won, live } from './pricing.js?v=11020d15';
+import { CATS, ITEMS, TYPES, groupOf, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=11020d15';
+import { mountGoods } from './goods.js?v=11020d15';
+import { INFO } from './product-info.js?v=11020d15';
+import { EXAMPLES, OPTIONS, exKey, exSize, optId, photo } from './examples.js?v=11020d15';
+import { MATS, matKey } from './materials.js?v=11020d15';
+import { nav as pv } from './nav.js?v=11020d15';
+import { ask } from './runtime.js?v=11020d15';
 
 export default async function () {
 
-const { catalog, shop } = await api('/config');
+const { catalog, shop, ai } = await api('/config');
 const item = findItem(new URLSearchParams(pv.search));
 const type = typeOf(item); // 용도별 시작 설정으로 들어와도 제품은 하나입니다.
 const p = catalog.find(x => x.id === item.product), i = INFO[item.as ?? item.id] ?? INFO[p.id], cat = CATS.find(x => x.id === item.cat);
+const lead = p.goods ? shop.leadTime.replace('도안 확정 후', '결제 후') : shop.leadTime;
 const same = TYPES.filter(x => x !== type && (x.cat === item.cat || (item.place && x.place === item.place))).sort((a, b) => (groupOf(b) === groupOf(item)) - (groupOf(a) === groupOf(item))).slice(0, 4);
 const range = p.fixedSizes ? p.fixedSizes.map(([w, h]) => `${w}×${h}mm`).join(', ') : `최소 ${p.minSide}mm, 최대 ${p.maxShort.toLocaleString()}×${p.maxLong.toLocaleString()}mm`;
 const extra = c => [c.perM2 && `1㎡당 ${won(c.perM2)}`, c.each && `개당 ${won(c.each)}`].filter(Boolean).join(' + ') || '추가금 없음';
@@ -23,14 +23,14 @@ const mats = live(p.options.find(o => o.key === matKey[p.id])?.choices ?? []).fi
 const ex = EXAMPLES[exKey(item)], size = exSize(item), uses = ex.uses.filter(x => x.img !== item.id && !(x.img && TYPES.some(t => t !== type && t.id === x.img))); // 다른 제품의 사진은 뺍니다.
 const preset = x => ITEMS.find(i => i.id === x.img && i.as === type.id);
 const opts = p.options.map(o => [o, o.choices.filter(c => OPTIONS[`${p.id}.${o.key}.${c.id}`])]).filter(([, c]) => c.length);
-const steps = [['고르기', p.goods ? '규격과 수량을 고릅니다. 회원 가입 없이도 주문할 수 있습니다.' : '크기와 소재를 고르고, 화면에서 직접 만들거나 완성된 파일을 올립니다.'],
-  ...(p.goods ? [] : [['도안 확인', '결제하면 담당자가 인쇄 품질을 살피고, 고칠 곳이 있으면 제작 전에 연락드립니다.']]), [p.goods ? '배송' : '제작과 배송', `${esc(shop.leadTime)}. 방문해서 받으면 배송비가 없습니다.`]];
+const steps = [['고르기', p.goods ? '규격과 수량을 고릅니다. 회원 가입 없이도 주문할 수 있습니다.' : '크기와 소재, 옵션을 고르고 결제합니다. 회원 가입 없이도 주문할 수 있습니다.'],
+  ...(p.goods ? [] : [['디자인', `${ai.on && ai.base ? 'AI로 그리거나 ' : ''}화면에서 직접 만들고, 완성된 파일이 있으면 올립니다. 담당자가 인쇄 품질을 살핀 뒤 제작합니다.`]]), [p.goods ? '배송' : '제작과 배송', `${esc(lead)}. 방문해서 받으면 배송비가 없습니다.`]];
 
 $('#pd').innerHTML = `<div class="pdtop"><p class="crumb"><a href="/">홈</a> / <a href="/category?c=${cat.id}">${cat.name}</a> / ${type.name}</p>
   <header class="pdhead"><h1>${type.name}</h1><p>${item.desc}</p>${heartBtn(type)}</header></div><div id="maker"></div>
-  <p class="muted pdship">${esc(shop.leadTime)}, 배송비 ${won(shop.shippingFee)} (${won(shop.freeShippingOver)} 이상 무료)</p>
+  <p class="muted pdship">${esc(lead)}, 배송비 ${won(shop.shippingFee)} (${won(shop.freeShippingOver)} 이상 무료)</p>
   <nav class="line pdjump" aria-label="상세 안내"><a class="txt" href="#uses">활용</a>${mats.length ? '<a class="txt" href="#material">소재</a>' : ''}${opts.length ? '<a class="txt" href="#options">옵션</a>' : ''}<a class="txt" href="#how">고르는 방법</a><a class="txt" href="#size">${p.goods ? '규격과 가격' : '크기와 가격'}</a><a class="txt" href="#order">주문 안내</a></nav>
-  <section class="pdsec" id="uses"><h2>${p.goods ? '이렇게 씁니다' : '이렇게 활용하세요'}</h2><ul class="exlist">${uses.map(x => `<li>${photo(x.id, x.img, x.title)}<b>${x.title}</b><span>${x.desc}</span>${preset(x) ? `<a class="under" href="/product?item=${x.img}">이 크기와 디자인으로 만들기</a>` : ''}</li>`).join('')}</ul></section>
+  <section class="pdsec" id="uses"><h2>${p.goods ? '이렇게 씁니다' : '이렇게 활용하세요'}</h2><ul class="exlist">${uses.map(x => `<li>${photo(x.id, x.img, x.title)}<b>${x.title}</b><span>${x.desc}</span>${preset(x) ? `<a class="under" href="/product?item=${x.img}">이 크기로 주문하기</a>` : ''}</li>`).join('')}</ul></section>
   ${item.more ? `<section class="pdsec"><h2>이렇게도 씁니다</h2><ul class="pdmore">${item.more.map(([n, t]) => `<li><img src="./img/${n}.jpg" alt="" loading="lazy"><span>${t}</span></li>`).join('')}</ul></section>` : ''}
   ${mats.length ? `<section class="pdsec" id="material"><h2>소재</h2><ul class="matlist">${mats.map(c => { const m = MATS[`${p.id}.${c.id}`]; return `<li><div class="sample"><div style="background:${m.bg};color:${m.ink}">좋은 하루<i style="background:${m.tex};background-size:${m.texs}"></i></div></div><b>${esc(c.label)}</b><span>${m.d}</span><small>${m.use}</small></li>`; }).join('')}</ul></section>` : ''}
   ${opts.length ? `<section class="pdsec" id="options"><h2>옵션</h2>${opts.map(([o, list]) => `<h3>${esc(o.label)}</h3><ul class="exlist small">${list.map(c => { const k = `${p.id}.${o.key}.${c.id}`, [d, img] = OPTIONS[k]; return `<li>${photo(optId(k), img, esc(c.label))}<b>${esc(c.label)}</b><span>${d}</span><small>${extra(c)}</small></li>`; }).join('')}</ul>`).join('')}</section>` : ''}
@@ -49,6 +49,6 @@ $('#pd').innerHTML = `<div class="pdtop"><p class="crumb"><a href="/">홈</a> / 
     ${shop.discounts?.length ? `<tr><th>수량 할인</th><td class="w">${shop.discounts.map(d => `${d.qty}개 이상 ${d.rate}%`).join(', ')}</td></tr>` : ''}</tbody></table></div><p><a href="/guide">파일 접수와 교환·환불까지 자세히 보기</a></p></section>
   <section class="pdsec"><h2>함께 보면 좋은 제품</h2><ul class="cards">${same.map(x => card(x, catalog, shop)).join('')}</ul></section>`;
 bindHearts($('#pd'));
-(p.goods ? mountGoods : mountMaker)($('#maker'), { catalog, shop, item, photo: true, heading: 'h2' });
+mountGoods($('#maker'), { catalog, shop, item, ai });
 
 }

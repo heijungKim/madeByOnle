@@ -1,9 +1,10 @@
-import { $, api, upload, esc, nf, num, WORK, PAY, thumb, vbankText } from './common.js?v=95161223';
-import { dim, priceItem, defaultOptions, live } from './pricing.js?v=95161223';
-import { renderDesign, pngWithDpi } from './render.js?v=95161223';
-import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js?v=95161223';
-import { nav as pv } from './nav.js?v=95161223';
-import { ask } from './runtime.js?v=95161223';
+import { $, api, upload, esc, nf, num, WORK, PAY, thumb, vbankText } from './common.js?v=11020d15';
+import { dim, priceItem, defaultOptions, live } from './pricing.js?v=11020d15';
+import { renderDesign, pngWithDpi } from './render.js?v=11020d15';
+import { defaultAi, QUALITY, quotaOf } from './ai.js?v=11020d15';
+import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js?v=11020d15';
+import { nav as pv } from './nav.js?v=11020d15';
+import { ask } from './runtime.js?v=11020d15';
 
 export default async function () {
 
@@ -37,6 +38,7 @@ async function route() {
     if (view === 'orders') await (id ? order(id) : orders());
     else if (view === 'prices') prices(id);
     else if (view === 'fees') fees();
+    else if (view === 'ai') await aiPage();
     else if (view === 'seo') seoPage(id);
     else if (view === 'notify') await notify();
     else if (view === 'shop') shopInfo();
@@ -49,13 +51,14 @@ async function route() {
 }
 addEventListener('previewhash', route);
 
+const stage = o => (o.pay_status === 'paid' && o.work_status === 'received' && o.todo ? '디자인 대기' : WORK[o.work_status]);
 const orderRows = (rows, short) => `<div class="tablewrap"><table class="stack"><thead><tr><th>주문번호</th>${short ? '' : '<th>주문 시각</th>'}<th>주문자</th><th>내용</th><th class="n">금액</th>${short ? '' : '<th>결제</th>'}<th>제작</th></tr></thead><tbody>
-  ${rows.map(o => `<tr><td><a href="#orders/${o.id}">${o.id}</a></td>${short ? '' : `<td data-l="주문 시각">${date(o.created)}</td>`}<td data-l="주문자">${esc(o.name)}</td><td class="w" data-l="내용">${esc(o.summary)}</td><td class="n" data-l="금액">${nf(o.amount)}원</td>${short ? '' : `<td data-l="결제">${badge(o.pay_status)}</td>`}<td data-l="제작">${short && o.pay_status !== 'paid' ? PAY[o.pay_status] : WORK[o.work_status]}</td></tr>`).join('')}</tbody></table></div>`;
+  ${rows.map(o => `<tr><td><a href="#orders/${o.id}">${o.id}</a></td>${short ? '' : `<td data-l="주문 시각">${date(o.created)}</td>`}<td data-l="주문자">${esc(o.name)}</td><td class="w" data-l="내용">${esc(o.summary)}</td><td class="n" data-l="금액">${nf(o.amount)}원</td>${short ? '' : `<td data-l="결제">${badge(o.pay_status)}</td>`}<td data-l="제작">${short && o.pay_status !== 'paid' ? PAY[o.pay_status] : stage(o)}</td></tr>`).join('')}</tbody></table></div>`;
 
 // 홈: 지금 할 일, 매출, 최근 주문, 오픈 준비
 async function home(sum) {
   const [list, note] = await Promise.all([api('/admin/orders'), api('/admin/notify')]), s = settings.shop, u = settings.publish, n = note.settings;
-  const todo = [['새로 들어온 주문', sum.work.received ?? 0, '#orders'], ['도안 확인·제작 중', (sum.work.proof ?? 0) + (sum.work.producing ?? 0), '#orders'], ['입금 대기', sum.waiting, '#orders'], ['답변할 문의', sum.inquiries, '#inquiries']];
+  const todo = [['도안이 온 새 주문', sum.work.received ?? 0, '#orders'], ['손님 디자인 대기', sum.work.design ?? 0, '#orders'], ['도안 확인·제작 중', (sum.work.proof ?? 0) + (sum.work.producing ?? 0), '#orders'], ['입금 대기', sum.waiting, '#orders'], ['답변할 문의', sum.inquiries, '#inquiries']];
   const ready = [['택배사', !!s.courier, '#shop'], ['호스팅 업체', !!s.hosting, '#shop'], ['약관 시행일', !!s.termsDate, '#shop'],
     ['새 주문 알림', !!((n.discord && n.hasDiscordUrl) || (n.mailOwner && n.hasResendKey && n.mailFrom)), '#notify'], ['네이버 등록 코드', !!settings.seo.naver, '#seo'], ['구글 등록 코드', !!settings.seo.google, '#seo'], ['검색 노출 켜기', settings.seo.index, '#seo']];
   const left = ready.filter(x => !x[1]).length;
@@ -72,7 +75,7 @@ let find = { q: '', work: '', all: false };
 async function orders() {
   const list = await api(`/admin/orders${find.all ? '?all=1' : ''}`);
   const by = k => list.filter(o => !k || (o.work_status === k && o.pay_status === 'paid')).length;
-  main.innerHTML = `${head('주문 관리', '결제가 끝난 주문부터 도안을 확인하고 제작해 주세요.')}
+  main.innerHTML = `${head('주문 관리', '손님은 결제한 뒤에 디자인합니다. 도안이 온 주문부터 확인하고 제작해 주세요. 제작 상태를 ‘도안 확인’으로 바꾸면 손님이 더는 고칠 수 없습니다.')}
     <div class="wtabs" role="group" aria-label="제작 상태">${[['', '전체'], ...Object.entries(WORK)].map(([k, v]) => `<button type="button" data-w="${k}" aria-pressed="${k === find.work}">${v} <small>${by(k)}</small></button>`).join('')}</div>
     <div class="bar"><input id="oq" type="search" aria-label="주문 찾기" placeholder="주문번호, 이름, 전화, 제품으로 찾기" value="${esc(find.q)}"><label class="chk"><input type="checkbox" id="all" ${find.all ? 'checked' : ''}> 결제 전 주문도 보기</label></div><div id="olist"></div>`;
   const show = () => {
@@ -92,9 +95,10 @@ async function order(id, given) {
   main.innerHTML = `<a class="under" href="#orders">주문 목록으로</a>${head(o.id, `${date(o.created)} 주문`, badge(o.pay_status))}
   <div class="admincols"><div class="card"><ul class="items">${o.items.map((i, n) => {
     const p = settings.catalog.find(x => x.id === i.product_id);
-    return `<li>${thumb({ designId: i.design_id, fileName: i.file_name, hasPreview: i.hasPreview, productName: i.product_name })}<div><h3>${esc(i.product_name)} ${dim(i.w, i.h)} ${i.qty}개</h3>
+    return `<li>${thumb({ designId: i.design_id, fileName: i.file_name, hasPreview: i.hasPreview, productName: i.product_name, todo: i.todo, item: i.item })}<div><h3>${esc(i.product_name)} ${dim(i.w, i.h)} ${i.qty}개</h3>
       <p>${esc(i.option_text)}</p>${i.note ? `<p class="notice">요청: ${esc(i.note)}</p>` : ''}
-      <div class="acts">${p?.goods ? '인쇄 없는 기성품' : i.file_id ? `<a href="/api/admin/files/${i.file_id}">고객 파일 받기 (${(i.file_size / 1048576).toFixed(1)}MB)</a>`
+      ${i.ai_quota ? `<p class="muted">AI 디자인 ${i.ai_used} / ${i.ai_quota}회 사용 <button type="button" class="btn ghost small" data-more="${i.id}">5회 더 주기</button></p>` : ''}${i.room ? `<p class="muted">${i.todo ? '손님이 아직 디자인하지 않았습니다.' : '손님이 아직 도안을 고칠 수 있습니다.'} <button type="button" class="btn ghost small" data-link="${esc(i.room)}">디자인 주소 복사</button> <a class="under" href="${esc(i.room)}">대신 디자인하기</a></p>` : ''}
+      <div class="acts">${i.todo ? '' : p?.goods ? '인쇄 없는 기성품' : i.file_id ? `<a href="/api/admin/files/${i.file_id}">고객 파일 받기 (${(i.file_size / 1048576).toFixed(1)}MB)</a>`
         : `<label>해상도 <select data-dpi="${n}">${[72, 100, 150, 200, 300].map(d => `<option ${d === (p?.exportDpi ?? 150) ? 'selected' : ''}>${d}</option>`).join('')}</select> dpi</label>
         <label><input type="checkbox" data-bleed="${n}" ${p?.bleed ? 'checked' : 'disabled'} style="width:auto"> 재단 여백 ${p?.bleed ?? 0}mm</label>
         <button class="btn small" data-png="${n}">인쇄용 PNG 받기</button>`}</div></div><p class="amt">${nf(i.total)}원</p></li>`;
@@ -122,6 +126,8 @@ async function order(id, given) {
     e.target.disabled = true;
     try { order(id, await api(`/admin/orders/${o.id}/refund`, { reason })); } catch (x) { $('#saved').textContent = x.message; e.target.disabled = false; }
   });
+  for (const b of main.querySelectorAll('[data-more]')) b.onclick = async () => { b.disabled = true; try { order(id, await api(`/admin/orders/${o.id}/items/${b.dataset.more}/ai`, { add: 5 })); } catch (x) { $('#err').textContent = x.message; b.disabled = false; } };
+  for (const b of main.querySelectorAll('[data-link]')) b.onclick = async () => { const u = settings.siteUrl + b.dataset.link; try { await navigator.clipboard.writeText(u); b.textContent = '복사했습니다'; } catch { $('#err').textContent = u; } };
   for (const b of main.querySelectorAll('[data-png]')) b.onclick = async () => {
     const n = b.dataset.png, i = o.items[n], dpi = Number($(`[data-dpi="${n}"]`).value);
     const bleed = $(`[data-bleed="${n}"]`).checked ? settings.catalog.find(x => x.id === i.product_id).bleed : 0;
@@ -243,8 +249,8 @@ function prices(id) {
   show();
 }
 
-const HOOKS = { discord: ['discordUrl', '새 주문', '새 주문이 결제되면 알림'], discordInquiry: ['discordInquiryUrl', '문의', '새 문의가 들어오면 알림'], discordSignup: ['discordSignupUrl', '회원가입', '새 회원이 가입하면 알림'] };
-const KIND = { inquiry: '문의 디스코드', signup: '가입 디스코드', 'owner-paid': '사장님 메일', discord: '주문 디스코드', 'buyer-paid': '손님 주문 확인 메일', 'buyer-waiting': '손님 입금 안내 메일' };
+const HOOKS = { discord: ['discordUrl', '새 주문', '새 주문이 결제되거나 도안이 오면 알림'], discordInquiry: ['discordInquiryUrl', '문의', '새 문의가 들어오면 알림'], discordSignup: ['discordSignupUrl', '회원가입', '새 회원이 가입하면 알림'] };
+const KIND = { inquiry: '문의 디스코드', signup: '가입 디스코드', 'owner-paid': '사장님 메일', 'owner-design': '도안 도착 메일', design: '도안 도착 디스코드', discord: '주문 디스코드', 'buyer-paid': '손님 주문 확인 메일', 'buyer-waiting': '손님 입금 안내 메일' };
 async function notify(given, msg = '') {
   const { settings: s, shopEmail, log, preview } = given ?? await api('/admin/notify');
   const off = preview ? 'disabled' : '';
@@ -256,7 +262,7 @@ async function notify(given, msg = '') {
     <section class="card"><h2>디스코드</h2><p class="muted help">웹훅 주소는 디스코드에서 채널 편집 &gt; 연동 &gt; 웹후크 &gt; 새 웹후크 &gt; URL 복사로 가져옵니다. 채널마다 따로 만들 수 있습니다.</p>
       ${Object.entries(HOOKS).map(([k, [url, name, label]]) => { const has = s[`has${url[0].toUpperCase()}${url.slice(1)}`]; return `<h3 style="margin-top:36px">${name} ${state(has)}</h3>${chk(k, label)}${secret(url, has, `${name} 웹훅 주소`, 'https://discord.com/api/webhooks/...')}
       <button type="button" class="btn ghost small" data-test="${k}" ${has ? '' : 'disabled'}>${name} 시험 알림 보내기</button>`; }).join('')}</section>
-    <section class="card"><h2>메일 ${state(s.hasResendKey && s.mailFrom)}</h2>${chk('mailOwner', '새 주문이 결제되면 나에게 메일')}${chk('mailBuyer', '손님에게 주문 확인과 입금 안내 메일')}
+    <section class="card"><h2>메일 ${state(s.hasResendKey && s.mailFrom)}</h2>${chk('mailOwner', '새 주문이 결제되거나 도안이 오면 나에게 메일')}${chk('mailBuyer', '손님에게 주문 확인과 입금 안내 메일')}
       <label class="f">알림 받을 메일<input name="mailTo" type="email" value="${esc(s.mailTo)}" placeholder="${esc(shopEmail || 'me@example.com')}" ${off}></label><p class="muted help">비워 두면 상점 정보의 이메일로 갑니다.</p>
       <label class="f">보내는 메일 주소<input name="mailFrom" type="email" value="${esc(s.mailFrom)}" placeholder="order@onle.kr" ${off}></label><p class="muted help">Resend에 등록된 도메인의 주소여야 합니다. 손님이 답장하면 상점 정보의 이메일로 옵니다.</p>
       ${secret('resendKey', s.hasResendKey, 'Resend API 키', 're_...', 'resend.com &gt; API Keys에서 보내기 권한만 있는 키를 만들어 넣으세요.')}
@@ -297,6 +303,32 @@ function fees() {
     put({ shop: { ...settings.shop, shippingFee: num(f.shippingFee.value), freeShippingOver: num(f.freeShippingOver.value), discounts } }, fees);
   };
   publishOn(fees); lim();
+}
+
+// 결제 후 AI 디자인: 줄 횟수와 하루 한도, 연결 상태, 쓴 비용
+async function aiPage() {
+  const st = await api('/admin/ai'), s = settings.ai, usd = n => `$${n.toFixed(2)}`;
+  const n = (k, label, v, max, unit, help) => `<label class="f">${label}<span class="money2"><input name="${k}" type="text" inputmode="numeric" autocomplete="off" data-num data-max="${max}" required value="${nf(v)}"> ${unit}</span></label><p class="muted help">${help}</p>`;
+  main.innerHTML = `${head('AI 디자인', '손님이 결제한 뒤 OpenAI로 도안 그림을 만들 수 있는 횟수를 정합니다.')}${publishBox()}
+  <form id="af"><div class="ncols"><section class="card"><h2>제공 횟수</h2><label class="chk"><input type="checkbox" name="on" ${s.on ? 'checked' : ''}> 결제한 손님에게 AI 디자인 제공</label>
+      ${n('base', '상품마다 기본으로', s.base, 50, '회', `주문한 상품 한 줄마다 줍니다. 수량과는 관계없습니다. 추천은 ${defaultAi.base}회입니다.`)}
+      ${n('over', '금액이 큰 상품 기준', s.over, 100000000, '원', '한 줄의 금액이 이 금액 이상이면 아래 횟수를 더 줍니다.')}
+      ${n('more', '더 주는 횟수', s.more, 50, '회', '0이면 금액과 관계없이 기본 횟수만 줍니다.')}<p class="notice" id="aiEx"></p></section>
+    <section class="card"><h2>품질과 한도</h2><label class="f">그림 품질<select name="quality">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === s.quality ? 'selected' : ''}>${v}</option>`).join('')}</select></label><p class="muted help">높을수록 섬세하고 비용이 더 듭니다. ‘높음’은 가로 1,024~1,536px 그림 한 장에 약 $0.04~0.05이고, 더 큰 그림이나 사진을 함께 보낸 요청은 더 들 수 있습니다.</p>
+      ${n('daily', '하루에 만들 수 있는 그림', s.daily, 10000, '장', '모든 주문을 합친 수입니다. 갑자기 몰려도 비용이 넘치지 않게 막습니다.')}</section></div>
+    <div class="pbar"><button class="btn">저장</button><span id="saved" role="status"></span></div></form>
+  <section class="card"><h2>연결 상태 ${st.preview ? '' : `<span class="badge ${st.ready ? 'paid' : 'waiting'}">${st.ready ? '키 있음' : '키 없음'}</span>`}</h2>
+    ${st.preview ? '<p>둘러보기용이라 OpenAI에 연결하지 않고 예시 그림을 보여 줍니다. 실제 서버에서는 여기에 연결 상태와 쓴 비용이 나옵니다.</p>'
+      : `<p>${st.ready ? `모델 ${esc(st.model)}` : 'OpenAI 키가 없어 손님 화면에는 직접 만들기와 파일 올리기만 나옵니다.'}</p><button type="button" class="btn ghost small" id="aiTest" ${st.ready ? '' : 'disabled'}>연결 확인하기</button> <span id="aiSaid" role="status"></span>
+    <dl class="money"><dt>오늘 <small>${nf(st.today.done)}장</small></dt><dd>${usd(st.today.cost)}</dd><dt>이번 달 <small>${nf(st.month.done)}장${st.month.items ? `, 상품당 ${(st.month.done / st.month.items).toFixed(1)}장` : ''}</small></dt><dd>${usd(st.month.cost)}</dd></dl><p class="muted">OpenAI가 알려 준 사용량으로 계산한 값입니다. 실제 청구액은 OpenAI 화면에서 확인해 주세요.</p>
+    ${st.errors.length ? `<h3>최근 실패</h3><ul class="hints">${st.errors.map(x => `<li>${date(x.created)}, <a href="#orders/${x.order_id}">${x.order_id}</a>: ${esc(x.detail)}</li>`).join('')}</ul>` : ''}`}
+    <h3>켜는 방법</h3><ol class="num"><li>platform.openai.com에 가입하고 결제 수단을 등록합니다. ChatGPT 유료 구독과는 요금이 따로입니다.</li><li>API keys에서 키를 만들고, Limits에서 한 달 사용 한도를 정합니다.</li><li>서버의 .env 파일에 <b>OPENAI_API_KEY=</b> 뒤에 붙여 넣고 서버를 다시 켭니다. 키는 채팅이나 메일로 보내지 마세요.</li></ol></section>`;
+  const f = $('#af').elements, read = () => ({ on: f.on.checked, base: num(f.base.value), over: num(f.over.value), more: num(f.more.value), quality: f.quality.value, daily: num(f.daily.value) });
+  const ex = () => { const a = read(); $('#aiEx').textContent = a.on ? `예: 15,000원 상품 ${quotaOf(15000, a) || 0}회, 80,000원 상품 ${quotaOf(80000, a) || 0}회` : '끄면 새로 결제하는 주문부터 횟수를 주지 않습니다. 이미 받은 손님도 켤 때까지 쓸 수 없습니다.'; };
+  $('#af').oninput = ex; ex();
+  $('#af').onsubmit = async e => { e.preventDefault(); const a = read(); if (Object.values(a).some(Number.isNaN)) return ($('#saved').textContent = '빈칸을 채워 주세요.'); try { settings = await api('/admin/settings', { ai: a }, 'PUT'); await aiPage(); $('#saved').textContent = savedText(); } catch (x) { $('#saved').textContent = x.message; } };
+  $('#aiTest')?.addEventListener('click', async e => { const b = e.target; b.disabled = true; $('#aiSaid').textContent = '확인하는 중입니다.'; try { await api('/admin/ai/test', {}); $('#aiSaid').textContent = '키와 모델을 쓸 수 있습니다.'; } catch (x) { $('#aiSaid').textContent = x.message; } b.disabled = false; });
+  publishOn(aiPage);
 }
 
 // 검색엔진 최적화
@@ -343,7 +375,7 @@ function seoPage(id) {
 function shopInfo() {
   const s = settings.shop;
   const G = { '사업자 정보': [['name', '상호'], ['owner', '대표자'], ['bizNo', '사업자등록번호'], ['mailOrderNo', '통신판매업 신고번호'], ['address', '사업장 주소']], '연락처': [['phone', '전화'], ['email', '이메일']],
-    '배송과 약관': [['leadTime', '출고 안내', '예: 결제 후 영업일 기준 2~3일 안에 출고'], ['courier', '택배사', '개인정보처리방침에 표시됩니다'], ['hosting', '호스팅 업체', '화면 아래와 개인정보처리방침에 표시됩니다'], ['termsDate', '약관 시행일', '예: 2027년 1월 15일']] };
+    '배송과 약관': [['leadTime', '출고 안내', '예: 도안 확정 후 영업일 기준 2~3일 안에 출고'], ['courier', '택배사', '개인정보처리방침에 표시됩니다'], ['hosting', '호스팅 업체', '화면 아래와 개인정보처리방침에 표시됩니다'], ['termsDate', '약관 시행일', '예: 2027년 1월 15일']] };
   main.innerHTML = `${head('상점 정보', '쇼핑몰 아래쪽과 이용약관, 개인정보처리방침에 나오는 내용입니다.')}${publishBox()}
     <form id="sf" class="narrow">${Object.entries(G).map(([g, F]) => `<section class="card"><h2>${g}</h2>${F.map(([k, l, h]) => `<label class="f">${l}<input name="${k}" maxlength="200" value="${esc(s[k])}" ${h ? `placeholder="${h}"` : ''} ${k === 'name' ? 'required' : ''}></label>`).join('')}</section>`).join('')}
     <div class="pbar"><button class="btn">저장</button><span id="saved" role="status"></span></div></form>`;

@@ -1,6 +1,6 @@
-import { $, api, esc } from './common.js?v=95161223';
-import { nav as pv } from './nav.js?v=95161223';
-import { ask } from './runtime.js?v=95161223';
+import { $, api, esc } from './common.js?v=11020d15';
+import { nav as pv } from './nav.js?v=11020d15';
+import { ask } from './runtime.js?v=11020d15';
 
 export default async function () {
 const list = await api('/notices');
