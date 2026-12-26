@@ -56,10 +56,22 @@ export function openDb(dir) {
   for (const x of ['orders', 'designs']) {
     if (!db.prepare(`PRAGMA table_info(${x})`).all().some(c => c.name === 'member_id')) db.exec(`ALTER TABLE ${x} ADD COLUMN member_id INTEGER`);
   }
+  // 결제 후 디자인: 결제한 뒤에 도안을 만들 수 있게 주문마다 열쇠를 두고, 상품 줄마다 확정한 시각과 AI 횟수를 적습니다.
+  const col = (t, c, type) => { if (db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) return false; db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${type}`); return true; };
+  col('designs', 'item', 'TEXT');
+  if (col('orders', 'room_key', 'TEXT')) db.exec('UPDATE orders SET room_key = lower(hex(randomblob(24)))');
+  if (col('order_items', 'design_at', 'INTEGER')) db.exec('UPDATE order_items SET design_at = (SELECT created FROM orders WHERE id = order_id)'); // 예전 주문은 모두 도안이 있습니다.
+  col('order_items', 'ai_quota', 'INTEGER NOT NULL DEFAULT 0');
+  col('order_items', 'late', 'INTEGER NOT NULL DEFAULT 0'); // 1이면 결제한 뒤에 디자인하는 상품
+  db.exec(`CREATE TABLE IF NOT EXISTS ai_jobs (
+    id TEXT PRIMARY KEY, order_item_id INTEGER NOT NULL REFERENCES order_items(id) ON DELETE CASCADE, created INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending', -- pending | done | failed (실패는 횟수에 넣지 않습니다)
+    wish TEXT NOT NULL, url TEXT, error TEXT, detail TEXT, cost REAL NOT NULL DEFAULT 0);
+    UPDATE ai_jobs SET status = 'failed', error = '만드는 도중에 멈췄습니다. 다시 시도해 주세요.' WHERE status = 'pending';`);
   const ins = db.prepare('INSERT OR IGNORE INTO settings VALUES (?, ?)');
   // 데이터 폴더에 site.json이 있으면 미리보기 사이트에서 정한 단가와 설정으로 시작합니다. 이미 저장된 값은 건드리지 않습니다.
   const f = join(dir, 'site.json'), start = apply(basic(), existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
-  for (const k of ['catalog', 'shop', 'seo']) ins.run(k, JSON.stringify(start[k]));
+  for (const k of ['catalog', 'shop', 'seo', 'ai']) ins.run(k, JSON.stringify(start[k]));
   // 상품과 옵션 구성은 코드의 것을 따르고, 관리자가 고친 단가만 이어 씁니다.
   const saved = { ...basic(), catalog: JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'catalog'").get().value) };
   db.prepare("UPDATE settings SET value = ? WHERE key = 'catalog'").run(JSON.stringify(apply(basic(), { products: diff(saved, basic()).products }).catalog));

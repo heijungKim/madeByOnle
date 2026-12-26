@@ -1,14 +1,16 @@
 <!doctype html>
 <html lang="ko">
-<head><!--head--><title>직접 만들기 | {{shop}}</title>
-<link rel="stylesheet" href="/css/fonts.css"></head>
+<head><!--head--><title>디자인 방법 | {{shop}}</title></head>
 <body>
 <!--header-->
 <main>
-  <section class="makepage" id="make"><div class="pagehead"><h1>직접 만들기</h1><p>고르는 대로 미리보기와 금액이 바뀝니다.</p></div><div class="line center"><span class="ol">어디에 쓰시나요?</span><span id="places"></span></div><div id="maker"></div></section>
+  <section class="makepage" id="make"><div class="pagehead"><h1>디자인은 결제한 뒤에</h1><p>크기와 소재를 먼저 정해 결제하고, 주문한 크기 그대로 디자인합니다.</p></div>
+    <div class="twocol ways"><div id="wayAi"><h2>AI로 만들기</h2><p>원하는 그림을 글로 적으면 AI가 배경을 그려 줍니다. 마음에 드는 그림 위에 문구를 얹으면 됩니다.</p><p id="aiCount"></p></div>
+      <div><h2>직접 만들기</h2><p>준비된 배경이나 내 사진 위에 글자, 로고, QR, 장식을 놓아 완성합니다. 완성 모습을 보며 고칠 수 있습니다.</p></div>
+      <div><h2>완성 파일 올리기</h2><p>이미 만든 AI, PDF, PSD, 이미지 파일이 있으면 그대로 올려 주세요. 주문한 크기에 놓인 모습을 바로 보여 드립니다.</p></div></div>
+    <p class="acts2"><a class="btn" href="/category">제품 고르기</a> <a class="btn ghost" href="/order">주문한 상품 디자인하기</a></p></section>
   <section class="sand" id="material"><div class="sec"><h2>같은 글자도 소재에 따라 다릅니다</h2><div class="line center" id="matTabs"></div><ul class="matlist" id="mats"></ul></div></section>
 </main>
 <!--footer-->
-<script src="/vendor/fabric.min.js"></script>
 <script type="module" src="/js/make.js"></script>
 </body></html>

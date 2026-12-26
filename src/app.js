@@ -13,6 +13,10 @@ import { defaultCatalog } from './catalog.js';
 import { pageVars } from './vars.js';
 import { cleanDesign, cleanCatalog, cleanShop } from './validate.js';
 import { cleanSeo, keyOf, metaOf, headTags, sitemap } from '../public/js/seo.js';
+import { createAi, AiError } from './openai.js';
+import { cleanAi, quotaOf, sizeOf, promptOf } from '../public/js/ai.js';
+import { ITEMS } from '../public/js/items.js';
+import { seeThrough } from '../public/js/materials.js';
 import { summarize } from './summary.js';
 import { priceItem, shippingFee, sizeError, resolveOptions, ended, dim } from '../public/js/pricing.js';
 
@@ -48,6 +52,7 @@ function limiter(max, windowMs) {
 export function createApp(cfg) {
   const db = openDb(cfg.dataDir);
   const toss = cfg.payMode === 'toss' ? createToss({ secretKey: cfg.tossSecretKey, apiBase: cfg.tossApiBase }) : null;
+  const ai = cfg.ai?.apiKey ? createAi(cfg.ai) : null;
   const dir = (...p) => resolve(cfg.dataDir, ...p);
   const app = express();
   const notifier = createNotifier(db, { test: cfg.payMode !== 'toss' || /^test_/.test(cfg.tossSecretKey ?? ''), ...cfg.notify });
@@ -88,11 +93,13 @@ export function createApp(cfg) {
   const members = memberRoutes(app, db, { limiter, onSignup: notifier.signup, secureCookie: cfg.secureCookie });
 
   // ── 고객 API ──────────────────────────────────────────
+  const aiPublic = () => { const { on, base, over, more } = db.setting('ai'); return { on: on && !!ai, base, over, more }; };
   app.get('/api/config', (req, res) => {
     const s = db.setting('shop');
     res.json({
       catalog: db.setting('catalog'),
       shop: { name: s.name, phone: s.phone, leadTime: s.leadTime, shippingFee: s.shippingFee, freeShippingOver: s.freeShippingOver, discounts: s.discounts },
+      ai: aiPublic(),
       payMode: cfg.payMode, tossClientKey: cfg.payMode === 'toss' ? cfg.tossClientKey : null,
     });
   });
@@ -132,18 +139,20 @@ export function createApp(cfg) {
   const pngOf = v => { const b = Buffer.from(String(v ?? '').replace(/^data:image\/png;base64,/, ''), 'base64'); return b.length >= 100 && b.length <= 4 * 2 ** 20 && b.readUInt32BE(0) === 0x89504e47 ? b : null; };
   const seen = id => existsSync(dir('previews', `${id}.png`));
   // 저장된 디자인은 수정되지 않습니다. 편집하면 새 디자인이 생기므로 이미 주문한 도안은 바뀌지 않습니다.
-  app.post('/api/designs', limiter(120, 10 * 60_000), async (req, res) => {
-    const { productId, w, h, options, note = '', json, fileId, preview } = req.body ?? {};
+  // later: 결제한 뒤에 디자인할 상품. 크기와 옵션만 정해 두고 도안은 비워 둡니다.
+  app.post('/api/designs', limiter(120, 10 * 60_000), async (req, res) => res.json({ id: await storeDesign(req, req.body ?? {}) }));
+  async function storeDesign(req, { productId, w, h, options, note = '', json, fileId, preview, later = false, item, bought = false }) {
     const p = db.setting('catalog').find(x => x.id === productId);
     if (!p) throw new Bad('상품을 선택해 주세요.');
     const err = sizeError(p, w, h);
     if (err) throw new Bad(err);
-    const gone = ended(p, options);
+    const gone = !bought && ended(p, options);
     if (gone) throw new Bad(`‘${gone}’은(는) 지금 판매하지 않습니다. 다른 것을 골라 주세요.`);
     const picked = Object.fromEntries(resolveOptions(p, options).map(o => [o.key, o.choice.id]));
     const id = randomUUID();
     let clean = null, file = null;
-    if (fileId) {
+    if (later === true) { if (p.goods) throw new Bad('디자인이 필요 없는 상품입니다.'); }
+    else if (fileId) {
       file = db.prepare('SELECT id FROM files WHERE id = ?').get(String(fileId));
       if (!file) throw new Bad('올린 파일을 찾을 수 없습니다. 다시 올려 주세요.');
       const png = pngOf(preview); if (png) await writeFile(dir('previews', `${id}.png`), png); // 미리볼 수 없는 형식이면 그림 없이 받습니다.
@@ -153,15 +162,15 @@ export function createApp(cfg) {
       const png = pngOf(preview); if (!png) throw new Bad('미리보기 이미지를 만들지 못했습니다.');
       await writeFile(dir('previews', `${id}.png`), png);
     }
-    db.prepare('INSERT INTO designs (id, product_id, w, h, options, note, json, file_id, created, member_id) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id, p.id, w, h, JSON.stringify(picked),
-      String(note).slice(0, 1000), clean && JSON.stringify(clean), file?.id ?? null, Date.now(), members.current(req)?.id ?? null);
-    res.json({ id });
-  });
+    db.prepare('INSERT INTO designs (id, product_id, w, h, options, note, json, file_id, created, member_id, item) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id, p.id, w, h, JSON.stringify(picked),
+      String(note).slice(0, 1000), clean && JSON.stringify(clean), file?.id ?? null, Date.now(), members.current(req)?.id ?? null, ITEMS.some(i => i.id === item && i.product === p.id) ? item : null);
+    return id;
+  }
 
   const getDesign = id => {
     const d = UUID.test(id) && db.prepare('SELECT d.*, f.name file_name FROM designs d LEFT JOIN files f ON f.id = d.file_id WHERE d.id = ?').get(id);
     if (!d) throw new Bad('디자인을 찾을 수 없습니다.', 404);
-    return { id: d.id, productId: d.product_id, w: d.w, h: d.h, options: JSON.parse(d.options), note: d.note, json: d.json && JSON.parse(d.json), fileId: d.file_id, fileName: d.file_name, hasPreview: seen(d.id) };
+    return { id: d.id, productId: d.product_id, w: d.w, h: d.h, options: JSON.parse(d.options), note: d.note, json: d.json && JSON.parse(d.json), fileId: d.file_id, fileName: d.file_name, hasPreview: seen(d.id), item: d.item };
   };
   app.get('/api/designs/:id', (req, res) => res.json(getDesign(req.params.id)));
   app.get('/api/designs/:id/preview.png', (req, res) => {
@@ -179,7 +188,7 @@ export function createApp(cfg) {
       const p = catalog.find(x => x.id === d.productId);
       if (!p) throw new Bad('판매가 끝난 상품이 있습니다.');
       const price = priceItem(p, { w: d.w, h: d.h, options: d.options, qty: it.qty }, shop);
-      return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: d.hasPreview, qty: it.qty, ...price };
+      return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: d.hasPreview, item: d.item, later: !d.json && !d.fileId, qty: it.qty, ...price };
     });
     const itemsTotal = lines.reduce((s, l) => s + l.total, 0);
     const fee = shippingFee(itemsTotal, method, shop);
@@ -201,23 +210,25 @@ export function createApp(cfg) {
     if (b.expectedAmount !== q.amount) throw new Bad('가격이 바뀌었습니다. 새 금액을 확인한 뒤 다시 결제해 주세요.', 409);
     const id = newOrderId();
     db.tx(() => {
-      db.prepare(`INSERT INTO orders (id, created, name, phone, email, method, zip, addr1, addr2, memo, items_total, shipping_fee, amount, member_id)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, Date.now(), o.name, o.phone, o.email, b.method, o.zip, o.addr1, o.addr2, o.memo, q.itemsTotal, q.shippingFee, q.amount, members.current(req)?.id ?? null);
-      const ins = db.prepare('INSERT INTO order_items (order_id, design_id, product_name, option_text, qty, unit, rate, total) VALUES (?,?,?,?,?,?,?,?)');
-      for (const l of q.lines) ins.run(id, l.designId, l.productName, l.optionText, l.qty, l.unit, l.rate, l.total);
+      db.prepare(`INSERT INTO orders (id, created, name, phone, email, method, zip, addr1, addr2, memo, items_total, shipping_fee, amount, member_id, room_key)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, Date.now(), o.name, o.phone, o.email, b.method, o.zip, o.addr1, o.addr2, o.memo, q.itemsTotal, q.shippingFee, q.amount, members.current(req)?.id ?? null, randomBytes(24).toString('hex'));
+      const conf = db.setting('ai');
+      const ins = db.prepare('INSERT INTO order_items (order_id, design_id, product_name, option_text, qty, unit, rate, total, design_at, ai_quota, late) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+      for (const l of q.lines) ins.run(id, l.designId, l.productName, l.optionText, l.qty, l.unit, l.rate, l.total, l.later ? null : Date.now(), l.later ? quotaOf(l.total, conf) : 0, l.later ? 1 : 0);
     });
     const name = `${q.lines[0].productName} ${dim(q.lines[0].w, q.lines[0].h)}`.trim() + (q.lines.length > 1 ? ` 외 ${q.lines.length - 1}건` : '');
     res.json({ orderId: id, orderName: name, amount: q.amount });
   });
 
   const orderRow = id => db.prepare('SELECT * FROM orders WHERE id = ?').get(String(id ?? ''));
-  const orderItems = id => db.prepare(`SELECT i.*, d.product_id, d.w, d.h, d.note, d.options, d.file_id, f.name file_name, f.size file_size
+  const orderItems = id => db.prepare(`SELECT i.*, d.product_id, d.w, d.h, d.note, d.options, d.file_id, d.item, (SELECT count(*) FROM ai_jobs j WHERE j.order_item_id = i.id AND j.status != 'failed') ai_used, f.name file_name, f.size file_size
     FROM order_items i JOIN designs d ON d.id = i.design_id LEFT JOIN files f ON f.id = d.file_id WHERE i.order_id = ? ORDER BY i.id`).all(id).map(i => ({ ...i, hasPreview: seen(i.design_id) }));
+  const canEdit = (o, i) => o.pay_status === 'paid' && o.work_status === 'received' && (i.design_at === null || !!i.late); // 제작 준비를 시작하면 도안을 바꿀 수 없습니다.
   const publicOrder = o => ({
     id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '),
     itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount,
-    payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, vbank: o.vbank && JSON.parse(o.vbank), tracking: o.tracking,
-    items: orderItems(o.id).map(i => ({ designId: i.design_id, productName: i.product_name, optionText: i.option_text, w: i.w, h: i.h, qty: i.qty, total: i.total, fileName: i.file_name, hasPreview: i.hasPreview })),
+    payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, vbank: o.vbank && JSON.parse(o.vbank), tracking: o.tracking, key: o.room_key,
+    items: orderItems(o.id).map(i => ({ id: i.id, item: i.item, todo: i.design_at === null, open: canEdit(o, i), designId: i.design_id, productName: i.product_name, optionText: i.option_text, w: i.w, h: i.h, qty: i.qty, total: i.total, fileName: i.file_name, hasPreview: i.hasPreview })),
   });
 
   function applyPayment(o, pay) {
@@ -274,10 +285,78 @@ export function createApp(cfg) {
     res.json(publicOrder(o));
   });
 
+  // ── 결제 후 디자인 ────────────────────────────────────
+  // 주문번호와 연락처(또는 결제 직후)를 확인한 사람에게만 주는 열쇠(room_key)로 들어옵니다.
+  const byKey = (id, key) => { const o = orderRow(id); if (!o || o.pay_status === 'ready' || !o.room_key || typeof key !== 'string' || !same(o.room_key, key)) throw new Bad('주문을 찾을 수 없습니다. 주문 조회에서 다시 들어와 주세요.', 404); return o; };
+  const roomOf = (req, key) => {
+    const o = byKey(req.params.order, key), i = orderItems(o.id).find(x => x.id === Number(req.params.item));
+    if (!i) throw new Bad('주문한 상품을 찾을 수 없습니다.', 404);
+    return [o, i];
+  };
+  const mustOpen = (o, i) => {
+    if (o.pay_status !== 'paid') throw new Bad(o.pay_status === 'waiting' ? '입금이 확인되면 디자인할 수 있습니다.' : '취소된 주문입니다.', 409);
+    if (!canEdit(o, i)) throw new Bad('제작 준비를 시작해 도안을 바꿀 수 없습니다. 급하면 전화로 알려 주세요.', 409);
+  };
+  const jobs = id => db.prepare('SELECT id, status, wish, url, error, created FROM ai_jobs WHERE order_item_id = ? ORDER BY created DESC, rowid DESC LIMIT 60').all(id);
+  const roomView = (o, i) => ({
+    orderId: o.id, itemId: i.id, payStatus: o.pay_status, open: canEdit(o, i), todo: i.design_at === null, productId: i.product_id, productName: i.product_name, optionText: i.option_text, w: i.w, h: i.h, options: JSON.parse(i.options), qty: i.qty, item: i.item,
+    design: i.design_at === null ? null : getDesign(i.design_id), ai: { on: aiPublic().on && i.ai_quota > 0, quota: i.ai_quota, used: i.ai_used, jobs: jobs(i.id) },
+    others: orderItems(o.id).filter(x => x.id !== i.id && x.design_at === null).length,
+  });
+  app.get('/api/room/:order', limiter(120, 10 * 60_000), (req, res) => res.json(publicOrder(byKey(req.params.order, req.query.key))));
+  app.get('/api/room/:order/:item', (req, res) => res.json(roomView(...roomOf(req, req.query.key))));
+  app.post('/api/room/:order/:item/design', limiter(60, 10 * 60_000), async (req, res) => {
+    const b = req.body ?? {}, [o, i] = roomOf(req, b.key); mustOpen(o, i);
+    // 크기와 옵션은 결제한 그대로 씁니다. 판매가 끝난 옵션이어도 이미 결제한 주문은 받습니다.
+    const id = await storeDesign(req, { productId: i.product_id, w: i.w, h: i.h, options: JSON.parse(i.options), note: b.note, json: b.json, fileId: b.fileId, preview: b.preview, item: i.item, bought: true });
+    mustOpen(...roomOf(req, b.key)); // 저장하는 사이 제작이 시작됐을 수 있습니다.
+    db.prepare('UPDATE order_items SET design_id = ?, design_at = ? WHERE id = ?').run(id, Date.now(), i.id);
+    const left = orderItems(o.id).filter(x => x.design_at === null);
+    if (!left.length) notifier.designed(o.id);
+    res.json({ left: left.length, next: left[0]?.id ?? null });
+  });
+
+  const UP = /^\/uploads\/([0-9a-f-]{36}\.(png|jpg|webp))$/, TYPE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+  const today = () => Math.floor((Date.now() + 9 * 3600_000) / DAY) * DAY - 9 * 3600_000;
+  const working = new Set(); app.locals.aiWorking = working;
+  app.post('/api/room/:order/:item/ai', limiter(30, 10 * 60_000), async (req, res) => {
+    const b = req.body ?? {}, [o, i] = roomOf(req, b.key), conf = db.setting('ai'); mustOpen(o, i);
+    if (!ai || !conf.on) throw new Bad('지금은 AI 디자인을 쓸 수 없습니다.', 503);
+    const wish = String(b.wish ?? '').trim().slice(0, 1000), mood = String(b.mood ?? '').trim().slice(0, 50);
+    if (wish.length < 2) throw new Bad('어떤 그림을 원하는지 적어 주세요.');
+    const from = b.from ? db.prepare("SELECT url FROM ai_jobs WHERE id = ? AND order_item_id = ? AND status = 'done'").get(String(b.from), i.id) : null;
+    if (b.from && !from) throw new Bad('고칠 그림을 찾을 수 없습니다.');
+    const files = [from?.url, b.ref].filter(Boolean).map(u => UP.exec(String(u)));
+    if (files.includes(null)) throw new Bad('참고 사진을 다시 올려 주세요.');
+    const images = await Promise.all(files.map(async m => ({ data: await readFile(dir('uploads', m[1])).catch(() => { throw new Bad('사진을 찾을 수 없습니다. 다시 올려 주세요.'); }), type: TYPE[m[2]] })));
+    if (images.some(x => x.data.length > 20 * 2 ** 20)) throw new Bad('참고 사진은 20MB까지 쓸 수 있습니다.');
+    // 여기부터 기록까지는 끊기지 않고 이어지므로 동시에 눌러도 횟수를 넘지 않습니다.
+    const now = db.prepare("SELECT count(*) n, coalesce(sum(status = 'pending'), 0) busy FROM ai_jobs WHERE order_item_id = ? AND status != 'failed'").get(i.id);
+    const { ai_quota } = db.prepare('SELECT ai_quota FROM order_items WHERE id = ?').get(i.id);
+    if (now.busy) throw new Bad('지금 만들고 있는 그림이 있습니다. 끝난 뒤 다시 눌러 주세요.', 409);
+    if (now.n >= ai_quota) throw new Bad('제공한 횟수를 모두 썼습니다. 만든 그림으로 디자인하거나 문의해 주세요.', 409);
+    if (db.prepare("SELECT count(*) n FROM ai_jobs WHERE created >= ? AND status != 'failed'").get(today()).n >= conf.daily) throw new Bad('오늘 준비한 AI 디자인이 모두 쓰였습니다. 내일 다시 이용하거나 직접 디자인해 주세요.', 503);
+    const id = randomUUID(), options = JSON.parse(i.options), p = db.setting('catalog').find(x => x.id === i.product_id), clear = seeThrough(p.id, options), { size, keep } = sizeOf(i.w, i.h, p.minDpi);
+    db.prepare('INSERT INTO ai_jobs (id, order_item_id, created, wish) VALUES (?,?,?,?)').run(id, i.id, Date.now(), wish);
+    // 1~2분 걸리므로 먼저 답하고, 화면은 GET /api/room으로 결과를 확인합니다.
+    const work = (async () => {
+      try {
+        const r = await ai.draw({ prompt: promptOf({ product: p.name, w: i.w, h: i.h, wish, mood, clear, keep, fix: !!from, ref: !!b.ref }), size, quality: conf.quality, clear, images, who: createHash('sha256').update(`order:${o.id}`).digest('hex') });
+        await writeFile(dir('uploads', `${id}.${r.ext}`), r.img);
+        db.prepare("UPDATE ai_jobs SET status = 'done', url = ?, cost = ? WHERE id = ?").run(`/uploads/${id}.${r.ext}`, r.cost, id);
+      } catch (e) {
+        console.error('[AI 디자인 실패]', o.id, e.detail || e.message);
+        db.prepare("UPDATE ai_jobs SET status = 'failed', error = ?, detail = ? WHERE id = ?").run(e instanceof AiError ? e.message : '그림을 만들지 못했습니다. 다시 시도해 주세요.', String(e.detail || e.message).slice(0, 300), id);
+      }
+    })().catch(e => console.error('[AI 디자인 기록 실패]', e)).finally(() => working.delete(work));
+    working.add(work);
+    res.json(roomView(...roomOf(req, b.key)));
+  });
+
   app.get('/api/my/orders', (req, res) => res.json(db.prepare("SELECT * FROM orders WHERE member_id = ? AND pay_status != 'ready' ORDER BY created DESC LIMIT 200").all(members.need(req).id).map(publicOrder)));
   app.get('/api/my/designs', (req, res) => {
     const names = Object.fromEntries(db.setting('catalog').map(p => [p.id, p.name]));
-    res.json(db.prepare('SELECT d.*, f.name file_name FROM designs d LEFT JOIN files f ON f.id = d.file_id WHERE d.member_id = ? ORDER BY d.created DESC LIMIT 60').all(members.need(req).id)
+    res.json(db.prepare('SELECT d.*, f.name file_name FROM designs d LEFT JOIN files f ON f.id = d.file_id WHERE d.member_id = ? AND (d.json IS NOT NULL OR d.file_id IS NOT NULL) ORDER BY d.created DESC LIMIT 60').all(members.need(req).id)
       .map(d => ({ designId: d.id, productName: names[d.product_id] ?? d.product_id, w: d.w, h: d.h, fileName: d.file_name, hasPreview: seen(d.id), created: d.created })));
   });
 
@@ -317,20 +396,22 @@ export function createApp(cfg) {
   });
   admin.get('/orders', (req, res) => {
     res.json(db.prepare(`SELECT o.id, o.created, o.name, o.phone, o.method, o.amount, o.pay_status, o.work_status,
+      (SELECT count(*) FROM order_items WHERE order_id = o.id AND design_at IS NULL) todo,
       (SELECT group_concat(product_name || ' ' || qty || '개', ', ') FROM order_items WHERE order_id = o.id) summary
       FROM orders o WHERE ? OR o.pay_status != 'ready' ORDER BY o.created DESC LIMIT 500`).all(req.query.all === '1' ? 1 : 0));
   });
   const fullOrder = id => {
     const o = orderRow(id);
     if (!o) throw new Bad('주문을 찾을 수 없습니다.', 404);
-    const { pay_secret, ...rest } = o;
-    return { ...rest, vbank: o.vbank && JSON.parse(o.vbank), items: orderItems(o.id) };
+    const { pay_secret, room_key, ...rest } = o;
+    return { ...rest, vbank: o.vbank && JSON.parse(o.vbank), items: orderItems(o.id).map(i => ({ ...i, todo: i.design_at === null, room: canEdit(o, i) ? `/design?order=${o.id}&item=${i.id}&key=${o.room_key}` : '' })) };
   };
   admin.get('/orders/:id', (req, res) => res.json(fullOrder(req.params.id)));
   admin.patch('/orders/:id', (req, res) => {
-    fullOrder(req.params.id);
+    const now = fullOrder(req.params.id);
     const { workStatus, tracking, adminMemo } = req.body ?? {};
     if (!WORK.includes(workStatus)) throw new Bad('제작 상태를 선택해 주세요.');
+    if (workStatus !== 'received' && now.items.some(i => i.todo)) throw new Bad('손님이 아직 디자인하지 않은 상품이 있습니다. 도안을 받은 뒤 상태를 바꿔 주세요.', 409);
     db.prepare('UPDATE orders SET work_status = ?, tracking = ?, admin_memo = ? WHERE id = ?')
       .run(workStatus, String(tracking ?? '').slice(0, 100), String(adminMemo ?? '').slice(0, 2000), req.params.id);
     res.json(fullOrder(req.params.id));
@@ -348,6 +429,22 @@ export function createApp(cfg) {
     }
     db.prepare("UPDATE orders SET pay_status = 'canceled' WHERE id = ?").run(o.id);
     res.json(fullOrder(o.id));
+  });
+  // 횟수를 더 줍니다(전화로 부탁받았을 때).
+  admin.post('/orders/:id/items/:item/ai', (req, res) => {
+    const n = req.body?.add; if (!Number.isInteger(n) || n < 1 || n > 20) throw new Bad('더 줄 횟수를 확인해 주세요.');
+    if (!db.prepare('UPDATE order_items SET ai_quota = ai_quota + ? WHERE id = ? AND order_id = ?').run(n, Number(req.params.item) || 0, req.params.id).changes) throw new Bad('주문한 상품을 찾을 수 없습니다.', 404);
+    res.json(fullOrder(req.params.id));
+  });
+  admin.get('/ai', (req, res) => {
+    const d = new Date(Date.now() + 9 * 3600_000), month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 9 * 3600_000;
+    const sum = t => db.prepare("SELECT coalesce(sum(status = 'done'), 0) done, coalesce(sum(status = 'failed'), 0) failed, coalesce(sum(cost), 0) cost, count(DISTINCT CASE WHEN status = 'done' THEN order_item_id END) items FROM ai_jobs WHERE created >= ?").get(t);
+    res.json({ ready: !!ai, model: ai?.model ?? '', today: sum(today()), month: sum(month), errors: db.prepare("SELECT j.created, j.detail, i.order_id FROM ai_jobs j JOIN order_items i ON i.id = j.order_item_id WHERE j.status = 'failed' ORDER BY j.created DESC LIMIT 5").all() });
+  });
+  admin.post('/ai/test', limiter(20, 10 * 60_000), async (req, res) => {
+    if (!ai) throw new Bad('서버의 .env 파일에 OPENAI_API_KEY를 먼저 넣어 주세요.');
+    try { await ai.check(); } catch (e) { throw new Bad(`연결하지 못했습니다. ${e.detail || e.message}`, 502); }
+    res.json({ ok: true });
   });
   members.admin(admin);
   admin.get('/inquiries', (req, res) => res.json(db.prepare('SELECT * FROM inquiries ORDER BY created DESC LIMIT 300').all()));
@@ -370,13 +467,14 @@ export function createApp(cfg) {
     if (!f) throw new Bad('파일을 찾을 수 없습니다.', 404);
     res.download(f.id, f.name, { root: dir('files'), headers: { 'Content-Type': 'application/octet-stream' } });
   });
-  const allSettings = req => ({ catalog: db.setting('catalog'), shop: db.setting('shop'), seo: db.setting('seo'), siteUrl: baseUrl(req), market: defaultCatalog });
+  const allSettings = req => ({ catalog: db.setting('catalog'), shop: db.setting('shop'), seo: db.setting('seo'), ai: db.setting('ai'), siteUrl: baseUrl(req), market: defaultCatalog });
   admin.get('/settings', (req, res) => res.json(allSettings(req)));
-  admin.get('/summary', (req, res) => res.json(summarize(db.prepare("SELECT created, amount, pay_status, work_status FROM orders WHERE pay_status != 'ready'").all(), db.prepare('SELECT COUNT(*) n FROM inquiries WHERE done = 0').get().n)));
+  admin.get('/summary', (req, res) => res.json(summarize(db.prepare("SELECT created, amount, pay_status, work_status, (SELECT count(*) FROM order_items WHERE order_id = orders.id AND design_at IS NULL) todo FROM orders WHERE pay_status != 'ready'").all(), db.prepare('SELECT COUNT(*) n FROM inquiries WHERE done = 0').get().n)));
   admin.put('/settings', (req, res) => {
     if (req.body?.catalog) db.saveSetting('catalog', cleanCatalog(req.body.catalog, db.setting('catalog')));
     if (req.body?.shop) db.saveSetting('shop', cleanShop(req.body.shop));
     if (req.body?.seo) db.saveSetting('seo', cleanSeo(req.body.seo));
+    if (req.body?.ai) db.saveSetting('ai', cleanAi(req.body.ai));
     res.json(allSettings(req));
   });
 

@@ -4,6 +4,7 @@ import { cleanCatalog, cleanShop } from './validate.js';
 import { priceItem, shippingFee, sizeError, resolveOptions, ended } from './pricing.js';
 import { basic, diff, count, apply } from './site.js';
 import { cleanSeo } from './seo.js';
+import { cleanAi, quotaOf } from './ai.js';
 import { summarize } from './summary.js';
 
 const uuid = () => crypto.randomUUID();
@@ -24,7 +25,7 @@ const save = async () => {
 };
 // 사이트에 적용된 값: 기본값에 site.json을 덮어쓴 것. 모든 손님이 같은 값을 봅니다.
 const SITE_FILE = 'https://github.com/heijungKim/madeByOnle/edit/gh-pages/site.json';
-const KEYS = ['catalog', 'shop', 'seo'], pick = v => copy(Object.fromEntries(KEYS.map(k => [k, v[k]])));
+const KEYS = ['catalog', 'shop', 'seo', 'ai'], pick = v => copy(Object.fromEntries(KEYS.map(k => [k, v[k]])));
 const loadSite = async () => {
   try { const r = await fetch('./site.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) }); if (r.ok) return apply(basic(), await r.json()); } catch { /* 파일이 없거나 깨졌으면 기본값 */ }
   return basic();
@@ -39,6 +40,8 @@ export const ready = (async () => {
   Object.assign(state, apply(copy(site), mine), { site, priceV: 3 });
   for (const d of Object.values(state.designs)) if (d.productId === 'wide') d.productId = 'banner'; // 장폭은 현수막에 합쳤습니다
   for (const d of Object.values(state.designs)) if (d.options?.hole === 'led') d.options.hole = 'none';
+  // 결제 후 디자인으로 바뀌기 전에 이 기기에서 해 본 주문은 모두 도안이 있습니다.
+  for (const o of state.orders) { o.key ??= uuid(); o.lines.forEach((l, n) => { l.id ??= n + 1; l.todo ??= false; l.quota ??= 0; l.jobs ??= []; }); }
   if (old) await save();
 })();
 export const seo = () => state.seo;
@@ -52,14 +55,17 @@ function quote({ items, method }) {
   if (!items?.length) bad('장바구니가 비어 있습니다.');
   const lines = items.map(it => {
     const d = find(it.designId), p = state.catalog.find(x => x.id === d.productId);
-    return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: !!d.preview, qty: it.qty, ...priceItem(p, { ...d, qty: it.qty }, state.shop) };
+    return { designId: d.id, productName: p.name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: !!d.preview, item: d.item, later: d.later, qty: it.qty, ...priceItem(p, { ...d, qty: it.qty }, state.shop) };
   });
   const itemsTotal = lines.reduce((s, l) => s + l.total, 0), fee = shippingFee(itemsTotal, method, state.shop);
   return { lines, itemsTotal, shippingFee: fee, amount: itemsTotal + fee };
 }
 const order = id => state.orders.find(o => o.id === id) ?? bad('주문을 찾을 수 없습니다.', 404);
-const publicOrder = o => ({ id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '), itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount, payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, tracking: o.tracking, items: o.lines });
-const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize, hasPreview: !!d.preview }; }) });
+const canEdit = (o, l) => o.pay_status === 'paid' && o.work_status === 'received' && (l.todo || !!l.late);
+const usedOf = l => l.jobs.filter(j => j.status !== 'failed').length;
+const publicOrder = o => ({ id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '), itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount, payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, tracking: o.tracking, key: o.key, items: o.lines.map(l => ({ ...l, open: canEdit(o, l) })) });
+const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize, hasPreview: !!d.preview, ai_used: usedOf(l), ai_quota: l.quota, room: canEdit(o, l) ? `/design?order=${o.id}&item=${l.id}&key=${o.key}` : '' }; }) });
+const SAMPLES = ['dune', 'sea', 'mist', 'stone', 'linen', 'char'].map(n => `./img/d-${n}.jpg`); // 실제 AI 대신 보여 주는 예시 그림
 
 // 비밀번호는 미리보기에서도 알아볼 수 없게 바꿔 이 브라우저에만 둡니다.
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('preview:' + s)))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -82,7 +88,7 @@ export async function api(path, b, method = b ? 'POST' : 'GET') {
 }
 function handle([path, query], b, method) {
   let m;
-  if (path === '/config') return { catalog: state.catalog, shop: state.shop, payMode: 'demo' };
+  if (path === '/config') return { catalog: state.catalog, shop: state.shop, ai: { ...state.ai, sample: true }, payMode: 'demo' };
   if (path === '/me' && method === 'GET') { const u = self(); if (!u) return { member: null }; const { pass, ...rest } = u; return { member: rest }; }
   if (path === '/me') { Object.assign(need(), info(b)); return { ok: true }; }
   if (path === '/signup') {
@@ -103,17 +109,36 @@ function handle([path, query], b, method) {
   if (path === '/me/leave') { const u = need(); if (u.pass !== b.password) bad('비밀번호가 맞지 않습니다.'); state.members = state.members.filter(x => x !== u); state.me = null; return { ok: true }; }
   if (path === '/reset') { const u = state.members.find(x => x.id === state.resets[b.token]) ?? bad('만료되었거나 이미 사용한 주소입니다. 재설정을 다시 요청해 주세요.'); u.pass = b.password; delete state.resets[b.token]; return { ok: true }; }
   if (path === '/my/orders') { const u = need(); return state.orders.filter(o => o.member === u.id && o.pay_status !== 'ready').map(publicOrder); }
-  if (path === '/my/designs') { const u = need(); return Object.values(state.designs).filter(d => d.member === u.id).reverse().map(d => ({ designId: d.id, productName: state.catalog.find(p => p.id === d.productId).name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: !!d.preview, created: d.created })); }
+  if (path === '/my/designs') { const u = need(); return Object.values(state.designs).filter(d => d.member === u.id && !d.later).reverse().map(d => ({ designId: d.id, productName: state.catalog.find(p => p.id === d.productId).name, w: d.w, h: d.h, fileName: d.fileName, hasPreview: !!d.preview, created: d.created })); }
   if (path === '/admin/members') return state.members.map(({ pass, ...u }) => ({ ...u, orders: state.orders.filter(o => o.member === u.id && o.pay_status === 'paid').length }));
   if ((m = /^\/admin\/members\/(.+)\/reset$/.exec(path))) { const k = uuid(); state.resets[k] = m[1]; return { path: `/reset?token=${k}` }; }
+  if ((m = /^\/room\/([\w-]+)(?:\/(\d+)(\/design|\/ai)?)?$/.exec(path))) {
+    const o = state.orders.find(x => x.id === m[1] && x.pay_status !== 'ready' && x.key === (b?.key ?? new URLSearchParams(query).get('key'))) ?? bad('주문을 찾을 수 없습니다. 주문 조회에서 다시 들어와 주세요.', 404);
+    if (!m[2]) return publicOrder(o);
+    const l = o.lines.find(x => x.id === Number(m[2])) ?? bad('주문한 상품을 찾을 수 없습니다.', 404), d = find(l.designId);
+    const view = () => ({ orderId: o.id, itemId: l.id, payStatus: o.pay_status, open: canEdit(o, l), todo: l.todo, productId: d.productId, productName: l.productName, optionText: l.optionText, w: l.w, h: l.h, options: d.options, qty: l.qty, item: l.item,
+      design: l.todo ? null : { ...find(l.designId), hasPreview: !!find(l.designId).preview }, ai: { on: state.ai.on && l.quota > 0, quota: l.quota, used: usedOf(l), jobs: l.jobs, sample: true } });
+    for (const j of l.jobs) if (j.status === 'pending' && Date.now() - j.created > 4000) { Object.assign(j, { status: 'done', url: SAMPLES[(l.jobs.length - 1) % SAMPLES.length] }); save(); }
+    if (method === 'GET') return view();
+    if (!canEdit(o, l)) bad('제작 준비를 시작해 도안을 바꿀 수 없습니다.', 409);
+    if (m[3] === '/ai') {
+      if (String(b.wish ?? '').trim().length < 2) bad('어떤 그림을 원하는지 적어 주세요.');
+      if (l.jobs.some(j => j.status === 'pending')) bad('지금 만들고 있는 그림이 있습니다. 끝난 뒤 다시 눌러 주세요.', 409);
+      if (usedOf(l) >= l.quota) bad('제공한 횟수를 모두 썼습니다. 만든 그림으로 디자인하거나 문의해 주세요.', 409);
+      l.jobs.unshift({ id: uuid(), status: 'pending', wish: b.wish.trim(), url: null, error: null, created: Date.now() }); return view();
+    }
+    const { id } = handle(['/designs'], { ...b, productId: d.productId, w: d.w, h: d.h, options: d.options, item: l.item, bought: true }, 'POST');
+    const nd = find(id); Object.assign(l, { designId: id, todo: false, later: false, fileName: nd.fileName, hasPreview: !!nd.preview });
+    const left = o.lines.filter(x => x.todo); return { left: left.length, next: left[0]?.id ?? null };
+  }
   if (path === '/designs') {
     const p = state.catalog.find(x => x.id === b.productId), err = sizeError(p, b.w, b.h);
     if (err) bad(err);
-    const gone = ended(p, b.options);
+    const gone = !b.bought && ended(p, b.options);
     if (gone) bad(`‘${gone}’은(는) 지금 판매하지 않습니다. 다른 것을 골라 주세요.`);
     resolveOptions(p, b.options);
     const f = state.files[b.fileId], id = uuid();
-    state.designs[id] = { id, productId: p.id, w: b.w, h: b.h, options: b.options, note: b.note ?? '', json: b.json ?? null, preview: b.preview, fileId: f?.id ?? null, fileName: f?.name ?? null, fileSize: f?.size, member: state.me, created: Date.now() };
+    state.designs[id] = { id, productId: p.id, w: b.w, h: b.h, options: b.options, note: b.note ?? '', json: b.json ?? null, preview: b.preview, fileId: f?.id ?? null, fileName: f?.name ?? null, fileSize: f?.size, item: b.item, later: b.later === true, member: state.me, created: Date.now() };
     return { id };
   }
   if ((m = /^\/designs\/([\w-]+)$/.exec(path))) { const d = find(m[1]); return { ...d, hasPreview: !!d.preview }; }
@@ -128,7 +153,7 @@ function handle([path, query], b, method) {
     if (b.expectedAmount !== q.amount) bad('가격이 바뀌었습니다. 새 금액을 확인한 뒤 다시 결제해 주세요.', 409);
     const now = new Date(), day = [now.getFullYear() % 100, now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('');
     const id = `${day}-${Array.from({ length: 10 }, () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 32)]).join('')}`;
-    state.orders.unshift({ id, created: Date.now(), name: b.name.trim(), phone, email: b.email, method: b.method, zip: b.zip, addr1: b.addr1, addr2: b.addr2, memo: b.memo, items_total: q.itemsTotal, shipping_fee: q.shippingFee, amount: q.amount, pay_status: 'ready', work_status: 'received', pay_method: '', tracking: '', admin_memo: '', lines: q.lines, member: state.me });
+    state.orders.unshift({ id, created: Date.now(), name: b.name.trim(), phone, email: b.email, method: b.method, zip: b.zip, addr1: b.addr1, addr2: b.addr2, memo: b.memo, items_total: q.itemsTotal, shipping_fee: q.shippingFee, amount: q.amount, pay_status: 'ready', work_status: 'received', pay_method: '', tracking: '', admin_memo: '', key: uuid(), lines: q.lines.map((l, n) => ({ ...l, id: n + 1, todo: l.later, late: l.later, quota: l.later ? quotaOf(l.total, state.ai) : 0, jobs: [] })), member: state.me });
     return { orderId: id, amount: q.amount };
   }
   if (path === '/payments/confirm') {
@@ -150,7 +175,7 @@ function handle([path, query], b, method) {
     state.inquiries.unshift({ ...b, id: uuid(), phone: b.phone.replace(/\D/g, ''), created: Date.now(), done: 0 });
     return { ok: true };
   }
-  if (path === '/admin/summary') return summarize(state.orders, state.inquiries.filter(q => !q.done).length);
+  if (path === '/admin/summary') return summarize(state.orders.map(o => ({ ...o, todo: o.lines.filter(l => l.todo).length })), state.inquiries.filter(q => !q.done).length);
   if (path === '/admin/inquiries') return state.inquiries;
   if ((m = /^\/admin\/inquiries\/(.+)$/.exec(path))) { state.inquiries.find(q => q.id === m[1]).done = b.done ? 1 : 0; return { ok: true }; }
   if (path === '/admin/notices') {
@@ -162,16 +187,20 @@ function handle([path, query], b, method) {
     if (b?.catalog) state.catalog = cleanCatalog(b.catalog, state.catalog);
     if (b?.shop) state.shop = cleanShop(b.shop);
     if (b?.seo) state.seo = cleanSeo(b.seo);
+    if (b?.ai) state.ai = cleanAi(b.ai);
     if (b?.reset) Object.assign(state, pick(state.site));
     return { ...pick(state), market: defaultCatalog, siteUrl: 'https://shop.onle.kr', publish: { n: count(diff(state, state.site)), url: SITE_FILE, text: `${JSON.stringify(diff(state, basic()), null, 1)}\n` } };
   }
   // 둘러보기용이라 알림 키와 주소는 받지 않습니다. 이 브라우저에도 저장하지 않습니다.
   if (path === '/admin/notify' && method === 'GET') return { preview: true, shopEmail: state.shop.email, log: [], settings: { mailOwner: true, mailBuyer: true, discord: true, discordInquiry: true, discordSignup: true, mailTo: '', mailFrom: '', siteUrl: 'https://shop.onle.kr', hasResendKey: false, hasDiscordUrl: false } };
   if (path.startsWith('/admin/notify')) bad('둘러보기용 화면에서는 알림을 설정할 수 없습니다.');
-  if (path === '/admin/orders') return state.orders.filter(o => query === 'all=1' || o.pay_status !== 'ready').map(o => ({ ...o, summary: o.lines.map(l => `${l.productName} ${l.qty}개`).join(', ') }));
+  if (path === '/admin/ai') return { preview: true };
+  if ((m = /^\/admin\/orders\/([\w-]+)\/items\/(\d+)\/ai$/.exec(path))) { const o = order(m[1]); o.lines.find(l => l.id === Number(m[2])).quota += b.add; return adminOrder(o); }
+  if (path === '/admin/orders') return state.orders.filter(o => query === 'all=1' || o.pay_status !== 'ready').map(o => ({ ...o, todo: o.lines.filter(l => l.todo).length, summary: o.lines.map(l => `${l.productName} ${l.qty}개`).join(', ') }));
   if ((m = /^\/admin\/orders\/([\w-]+)(\/refund)?$/.exec(path))) {
     const o = order(m[1]);
     if (m[2]) o.pay_status = 'canceled';
+    else if (method === 'PATCH' && b.workStatus !== 'received' && o.lines.some(l => l.todo)) bad('손님이 아직 디자인하지 않은 상품이 있습니다. 도안을 받은 뒤 상태를 바꿔 주세요.', 409);
     else if (method === 'PATCH') Object.assign(o, { work_status: b.workStatus, tracking: b.tracking, admin_memo: b.adminMemo });
     return adminOrder(o);
   }

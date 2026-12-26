@@ -26,10 +26,10 @@ async function refresh() {
     try { q = await api('/quote', { items, method: form.method.value }); }
     catch (e) {
       if (e.status !== 404) { say(e.message); $('#pay').disabled = true; $('#full').hidden = false; return; }
-      // 보관 기간이 지난 도안은 장바구니에서 뺍니다.
+      // 보관 기간이 지난 상품은 장바구니에서 뺍니다.
       const alive = await Promise.all(items.map(i => api(`/designs/${i.designId}`).then(() => true, x => x.status !== 404)));
       items = items.filter((_, i) => alive[i]);
-      cart.set(items); say('보관 기간이 지난 도안을 장바구니에서 뺐습니다.');
+      cart.set(items); say('보관 기간이 지난 상품을 장바구니에서 뺐습니다.');
       if (items.length) q = await api('/quote', { items, method: form.method.value });
     }
   }

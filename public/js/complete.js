@@ -8,7 +8,7 @@ async function run() {
     // 방금 주문한 도안만 장바구니에서 뺍니다.
     const ids = new Set(o.items.map(i => i.designId));
     cart.set(cart.get().filter(i => !ids.has(i.designId)));
-    main.innerHTML = `<h1>${o.payStatus === 'waiting' ? '주문을 접수했습니다' : '결제가 완료되었습니다'}</h1><p>주문번호와 연락처로 언제든 진행 상태를 볼 수 있습니다.</p>${orderView(o)}<a class="btn" href="/">첫 화면으로</a> <a class="btn ghost" href="/order">주문 조회</a>`;
+    main.innerHTML = `<h1>${o.payStatus === 'waiting' ? '주문을 접수했습니다' : '결제가 완료되었습니다'}</h1><p>주문번호와 연락처로 언제든 진행 상태를 보고 디자인을 이어 할 수 있습니다.</p>${orderView(o)}<a class="btn" href="/">첫 화면으로</a> <a class="btn ghost" href="/order">주문 조회</a>`;
   } catch (e) {
     const unsure = !e.status || e.status >= 500;
     main.innerHTML = `<h1>${unsure ? '결제 결과를 확인하지 못했습니다' : '결제가 완료되지 않았습니다'}</h1>

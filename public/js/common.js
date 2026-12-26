@@ -1,4 +1,5 @@
 import { dim, vbankText } from './pricing.js';
+import { ITEMS } from './items.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -72,7 +73,9 @@ export const WORK = { received: '접수', proof: '도안 확인', producing: '�
 export const PAY = { ready: '결제 전', waiting: '입금 대기', paid: '결제 완료', canceled: '취소·환불' };
 export { vbankText };
 export const previewUrl = id => `/api/designs/${id}/preview.png`;
-export const thumb = i => (i.fileName && !i.hasPreview ? `<div class="thumb">${esc(i.fileName.length > 24 ? i.fileName.slice(0, 20) + '…' : i.fileName)}</div>` : `<div class="thumb"><img src="${esc(previewUrl(i.designId))}" alt="${esc(i.productName)} 도안"></div>`);
+// 아직 디자인하지 않은 상품은 제품 사진을 보여 줍니다.
+const before = i => { const img = ITEMS.find(x => x.id === i.item)?.img; return `<div class="thumb before">${img ? `<img src="${esc(img)}" alt="">` : ''}<span>디자인 전</span></div>`; };
+export const thumb = i => (i.later || i.todo ? before(i) : i.fileName && !i.hasPreview ? `<div class="thumb">${esc(i.fileName.length > 24 ? i.fileName.slice(0, 20) + '…' : i.fileName)}</div>` : `<div class="thumb"><img src="${esc(previewUrl(i.designId))}" alt="${esc(i.productName)} 도안"></div>`);
 export const nf = n => Number(n).toLocaleString('ko-KR');
 
 // 숫자 칸(data-num)에는 1,000처럼 콤마를 찍어 보여 줍니다. 값을 읽을 때는 num(), 코드로 넣을 때는 nf()를 씁니다. 빈칸은 NaN입니다.
@@ -96,14 +99,16 @@ document.addEventListener('keydown', e => {
   for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true }));
 });
 
+const roomUrl = (o, i) => `/design?${new URLSearchParams({ order: o.id, item: i.id, key: o.key })}`;
 export function orderView(o) {
-  const keys = Object.keys(WORK), at = keys.indexOf(o.workStatus);
+  const keys = Object.keys(WORK), at = keys.indexOf(o.workStatus), todo = o.items.find(i => i.todo && i.open);
   return `<div class="result">
     <p class="muted">주문번호</p><p class="oid">${esc(o.id)}</p>
-    ${o.payStatus === 'waiting' && o.vbank ? `<p class="notice">아래 계좌로 <b>${nf(o.amount)}원</b>을 입금하면 제작을 시작합니다.<br>${esc(vbankText(o.vbank))}</p>` : ''}
+    ${o.payStatus === 'waiting' && o.vbank ? `<p class="notice">아래 계좌로 <b>${nf(o.amount)}원</b>을 입금하면 ${o.items.some(i => i.todo) ? '디자인을 시작할 수 있습니다' : '제작을 시작합니다'}.<br>${esc(vbankText(o.vbank))}</p>` : ''}
     ${o.payStatus === 'canceled' ? '<p class="notice">취소·환불된 주문입니다.</p>' : ''}
-    ${o.payStatus === 'paid' ? `<ol class="steps">${keys.map((k, i) => `<li class="${i <= at ? 'on' : ''}" ${i === at ? 'aria-current="step"' : ''}>${WORK[k]}</li>`).join('')}</ol>` : ''}
-    <ul class="items">${o.items.map(i => `<li>${thumb(i)}<div><h3>${esc(i.productName)} ${dim(i.w, i.h)}</h3><p class="muted">${esc(i.optionText)} / ${i.qty}개</p></div><p class="amt">${nf(i.total)}원</p></li>`).join('')}</ul>
+    ${o.payStatus === 'paid' ? `<ol class="steps">${keys.map((k, i) => `<li class="${i <= at ? 'on' : ''}" ${i === at ? 'aria-current="step"' : ''}>${todo && k === 'received' ? '디자인' : WORK[k]}</li>`).join('')}</ol>` : ''}
+    ${todo ? `<div class="notice nextup"><p><b>이제 디자인할 차례입니다.</b> 도안을 확정하면 제작을 시작합니다.</p><a class="btn" href="${roomUrl(o, todo)}">디자인하기</a></div>` : ''}
+    <ul class="items">${o.items.map(i => `<li>${thumb(i)}<div><h3>${esc(i.productName)} ${dim(i.w, i.h)}</h3><p class="muted">${esc(i.optionText)} / ${i.qty}개</p>${i.open ? `<div class="acts"><a href="${roomUrl(o, i)}">${i.todo ? '디자인하기' : '도안 고치기'}</a></div>` : ''}</div><p class="amt">${nf(i.total)}원</p></li>`).join('')}</ul>
     <dl><dt>결제 금액</dt><dd><b>${nf(o.amount)}원</b> (배송비 ${nf(o.shippingFee)}원 포함)</dd>
       <dt>결제 상태</dt><dd>${PAY[o.payStatus]}${o.payMethod ? `, ${esc(o.payMethod)}` : ''}</dd>
       <dt>받는 방법</dt><dd>${o.method === 'pickup' ? '방문 수령' : `택배, ${esc(o.address)}`}</dd>

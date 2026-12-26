@@ -25,18 +25,15 @@ function page(file, pairs) {
 const go = ['location.href = ', 'pv.next = '], search = ['location.search', 'pv.search'];
 
 page('home.js', []); page('make.js', [['location.hash', 'pv.hash']]);
-page('editor.js', [go, search,
-  ['&& !confirm(', '&& !await ask('],
-  ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"],
-  ["addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });", '']]);
+page('editor.js', [search, ['if (!confirm(', 'if (!await ask(']]);
 page('cart.js', [go]);
 page('category.js', [search, [" history.replaceState(null, '', url());", '']]); page('wish.js', []);
-put('maker.js', "import { nav as pv } from './nav.js';\n" + swap(src('public/js/maker.js'), 'maker.js', [go, ["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"]]));
+put('maker.js', swap(src('public/js/maker.js'), 'maker.js', [["new URL(s, location.href).pathname", "s.replace(/^.*\\/img\\/d-/, '/img/d-')"]]));
 page('auth.js', [go, search]);
 page('mypage.js', [go, search]);
 page('checkout.js', [go, search, ["history.replaceState(null, '', '/checkout');", ''], ["$('#findAddr').onclick", "$('#findAddr').hidden = true;\n$('#findAddr').onclick"]]);
 page('complete.js', [search]);
-page('order.js', []);
+page('order.js', [search]);
 page('contact.js', []); page('notice.js', []);
 page('product.js', [search]);
 page('admin.js', [
@@ -50,7 +47,7 @@ common = common.slice(0, common.indexOf('export async function api(')) + common.
 put('common.js', "import { thumbUrl, api } from './runtime.js';\nexport { api, upload } from './runtime.js';\n" + swap(common, 'common.js', [['`/api/designs/${id}/preview.png`', 'thumbUrl(id)']]));
 put('fileview.js', swap(src('public/js/fileview.js'), 'fileview.js', [['../vendor/viewer/', './viewer/']])); cpSync(join(root, 'public/vendor/viewer'), join(out, 'viewer'), { recursive: true });
 put('nav.js', '// 주소 대신 쓰는 화면 이동 상태\nexport const nav = { search: \'\', hash: \'\', go() {}, set next(url) { this.go(url); } };\n');
-for (const f of ['pricing.js', 'render.js', 'templates.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'tip.js', 'drawer.js', 'product-info.js', 'items.js', 'seo.js', 'examples.js']) put(f, src(`public/js/${f}`));
+for (const f of ['pricing.js', 'render.js', 'aipane.js', 'ai.js', 'compose.js', 'materials.js', 'shapes.js', 'goods.js', 'tip.js', 'drawer.js', 'product-info.js', 'items.js', 'seo.js', 'examples.js']) put(f, src(`public/js/${f}`));
 put('validate.js', src('src/validate.js')); put('catalog.js', src('src/catalog.js')); put('vars.js', src('src/vars.js')); put('summary.js', src('src/summary.js')); put('site.js', swap(src('src/site.js'), 'site.js', [['../public/js/', './']]));
 for (const f of ['runtime.js', 'main.js']) copyFileSync(join(root, 'preview', f), join(out, f));
 put('photo.js', swap(src('public/js/photo.js'), 'photo.js', [["'/vendor/qrcode.js'", "'./qrcode.js'"]])); copyFileSync(join(root, 'public/vendor/qrcode.js'), join(out, 'qrcode.js'));
@@ -72,10 +69,8 @@ put('style.css', src('public/css/style.css') + `
 :root { color-scheme: light; --bar: 44px; }
 .pvbar { display: flex; align-items: center; gap: 4px 16px; height: 44px; overflow: hidden; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }
 .pvbar p { flex: 1; } .pvbar a { padding: 11px 4px; color: #fff; white-space: nowrap; } .pvbar a[aria-current] { color: #e9d5b5; font-weight: 700; text-decoration: none; }
-.editor-page { height: calc(100dvh - 44px); }
 dialog:not(#drawer) { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 0; color: var(--ink); overflow-wrap: anywhere; } dialog::backdrop { background: rgba(43,38,34,.5); }
 dialog:not(#drawer) img { display: block; max-width: 100%; max-height: 40vh; margin: 16px auto 0; background: var(--stage); } dialog:not(#drawer) input { width: 100%; min-height: 46px; margin-top: 14px; padding: 10px; border: 1px solid var(--edge); font-size: 16px; } dialog:not(#drawer) div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-@media (max-width: 960px) { .editor-page { height: auto; } }
 @media (max-width: 600px) { .pvbar { padding: 0 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }
 `);
 put('index.html', `<!DOCTYPE html>

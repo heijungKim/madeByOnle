@@ -2,8 +2,9 @@
 import { defaultCatalog, defaultShop } from './catalog.js';
 import { cleanShop } from './validate.js';
 import { cleanSeo, defaultSeo } from '../public/js/seo.js';
+import { cleanAi, defaultAi } from '../public/js/ai.js';
 
-export const basic = () => structuredClone({ catalog: defaultCatalog, shop: defaultShop, seo: defaultSeo });
+export const basic = () => structuredClone({ catalog: defaultCatalog, shop: defaultShop, seo: defaultSeo, ai: defaultAi });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** 상품의 모든 단가 칸: [이름, 담긴 객체, 키] */
 const cells = p => [['base', p, 'base'], ['min', p, 'min'], ...(p.join ? [['join', p.join, 'perM2']] : []),
@@ -16,15 +17,16 @@ export function diff(a, b) {
     const p = a.catalog.find(x => x.id === q.id), was = new Map(cells(q).map(([n, o, k]) => [n, o[k]]));
     if (p) for (const [n, o, k] of cells(p)) if (was.has(n) && o[k] !== was.get(n)) (products[p.id] ??= {})[n] = o[k];
   }
-  const pick = k => Object.fromEntries(Object.keys(b[k]).filter(x => a[k]?.[x] !== undefined && !same(a[k][x], b[k][x])).map(x => [x, a[k][x]]));
-  return { products, shop: pick('shop'), seo: pick('seo') };
+  const pick = k => Object.fromEntries(Object.keys(b[k] ?? {}).filter(x => a[k]?.[x] !== undefined && !same(a[k][x], b[k][x])).map(x => [x, a[k][x]]));
+  return { products, shop: pick('shop'), seo: pick('seo'), ai: pick('ai') };
 }
-export const count = d => Object.values(d.products).reduce((n, p) => n + Object.keys(p).length, 0) + Object.keys(d.shop).length + Object.keys(d.seo).length;
+export const count = d => Object.values(d.products).reduce((n, p) => n + Object.keys(p).length, 0) + Object.keys(d.shop).length + Object.keys(d.seo).length + Object.keys(d.ai).length;
 
 /** 파일 내용을 덮어씁니다. 모르는 이름은 건너뛰고, 잘못된 묶음은 통째로 무시합니다. */
 export function apply(target, file) {
   for (const p of target.catalog) for (const [n, o, k] of cells(p)) { const v = file?.products?.[p.id]?.[n]; if (Number.isInteger(v) && v >= 0 && v <= 1e8) o[k] = v; }
   try { if (file?.shop) target.shop = cleanShop({ ...target.shop, ...file.shop }); } catch { /* 기본값 유지 */ }
   try { if (file?.seo) target.seo = cleanSeo({ ...target.seo, ...file.seo }); } catch { /* 기본값 유지 */ }
+  try { if (file?.ai) target.ai = cleanAi({ ...target.ai, ...file.ai }); } catch { /* 기본값 유지 */ }
   return target;
 }

@@ -22,6 +22,7 @@ const dataDir = e.DATA_DIR || 'data';
 const app = createApp({
   dataDir, adminPassword, payMode,
   tossClientKey: e.TOSS_CLIENT_KEY, tossSecretKey: e.TOSS_SECRET_KEY,
+  ai: e.OPENAI_API_KEY ? { apiKey: e.OPENAI_API_KEY, ...(e.OPENAI_IMAGE_MODEL && { model: e.OPENAI_IMAGE_MODEL }) } : null,
   notify: { defaults: Object.fromEntries(Object.entries({ discordUrl: e.DISCORD_ORDER_URL, discordInquiryUrl: e.DISCORD_INQUIRY_URL, discordSignupUrl: e.DISCORD_SIGNUP_URL }).filter(([, v]) => v)) },
   secureCookie: production, trustProxy: e.TRUST_PROXY === '1',
 });
@@ -35,5 +36,6 @@ setInterval(app.locals.notifier.flush, 60_000).unref();
 const port = Number(e.PORT) || 3000;
 app.listen(port, () => {
   console.log(`http://localhost:${port}  (결제: ${payMode === 'toss' ? '토스페이먼츠' : '테스트 모드, 실제 결제 없음'})`);
+  console.log(`AI 디자인: ${e.OPENAI_API_KEY ? '연결됨' : '꺼짐 (OPENAI_API_KEY가 없습니다)'}`);
   if (!e.ADMIN_PASSWORD) console.log(`관리자 임시 비밀번호: ${adminPassword}`);
 });

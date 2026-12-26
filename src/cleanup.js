@@ -15,10 +15,12 @@ export async function cleanup(db, dataDir, now = Date.now()) {
     db.prepare('DELETE FROM designs WHERE created < ? AND id NOT IN (SELECT design_id FROM order_items)').run(old);
     db.prepare('DELETE FROM files WHERE created < ? AND id NOT IN (SELECT file_id FROM designs WHERE file_id IS NOT NULL)').run(old);
   });
+  // AI로 만든 그림은 주문하고 90일 뒤에 지웁니다. 확정한 도안에 쓴 그림은 아래에서 도안과 함께 남깁니다.
+  db.prepare('UPDATE ai_jobs SET url = NULL WHERE url IS NOT NULL AND created < ?').run(now - 90 * 86_400_000);
   const designs = db.prepare('SELECT id, json FROM designs').all();
   const keep = {
     previews: new Set(designs.map(d => `${d.id}.png`)),
-    uploads: new Set(designs.flatMap(d => [...(d.json ?? '').matchAll(/\/uploads\/([0-9a-f-]{36}\.\w+)/g)].map(m => m[1]))),
+    uploads: new Set([...designs.map(d => d.json), ...db.prepare('SELECT url FROM ai_jobs WHERE url IS NOT NULL').all().map(j => j.url)].flatMap(s => [...(s ?? '').matchAll(/\/uploads\/([0-9a-f-]{36}\.\w+)/g)].map(m => m[1]))),
     files: new Set(db.prepare('SELECT id FROM files').all().map(f => f.id)),
   };
   for (const [sub, set] of Object.entries(keep)) {

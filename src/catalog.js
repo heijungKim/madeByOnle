@@ -147,7 +147,7 @@ export const defaultShop = {
   name: '오늘을만들다', owner: '김희중', bizNo: '603-42-61451', mailOrderNo: '2026-경기양주-2828',
   address: '경기도 양주시 덕계로 140, 4층 405호-A10 (덕계로, 진산메디프라자)', phone: '0505-008-0803', email: 'onle0803@gmail.com',
   courier: '', hosting: '', termsDate: '',
-  leadTime: '결제 후 영업일 기준 2~3일 안에 출고',
+  leadTime: '도안 확정 후 영업일 기준 2~3일 안에 출고',
   shippingFee: 4000, freeShippingOver: 100000,
   discounts: [{ qty: 10, rate: 5 }, { qty: 30, rate: 10 }, { qty: 50, rate: 15 }],
 };

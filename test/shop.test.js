@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,12 +14,15 @@ import { pending, SCENE } from '../tools/image-list.mjs';
 import { PAGES, SHARE } from '../public/js/seo.js';
 import { basic, diff, count, apply } from '../src/site.js';
 import { summarize } from '../src/summary.js';
+import { quotaOf, sizeOf, defaultAi } from '../public/js/ai.js';
 import { cleanup } from '../src/cleanup.js';
 import { priceItem, defaultOptions, ended } from '../public/js/pricing.js';
 import { defaultCatalog, defaultShop } from '../src/catalog.js';
 
 const PNG = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), Buffer.alloc(100)]);
 const dataDir = mkdtempSync(join(tmpdir(), 'shop-'));
+const drawn = async () => [200, { data: [{ b64_json: PNG.toString('base64') }], usage: { input_tokens: 100, output_tokens: 1000, input_tokens_details: { text_tokens: 100, image_tokens: 0 } } }];
+let draws = [], drawReply = drawn;
 let base, server, mock, app, calls = [], confirmReply;
 let mails = [], posts = [], mailReply = () => [200, { id: 'm' }], discordFail = null;
 
@@ -26,11 +30,12 @@ before(async () => {
   mock = createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
     if (req.url === '/emails') { mails.push({ headers: req.headers, ...JSON.parse(b) }); const [st, js] = mailReply(); return res.writeHead(st, { 'Content-Type': 'application/json' }).end(JSON.stringify(js)); }
+    if (/^\/v1\/(images|models)/.test(req.url)) { draws.push({ url: req.url, key: req.headers.authorization, type: req.headers['content-type'], body: b }); const [st, js] = await drawReply(); return res.writeHead(st, { 'Content-Type': 'application/json' }).end(JSON.stringify(js)); }
     calls.push({ url: req.url, headers: req.headers, body: b && JSON.parse(b) });
     const [status, json] = req.url.endsWith('/cancel') ? [200, { status: 'CANCELED' }] : confirmReply(b && JSON.parse(b));
     res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json));
   }).listen(0);
-  app = createApp({ dataDir, adminPassword: 'pw', payMode: 'toss', tossClientKey: 'ck', tossSecretKey: 'sk', tossApiBase: `http://127.0.0.1:${mock.address().port}`,
+  app = createApp({ dataDir, adminPassword: 'pw', ai: { apiKey: 'sk-test', apiBase: `http://127.0.0.1:${mock.address().port}` }, payMode: 'toss', tossClientKey: 'ck', tossSecretKey: 'sk', tossApiBase: `http://127.0.0.1:${mock.address().port}`,
     notify: { mailApiBase: `http://127.0.0.1:${mock.address().port}`, sendDiscord: async (url, body) => { posts.push({ url, body }); if (discordFail) throw new Error(discordFail); } } });
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
@@ -428,4 +433,80 @@ test('판매를 끝낸 상품과 소재: 진열과 새 도안에서 빠지고, �
   const now = db.setting('catalog').find(p => p.id === 'sheet');
   assert.equal(now.name, '켈지·시트지'); assert.equal(now.options[0].choices[0].perM2, 11111); assert.ok(now.options[0].choices.some(c => c.id === 'vinyl'));
   db.close(); rmSync(dir, { recursive: true, force: true });
+});
+
+// ── 결제 후 디자인 ──
+const spec = { productId: 'banner', w: 5000, h: 900, options: { material: 'cloth', finish: 'rope' }, item: 'banner', later: true };
+async function paidLater(n = 1) {
+  const items = []; for (let i = 0; i < n; i++) items.push({ designId: (await call('/api/designs', spec)).data.id, qty: 1 });
+  const q = (await call('/api/quote', { items, method: 'delivery' })).data; assert.equal(q.lines[0].later, true);
+  const o = (await call('/api/orders', { ...buyer, items, expectedAmount: q.amount })).data;
+  assert.equal((await call('/api/orders/lookup', { orderId: o.orderId, phone: buyer.phone })).status, 404);
+  confirmReply = b => [200, { ...b, totalAmount: b.amount, status: 'DONE', method: '카드' }];
+  const p = (await call('/api/payments/confirm', { paymentKey: `later-${o.orderId}`, orderId: o.orderId, amount: o.amount })).data;
+  return { id: p.id, key: p.key, items: p.items, at: i => `/api/room/${p.id}/${p.items[i].id}` };
+}
+const staff = () => { app.locals.db.prepare('INSERT OR REPLACE INTO sessions VALUES (?, ?)').run(createHash('sha256').update('a'.repeat(64)).digest('hex'), Date.now() + 1e9); return `admin=${'a'.repeat(64)}`; }; // 로그인 횟수 제한을 피해 바로 관리자로
+const settle = () => Promise.all([...app.locals.aiWorking]);
+
+test('결제 후 디자인: 열쇠가 있어야 열리고, 확정해야 제작 상태를 바꿀 수 있음', async () => {
+  const o = await paidLater(2), a = o.at(0), admin = { cookie: staff() };
+  assert.deepEqual(o.items.map(i => [i.todo, i.open]), [[true, true], [true, true]]);
+  assert.equal((await call(`${a}?key=x`)).status, 404); assert.equal((await call(a)).status, 404);
+  assert.equal((await call(`${a}/design`, { key: 'x', json: design().json, preview: design().preview })).status, 404);
+  const patch = w => call(`/api/admin/orders/${o.id}`, { workStatus: w }, { method: 'PATCH', ...admin });
+  assert.equal((await patch('producing')).status, 409);
+  assert.equal((await call(`${a}/design`, { key: o.key })).status, 400); // 빈 도안
+  // 크기나 상품을 바꿔 보내도 결제한 그대로 저장합니다.
+  const r = await call(`${a}/design`, { key: o.key, ...design({ w: 9000, h: 1800, productId: 'pvc' }) }); assert.deepEqual([r.status, r.data.left, r.data.next], [200, 1, o.items[1].id]);
+  const room = (await call(`${a}?key=${o.key}`)).data; assert.deepEqual([room.w, room.h, room.productId, room.todo, room.open, room.design.w], [5000, 900, 'banner', false, true, 5000]);
+  assert.equal((await patch('proof')).status, 409);
+  assert.equal((await call(`${o.at(1)}/design`, { key: o.key, json: design().json, preview: design().preview })).data.left, 0);
+  assert.equal((await patch('proof')).status, 200);
+  assert.equal((await call(`${a}/design`, { key: o.key, json: design().json, preview: design().preview })).status, 409);
+  assert.ok(!JSON.stringify((await call('/api/admin/orders', undefined, admin)).data).includes(o.key));
+});
+
+test('AI 디자인: 횟수 안에서만, 실패는 세지 않고, 키는 서버 밖으로 나가지 않음', async () => {
+  app.locals.db.saveSetting('ai', { ...defaultAi, more: 0 }); // 앞의 시험에서 단가를 바꿔도 횟수가 같게
+  const o = await paidLater(), a = o.at(0), ask = b => call(`${a}/ai`, { key: o.key, wish: '벚꽃 배경', ...b }), look = async () => (await call(`${a}?key=${o.key}`)).data.ai;
+  assert.equal((await call(`${a}/ai`, { key: 'x', wish: '벚꽃' })).status, 404); assert.equal((await ask({ wish: ' ' })).status, 400);
+  assert.equal((await ask({ ref: '/uploads/../shop.db' })).status, 400); assert.equal((await ask({ from: 'none' })).status, 400);
+  assert.equal(draws.length, 0); assert.equal((await look()).quota, 5);
+  // 동시에 눌러도 한 장만 그립니다.
+  const two = await Promise.all([ask(), ask()]); assert.deepEqual(two.map(x => x.status).sort(), [200, 409]); await settle();
+  assert.equal(draws.length, 1); assert.equal(draws[0].key, 'Bearer sk-test'); assert.equal(draws[0].url, '/v1/images/generations');
+  const sent = JSON.parse(draws[0].body); assert.equal(sent.size, sizeOf(5000, 900, 1e3).size); assert.match(sent.prompt, /벚꽃 배경/); assert.ok(!draws[0].body.includes(o.id) && !draws[0].body.includes('홍길동'));
+  let ai = await look(); assert.deepEqual([ai.used, ai.jobs[0].status], [1, 'done']); assert.match(ai.jobs[0].url, /^\/uploads\//);
+  assert.equal((await fetch(base + ai.jobs[0].url)).status, 200);
+  // 만든 그림을 고치면 그 그림을 함께 보냅니다.
+  await ask({ from: ai.jobs[0].id, wish: '더 밝게' }); await settle(); assert.equal(draws[1].url, '/v1/images/edits'); assert.match(draws[1].type, /multipart/);
+  drawReply = async () => [400, { error: { code: 'moderation_blocked', message: 'no sk-test' } }];
+  await ask(); await settle(); ai = await look(); assert.deepEqual([ai.used, ai.jobs[0].status], [2, 'failed']); assert.ok(!('detail' in ai.jobs[0]));
+  drawReply = async () => [401, { error: { code: 'invalid_api_key', message: 'Incorrect API key provided: sk-abc123' } }]; await ask(); await settle();
+  drawReply = drawn; for (let i = 0; i < 3; i++) { assert.equal((await ask()).status, 200); await settle(); }
+  assert.equal((await look()).used, 5); assert.equal((await ask()).status, 409);
+  const admin = { cookie: staff() }, item = o.items[0].id;
+  assert.equal((await call(`/api/admin/orders/${o.id}/items/${item}/ai`, { add: 5 })).status, 401);
+  assert.equal((await call(`/api/admin/orders/${o.id}/items/${item}/ai`, { add: 5 }, admin)).data.items[0].ai_quota, 10);
+  const st = (await call('/api/admin/ai', undefined, admin)).data; assert.equal(st.month.done, 5); assert.ok(Math.abs(st.month.cost - 5 * (0.0005 + 0.03)) < 1e-9); assert.ok(!JSON.stringify(st).includes('abc123'));
+  // 확정한 도안에 AI 그림을 쓸 수 있고, 하루 한도를 넘으면 멈춥니다.
+  const url = (await look()).jobs.find(j => j.url).url;
+  assert.equal((await call(`${a}/design`, { key: o.key, ...design({ json: { background: '#ffffff', objects: [{ type: 'Image', src: url }] } }) })).status, 200);
+  assert.equal((await call('/api/admin/settings', { ai: { ...defaultAi, daily: 5 } }, { method: 'PUT', ...admin })).status, 200);
+  assert.equal((await ask()).status, 503);
+  assert.equal((await call('/api/admin/settings', { ai: { ...defaultAi, base: -1 } }, { method: 'PUT', ...admin })).status, 400);
+  await call('/api/admin/settings', { ai: defaultAi }, { method: 'PUT', ...admin });
+  // 90일 뒤에는 쓰지 않은 그림만 지웁니다.
+  await cleanup(app.locals.db, dataDir, Date.now() + 91 * 86_400_000);
+  assert.equal((await fetch(base + url)).status, 200); assert.equal(app.locals.db.prepare('SELECT count(*) n FROM ai_jobs WHERE url IS NOT NULL').get().n, 0);
+});
+
+test('AI 디자인: 횟수와 그림 크기 규칙', () => {
+  assert.deepEqual([quotaOf(15000, defaultAi), quotaOf(50000, defaultAi), quotaOf(50000, { ...defaultAi, on: false })], [5, 10, 0]);
+  for (const [w, h] of [[5000, 900], [600, 1800], [100, 100], [210, 297], [10000, 300], [40, 40]]) for (const dpi of [72, 150, 300]) {
+    const r = sizeOf(w, h, dpi), [a, b] = r.size.split('x').map(Number);
+    assert.ok(a % 16 === 0 && b % 16 === 0 && Math.max(a, b) / Math.min(a, b) <= 3 && a * b >= 655360 && a * b <= 2560 * 1440 && Math.max(a, b) <= 2560, `${w}x${h} ${r.size}`);
+    assert.ok(r.keep.every(k => k > 0 && k <= 1));
+  }
 });

@@ -36,6 +36,8 @@ npm start
 - `NODE_ENV=production`으로 실행합니다. 결제 키나 관리자 비밀번호가 없으면 시작되지 않습니다.
 - HTTPS가 필요합니다. Nginx 같은 프록시 뒤에 두면 `TRUST_PROXY=1`로 설정하고, 업로드 한도를 300MB 이상으로 늘립니다(`client_max_body_size 310m`).
 - 주문과 고객 파일은 모두 `data/`에 있습니다. 알림용 키도 이 안의 `shop.db`에 저장되니 백업 파일도 남에게 주지 마세요. **이 폴더를 매일 백업하세요.** 파일이 지워지는 서버리스 호스팅에는 올릴 수 없습니다.
+- 디자인은 결제한 뒤 `/design?order=…&item=…&key=…`에서 합니다. 손님이 도안을 확정해야 제작 상태를 바꿀 수 있습니다.
+- AI 디자인은 `.env`의 `OPENAI_API_KEY`가 있을 때만 켜집니다. 횟수와 하루 한도는 관리자 > AI 디자인에서 정합니다.
 - 결제하지 않은 도안과 업로드 파일은 30일 뒤 자동으로 지워집니다.
 
 ## 구조
@@ -55,7 +57,8 @@ npm start
 | `public/js/materials.js` | 소재 설명과 화면 질감 |
 | `public/js/examples.js` | 상세 페이지의 활용·옵션·크기 사진 자리. 만들 사진은 `docs/예시이미지-예정목록.md` |
 | `public/img/` | 제품 사진, 배경 장면, 디자인 그림 |
-| `public/js/editor.js` | 디자인 편집기 |
+| `public/js/editor.js` | 결제 후 디자인 화면(AI, 직접 만들기, 완성 파일) |
+| `public/js/aipane.js`, `public/js/ai.js`, `src/openai.js` | AI 디자인 칸, 횟수와 크기 규칙, OpenAI 연결 |
 | `public/js/render.js` | 미리보기와 인쇄용 PNG 생성 |
 | `views/` | 화면 HTML |
 

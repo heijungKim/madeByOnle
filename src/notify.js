@@ -7,14 +7,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
 const line = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 
-/** kind: owner-paid(사장님께 새 주문) | buyer-paid(손님께 주문 확인) | buyer-waiting(손님께 입금 안내) */
+/** kind: owner-paid(사장님께 새 주문) | owner-design(사장님께 도안 도착) | buyer-paid(손님께 주문 확인) | buyer-waiting(손님께 입금 안내) */
 export function orderMail(kind, o, items, shop, { siteUrl = '', test = false } = {}) {
-  const owner = kind === 'owner-paid', waiting = kind === 'buyer-waiting';
+  const owner = kind.startsWith('owner-'), drawn = kind === 'owner-design', todo = items.some(i => i.design_at === null), waiting = kind === 'buyer-waiting';
   const first = `${items[0]?.product_name ?? '주문'}${items.length > 1 ? ` 외 ${items.length - 1}건` : ''}`;
-  const title = owner ? '새 주문이 들어왔습니다' : waiting ? '입금을 기다리고 있습니다' : '주문해 주셔서 감사합니다';
-  const intro = owner ? `${o.name} 님이 결제를 마쳤습니다.`
-    : waiting ? `${o.name} 님, 아래 계좌로 입금하시면 제작을 시작합니다.`
-    : `${o.name} 님의 결제가 완료되었습니다. 도안을 확인한 뒤 제작합니다. ${shop.leadTime ?? ''}`;
+  const title = drawn ? '도안이 도착했습니다' : owner ? '새 주문이 들어왔습니다' : waiting ? '입금을 기다리고 있습니다' : '주문해 주셔서 감사합니다';
+  const intro = drawn ? `${o.name} 님이 도안을 모두 확정했습니다. 확인하고 제작을 시작해 주세요.` : owner ? `${o.name} 님이 결제를 마쳤습니다.`
+    : waiting ? `${o.name} 님, 아래 계좌로 ${todo ? '입금하시면 디자인을 시작할 수 있습니다' : '입금하시면 제작을 시작합니다'}.`
+    : `${o.name} 님의 결제가 완료되었습니다. ${todo ? '아래 버튼을 눌러 디자인해 주세요. 도안을 확정하면' : '도안을 확인한 뒤'} 제작합니다. ${shop.leadTime ?? ''}`;
   const rows = [
     ['주문번호', o.id],
     ...items.map(i => ['상품', line(`${i.product_name} ${dim(i.w, i.h)} ${i.qty}개`) + (i.option_text ? ` (${line(i.option_text)})` : '') + `, ${won(i.total)}`]),
@@ -24,10 +24,10 @@ export function orderMail(kind, o, items, shop, { siteUrl = '', test = false } =
     ['받는 방법', o.method === 'pickup' ? '방문 수령' : '택배'],
     ...(owner && o.memo ? [['고객 메모', o.memo]] : []),
   ];
-  const link = siteUrl && (owner ? [`${siteUrl}/admin#orders/${o.id}`, '관리자 화면에서 보기'] : [`${siteUrl}/order`, '주문 조회하기']);
+  const link = siteUrl && (owner ? [`${siteUrl}/admin#orders/${o.id}`, '관리자 화면에서 보기'] : [`${siteUrl}/order${o.room_key ? `?id=${o.id}&key=${o.room_key}` : ''}`, todo && !waiting ? '디자인하러 가기' : '주문 조회하기']);
   const foot = owner ? '연락처와 주소는 관리자 화면에서 확인해 주세요.'
     : [`주문 조회에는 주문번호와 주문할 때 적은 연락처가 필요합니다.`, line(`문의: ${shop.phone ?? ''} ${shop.email ?? ''}`)].join('\n');
-  const subject = line(`${test ? '[테스트] ' : ''}${owner ? `새 주문 ${won(o.amount)}, ${first}` : `[${shop.name}] ${waiting ? '입금 안내' : '주문 확인'}, ${first}`}`);
+  const subject = line(`${test ? '[테스트] ' : ''}${drawn ? `도안 도착, ${first}` : owner ? `새 주문 ${won(o.amount)}, ${first}` : `[${shop.name}] ${waiting ? '입금 안내' : '주문 확인'}, ${first}`}`);
   return {
     subject,
     text: [title, '', intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), ...(link ? ['', `${link[1]}: ${link[0]}`] : []), '', foot, '', shop.name].join('\n'),
@@ -58,11 +58,11 @@ export async function sendMail({ apiKey, from, apiBase = 'https://api.resend.com
 const HOOK = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 const flat = s => line(s).replace(/[\\*_~`|>[\]()#]/g, '\\$&'); // 고객이 적은 글자가 디스코드 서식이나 링크로 바뀌지 않게
 
-export function orderDiscord(o, items, shop, { siteUrl = '', test = false } = {}) {
+export function orderDiscord(o, items, shop, { siteUrl = '', test = false, drawn = false } = {}) {
   const list = items.slice(0, 10).map(i => flat(`${i.product_name} ${dim(i.w, i.h)} ${i.qty}개`));
   if (items.length > 10) list.push(`외 ${items.length - 10}건`);
   return {
-    content: `${test ? '[테스트] ' : ''}새 주문 ${won(o.amount)}`,
+    content: `${test ? '[테스트] ' : ''}${drawn ? '도안이 도착했습니다' : `새 주문 ${won(o.amount)}`}`,
     allowed_mentions: { parse: [] },
     embeds: [{
       title: o.id, ...(siteUrl && { url: `${siteUrl}/admin#orders/${o.id}` }), color: 0xe0b070,
@@ -146,12 +146,12 @@ export function createNotifier(db, cfg = {}) {
     }
     const items = db.prepare('SELECT i.*, d.w, d.h FROM order_items i JOIN designs d ON d.id = i.design_id WHERE i.order_id = ? ORDER BY i.id').all(o.id);
     const opt = { siteUrl: s.siteUrl, test: cfg.test };
-    if (m.kind === 'discord') {
+    if (m.kind === 'discord' || m.kind === 'design') {
       if (!s.discordUrl) throw new Error('디스코드 웹훅 주소가 없습니다.');
-      return post(s.discordUrl, orderDiscord(o, items, shop, opt));
+      return post(s.discordUrl, orderDiscord(o, items, shop, { ...opt, drawn: m.kind === 'design' }));
     }
     if (!mailReady(s)) throw new Error('메일 보내기 설정이 없습니다.');
-    const owner = m.kind === 'owner-paid', to = owner ? s.mailTo || shop.email : o.email;
+    const owner = m.kind.startsWith('owner-'), to = owner ? s.mailTo || shop.email : o.email;
     if (!to) throw new Error('받는 메일 주소가 없습니다.');
     await sendMail({ apiKey: s.resendKey, from: from(s, shop), apiBase: cfg.mailApiBase }, { key: `${m.kind}/${o.id}/${m.round}`, to: [to], ...orderMail(m.kind, o, items, shop, opt), ...(!owner && shop.email && { reply_to: shop.email }) });
   }
@@ -201,6 +201,15 @@ export function createNotifier(db, cfg = {}) {
         if (status === 'paid' && s.mailOwner && mailReady(s)) add('owner-paid');
         if (status === 'paid' && s.discord && s.discordUrl) add('discord');
         if (o?.email && s.mailBuyer && mailReady(s)) add(status === 'paid' ? 'buyer-paid' : 'buyer-waiting');
+        flush();
+      } catch (e) { console.error('[알림 준비 실패]', id, e); }
+    },
+    /** 손님이 주문한 상품의 도안을 모두 확정했을 때. 다시 고쳐 확정해도 한 번만 알립니다. */
+    designed(id) {
+      try {
+        const s = conf(), add = kind => db.prepare('INSERT OR IGNORE INTO notifications (order_id, kind, created, next) VALUES (?, ?, ?, ?)').run(id, kind, Date.now(), Date.now());
+        if (s.mailOwner && mailReady(s)) add('owner-design');
+        if (s.discord && s.discordUrl) add('design');
         flush();
       } catch (e) { console.error('[알림 준비 실패]', id, e); }
     },
