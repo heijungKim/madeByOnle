@@ -64,7 +64,7 @@ export async function compose(s) {
     back(s.options.shape === 'oval' ? new fabric.Ellipse({ ...LT, left: m, top: m, rx: w / 2 - m, ry: h / 2 - m, fill: 'transparent', stroke: ink, strokeWidth: sw }) : new fabric.Rect({ ...LT, left: m, top: m, width: w - m * 2, height: h - m * 2, fill: 'transparent', stroke: ink, strokeWidth: sw }));
   }
   const f = MAKER_FONTS.find(x => x.id === s.font), rows = s.text.split('\n').map(x => x.trim()).filter(Boolean), body = rows.join('\n');
-  const cx = side ? w * .27 : w / 2, tw = (side ? .44 : round ? .66 : d.id === 'line' ? .74 : .84) * w, o = { charSpacing: f.spacing };
+  const cx = side ? w * .27 : w / 2, tw = (side ? .44 : round ? .66 : d.id === 'line' ? .74 : s.ai && wide ? .56 : .84) * w, o = { charSpacing: f.spacing };
   const put = async (...a) => objs.push(await text(...a, ink, { ...o, cap: w * .14 }));
   if (s.kind === 'qr') {
     const q = Math.min(w * .58, h * .5), y = h * .56;

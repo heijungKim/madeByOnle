@@ -65,11 +65,21 @@ const canEdit = (o, l) => o.pay_status === 'paid' && o.work_status === 'received
 const usedOf = l => l.jobs.filter(j => j.status !== 'failed').length;
 const publicOrder = o => ({ id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '), itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount, payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, tracking: o.tracking, key: o.key, items: o.lines.map(l => ({ ...l, open: canEdit(o, l) })) });
 const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize, hasPreview: !!d.preview, ai_used: usedOf(l), ai_quota: l.quota, room: canEdit(o, l) ? `/design?order=${o.id}&item=${l.id}&key=${o.key}` : '' }; }) });
-/** 예시 문장으로 OpenAI가 미리 그려 둔 그림(preview/img). 준비되지 않은 요청은 횟수를 쓰지 않고 알려 줍니다. */
+/** 적은 내용과 가장 가까운, OpenAI가 미리 그려 둔 그림(preview/img)을 고릅니다. 가까운 것이 없으면 횟수를 쓰지 않고 알려 줍니다. */
+const NEAR = {
+  sports: /체육|운동|응원|경기|스포츠|대회|단합|올림픽|축구|야구|달리기/g, autumn: /가을|단풍|낙엽|추석|한가위|주황/g,
+  blossom: /봄|벚꽃|축제|페스티벌|분홍|핑크|입학/g, opening: /개업|오픈|가게|매장|카페|식당|축하|꽃|리본|세일|할인|이벤트|졸업|생일/g,
+};
 function sample(l, b) {
   const wish = String(b.wish).trim(), old = b.from && l.jobs.find(j => j.id === b.from)?.pic;
-  if (b.from) return /2$/.test(old ?? '2') || wish !== FIXES[0].wish ? bad('둘러보기에서는 처음 만든 그림을 예시 ‘연하고 여유 있게’로만 고쳐 볼 수 있습니다. 횟수는 줄지 않았습니다.') : `${old}2`;
-  return `ai-${(WISHES.find(x => x.wish === wish) ?? bad('둘러보기에서는 예시 네 가지만 그려 볼 수 있습니다. 직접 적은 내용은 OpenAI를 연결한 뒤에 그려집니다. 횟수는 줄지 않았습니다.')).id}-${l.h > l.w ? 't' : 'w'}`;
+  if (b.from) {
+    if (!old || /2$/.test(old)) bad('둘러보기에서는 한 그림을 한 번만 고쳐 볼 수 있습니다. 다른 그림을 고르거나 새로 그려 보세요. 횟수는 줄지 않았습니다.');
+    return { pic: `${old}2`, note: wish === FIXES[0].wish ? '' : `둘러보기라서 적은 내용 대신 ‘${FIXES[0].name}’ 고친 예시를 보여 드립니다. 실제로 연결하면 적은 대로 고쳐집니다.` };
+  }
+  const same = WISHES.find(x => x.wish === wish), hits = x => wish.match(NEAR[x.id])?.length ?? 0;
+  const x = same ?? [...WISHES].sort((a, c) => hits(c) - hits(a))[0];
+  if (!same && !hits(x)) bad(`둘러보기에는 ${WISHES.map(w => w.name).join(', ')} 그림만 준비되어 있습니다. 이 가운데 하나를 넣어 적어 보세요. 횟수는 줄지 않았습니다.`);
+  return { pic: `ai-${x.id}-${l.h > l.w ? 't' : 'w'}`, note: same ? '' : `둘러보기라서 새로 그리지 않고, 적은 내용과 가까운 ‘${x.name}’ 예시 그림을 깔았습니다. 실제로 연결하면 적은 대로 그려집니다.` };
 }
 /** 결제 과정을 거치지 않고 디자인 화면을 볼 수 있게 시험 주문을 만들어 그 주소를 돌려줍니다. */
 export async function demoRoom(again) {
@@ -146,8 +156,7 @@ function handle([path, query], b, method) {
       if (String(b.wish ?? '').trim().length < 2) bad('어떤 그림을 원하는지 적어 주세요.');
       if (l.jobs.some(j => j.status === 'pending')) bad('지금 만들고 있는 그림이 있습니다. 끝난 뒤 다시 눌러 주세요.', 409);
       if (usedOf(l) >= l.quota) bad('제공한 횟수를 모두 썼습니다. 만든 그림으로 디자인하거나 문의해 주세요.', 409);
-      const pic = sample(l, b);
-      l.jobs.unshift({ id: uuid(), pic, status: 'pending', wish: b.wish.trim(), url: null, error: null, created: Date.now() }); return view();
+      l.jobs.unshift({ id: uuid(), ...sample(l, b), status: 'pending', wish: b.wish.trim(), url: null, error: null, created: Date.now() }); return view();
     }
     const { id } = handle(['/designs'], { ...b, productId: d.productId, w: d.w, h: d.h, options: d.options, item: l.item, bought: true }, 'POST');
     const nd = find(id); Object.assign(l, { designId: id, todo: false, later: false, fileName: nd.fileName, hasPreview: !!nd.preview });
