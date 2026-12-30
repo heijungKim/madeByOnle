@@ -1,10 +1,10 @@
-import { $, api, upload, esc, nf, num, WORK, PAY, thumb, vbankText } from './common.js?v=9bcc5067';
-import { dim, priceItem, defaultOptions, live } from './pricing.js?v=9bcc5067';
-import { renderDesign, pngWithDpi } from './render.js?v=9bcc5067';
-import { defaultAi, QUALITY, quotaOf } from './ai.js?v=9bcc5067';
-import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js?v=9bcc5067';
-import { nav as pv } from './nav.js?v=9bcc5067';
-import { ask } from './runtime.js?v=9bcc5067';
+import { $, api, upload, esc, nf, num, WORK, PAY, thumb, vbankText } from './common.js?v=7600fd95';
+import { dim, priceItem, defaultOptions, live } from './pricing.js?v=7600fd95';
+import { renderDesign, pngWithDpi } from './render.js?v=7600fd95';
+import { defaultAi, QUALITY, quotaOf } from './ai.js?v=7600fd95';
+import { PAGES as SEO_PAGES, SHARE, metaOf } from './seo.js?v=7600fd95';
+import { nav as pv } from './nav.js?v=7600fd95';
+import { ask } from './runtime.js?v=7600fd95';
 
 export default async function () {
 

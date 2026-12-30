@@ -468,16 +468,17 @@ main:not(.slides):not(.editor) { min-height: calc(100dvh - var(--bar, 0px) - var
 .mknote { flex: 1 1 200px; min-width: 0; font-size: 14px; color: var(--muted); } .mknote input { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; border: 1px solid var(--edge); background: var(--paper); color: var(--ink); font-size: 16px; }
 .fileok { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 20px; } .fileok .btn { min-height: 48px; } .roompage .filepane { margin-top: 20px; }
 .aihead { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; margin-bottom: 8px; } .aihead .muted, #mkAi > .muted { font-size: 14px; } #mkAi .f { margin: 0 0 10px; } #mkAi textarea { width: 100%; }
-.airow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; } .airow #aiRefs { display: flex; align-items: center; gap: 10px; } .airow img { width: 44px; height: 44px; object-fit: cover; } .airow #aiGo { margin-left: auto; } .aimsg { min-height: 1.5em; margin: 10px 0; font-weight: 600; font-size: 15px; }
+.airow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; } .airow #aiRefs { display: flex; align-items: center; gap: 10px; } .airow img { width: 44px; height: 44px; object-fit: cover; } .airow #aiGo { margin-left: auto; } .aimsg { margin: 12px 0 0; padding: 12px 14px; background: var(--sand, #f4ece5); border-left: 3px solid var(--ink); font-weight: 600; font-size: 15px; scroll-margin: 90px; } .aimsg:empty { display: none; }
 .aiout { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 12px; margin: 0 0 14px; padding: 4px; list-style: none; } .aiout:empty { display: none; } .aipic { display: block; width: 100%; aspect-ratio: 4/3; padding: 0; border: 0; background: var(--sand); cursor: pointer; } .aipic img { display: block; width: 100%; height: 100%; object-fit: contain; } .aipic[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .aiout .ing span { display: block; aspect-ratio: 4/3; background: linear-gradient(100deg, var(--sand) 30%, var(--paper) 50%, var(--sand) 70%) 0 0 / 300% 100%; animation: aiwait 1.6s linear infinite; } @keyframes aiwait { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ways h2 { font-size: 20px; margin-bottom: 8px; } .makepage .acts2 { justify-content: center; margin: 36px 0 72px; } .money2 { display: flex; align-items: center; gap: 8px; } .money2 input { max-width: 180px; }
-@media (max-width: 860px) { .ways { grid-template-columns: minmax(0, 1fr); } .roomhead h1 { font-size: 24px; } .airow #aiGo { margin-left: 0; flex: 1 1 100%; min-height: 48px; } .make:has(#mkAi:not([hidden])) .sticky { position: static; box-shadow: none; } }
+@media (max-width: 860px) { .ways { grid-template-columns: minmax(0, 1fr); } .roomhead h1 { font-size: 24px; } .airow #aiGo { margin-left: 0; flex: 1 1 100%; min-height: 48px; } .aimsg { scroll-margin-top: 420px; } }
+.make:has(#mkAi:not([hidden])) .sticky { position: static; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .aiout .ing span { animation: none; } }
 @media (min-width: 861px) { .admin .todo { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .goods .gshot { aspect-ratio: 4/3; } }
 .aiex { align-items: center; margin-top: 8px; } .aiex > .muted { font-size: 14px; margin-right: 2px; }
-.aiex + .chips { margin-top: 8px; }
+.aiex + .chips { margin-top: 8px; } .aiout:not(:empty) { margin-top: 14px; } .aiout + .muted { margin-top: 14px; }
 
 :root { color-scheme: light; --bar: 44px; }
 .pvbar { display: flex; align-items: center; gap: 4px 16px; height: 44px; overflow: hidden; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }

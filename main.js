@@ -1,10 +1,10 @@
-import { PAGES } from './pages.js?v=9bcc5067';
-import { headerState } from './common.js?v=9bcc5067';
-import { ITEMS, GONE, PLACES, catOf } from './items.js?v=9bcc5067';
-import { ready, shop, seo, demoRoom } from './runtime.js?v=9bcc5067';
-import { keyOf, metaOf } from './seo.js?v=9bcc5067';
-import { nav } from './nav.js?v=9bcc5067';
-import { pageVars } from './vars.js?v=9bcc5067';
+import { PAGES } from './pages.js?v=7600fd95';
+import { headerState } from './common.js?v=7600fd95';
+import { ITEMS, GONE, PLACES, catOf } from './items.js?v=7600fd95';
+import { ready, shop, seo, demoRoom } from './runtime.js?v=7600fd95';
+import { keyOf, metaOf } from './seo.js?v=7600fd95';
+import { nav } from './nav.js?v=7600fd95';
+import { pageVars } from './vars.js?v=7600fd95';
 
 const PATHS = { '/': 'index', '/design': 'design', '/cart': 'cart', '/complete': 'complete', '/order': 'order', '/admin': 'admin' };
 const EXTRA = ['make', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
@@ -12,11 +12,11 @@ for (const p of EXTRA) PATHS['/' + p] = p;
 PATHS['/404'] = 'notfound';
 const HASH = { notfound: 'notfound', index: 'home', design: 'design', cart: 'cart', complete: 'complete', order: 'order', admin: 'admin', ...Object.fromEntries(EXTRA.map(p => [p, p])) };
 const RUN = {
-  index: () => import('./home.js?v=9bcc5067'), design: () => import('./editor.js?v=9bcc5067'), cart: () => import('./cart.js?v=9bcc5067'),
-  complete: () => import('./complete.js?v=9bcc5067'), order: () => import('./order.js?v=9bcc5067'), admin: () => import('./admin.js?v=9bcc5067'),
-  make: () => import('./make.js?v=9bcc5067'), category: () => import('./category.js?v=9bcc5067'), wish: () => import('./wish.js?v=9bcc5067'), mypage: () => import('./mypage.js?v=9bcc5067'), checkout: () => import('./checkout.js?v=9bcc5067'),
-  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=9bcc5067')])),
-  product: () => import('./product.js?v=9bcc5067'), contact: () => import('./contact.js?v=9bcc5067'), notice: () => import('./notice.js?v=9bcc5067'),
+  index: () => import('./home.js?v=7600fd95'), design: () => import('./editor.js?v=7600fd95'), cart: () => import('./cart.js?v=7600fd95'),
+  complete: () => import('./complete.js?v=7600fd95'), order: () => import('./order.js?v=7600fd95'), admin: () => import('./admin.js?v=7600fd95'),
+  make: () => import('./make.js?v=7600fd95'), category: () => import('./category.js?v=7600fd95'), wish: () => import('./wish.js?v=7600fd95'), mypage: () => import('./mypage.js?v=7600fd95'), checkout: () => import('./checkout.js?v=7600fd95'),
+  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=7600fd95')])),
+  product: () => import('./product.js?v=7600fd95'), contact: () => import('./contact.js?v=7600fd95'), notice: () => import('./notice.js?v=7600fd95'),
 };
 const app = document.getElementById('app');
 let current = '', shown = '';

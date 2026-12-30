@@ -1,11 +1,11 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
-import { defaultCatalog } from './catalog.js?v=9bcc5067';
-import { cleanCatalog, cleanShop } from './validate.js?v=9bcc5067';
-import { priceItem, shippingFee, sizeError, resolveOptions, ended } from './pricing.js?v=9bcc5067';
-import { basic, diff, count, apply } from './site.js?v=9bcc5067';
-import { cleanSeo } from './seo.js?v=9bcc5067';
-import { cleanAi, quotaOf, WISHES, FIXES } from './ai.js?v=9bcc5067';
-import { summarize } from './summary.js?v=9bcc5067';
+import { defaultCatalog } from './catalog.js?v=7600fd95';
+import { cleanCatalog, cleanShop } from './validate.js?v=7600fd95';
+import { priceItem, shippingFee, sizeError, resolveOptions, ended } from './pricing.js?v=7600fd95';
+import { basic, diff, count, apply } from './site.js?v=7600fd95';
+import { cleanSeo } from './seo.js?v=7600fd95';
+import { cleanAi, quotaOf, WISHES, FIXES } from './ai.js?v=7600fd95';
+import { summarize } from './summary.js?v=7600fd95';
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);
@@ -139,7 +139,7 @@ function handle([path, query], b, method) {
     const l = o.lines.find(x => x.id === Number(m[2])) ?? bad('주문한 상품을 찾을 수 없습니다.', 404), d = find(l.designId);
     const view = () => ({ orderId: o.id, itemId: l.id, payStatus: o.pay_status, open: canEdit(o, l), todo: l.todo, productId: d.productId, productName: l.productName, optionText: l.optionText, w: l.w, h: l.h, options: d.options, qty: l.qty, item: l.item,
       design: l.todo ? null : { ...find(l.designId), hasPreview: !!find(l.designId).preview }, ai: { on: state.ai.on && l.quota > 0, quota: l.quota, used: usedOf(l), jobs: l.jobs, sample: true } });
-    for (const j of l.jobs) if (j.status === 'pending' && Date.now() - j.created > 4000) { Object.assign(j, { status: 'done', url: `./img/${j.pic}.jpg` }); save(); }
+    for (const j of l.jobs) if (j.status === 'pending' && Date.now() - j.created > 4000) { Object.assign(j, { status: 'done', url: `./img/${j.pic ?? "ai-blossom-w"}.jpg` }); save(); }
     if (method === 'GET') return view();
     if (!canEdit(o, l)) bad('제작 준비를 시작해 도안을 바꿀 수 없습니다.', 409);
     if (m[3] === '/ai') {
