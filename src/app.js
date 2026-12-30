@@ -480,7 +480,7 @@ export function createApp(cfg) {
   });
   const allSettings = req => ({ catalog: db.setting('catalog'), shop: db.setting('shop'), seo: db.setting('seo'), ai: db.setting('ai'), siteUrl: baseUrl(req), market: defaultCatalog });
   admin.get('/settings', (req, res) => res.json(allSettings(req)));
-  admin.get('/summary', (req, res) => res.json(summarize(db.prepare("SELECT created, amount, pay_status, work_status, (SELECT count(*) FROM order_items WHERE order_id = orders.id AND design_at IS NULL) todo FROM orders WHERE pay_status != 'ready'").all(), db.prepare('SELECT COUNT(*) n FROM inquiries WHERE done = 0').get().n)));
+  admin.get('/summary', (req, res) => res.json({ temp: !!cfg.temp, ...summarize(db.prepare("SELECT created, amount, pay_status, work_status, (SELECT count(*) FROM order_items WHERE order_id = orders.id AND design_at IS NULL) todo FROM orders WHERE pay_status != 'ready'").all(), db.prepare('SELECT COUNT(*) n FROM inquiries WHERE done = 0').get().n) }));
   admin.put('/settings', (req, res) => {
     if (req.body?.catalog) db.saveSetting('catalog', cleanCatalog(req.body.catalog, db.setting('catalog')));
     if (req.body?.shop) db.saveSetting('shop', cleanShop(req.body.shop));

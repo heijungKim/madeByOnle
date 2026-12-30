@@ -24,7 +24,7 @@ const adminPassword = e.ADMIN_PASSWORD || randomBytes(6).toString('hex');
 const dataDir = e.DATA_DIR || 'data';
 
 const app = createApp({
-  dataDir, adminPassword, payMode, sitePassword: e.SITE_PASSWORD || null,
+  dataDir, adminPassword, payMode, temp: e.DATA_TEMP === '1', sitePassword: e.SITE_PASSWORD || null,
   tossClientKey: e.TOSS_CLIENT_KEY, tossSecretKey: e.TOSS_SECRET_KEY,
   ai: e.OPENAI_API_KEY ? { apiKey: e.OPENAI_API_KEY, ...(e.OPENAI_IMAGE_MODEL && { model: e.OPENAI_IMAGE_MODEL }) } : null,
   notify: { defaults: Object.fromEntries(Object.entries({ discordUrl: e.DISCORD_ORDER_URL, discordInquiryUrl: e.DISCORD_INQUIRY_URL, discordSignupUrl: e.DISCORD_SIGNUP_URL }).filter(([, v]) => v)) },

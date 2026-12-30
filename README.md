@@ -39,7 +39,7 @@ npm start
 - 디자인은 결제한 뒤 `/design?order=…&item=…&key=…`에서 합니다. 손님이 도안을 확정해야 제작 상태를 바꿀 수 있습니다.
 - AI 디자인은 `.env`의 `OPENAI_API_KEY`가 있을 때만 켜집니다. 횟수와 하루 한도는 관리자 > AI 디자인에서 정합니다.
 - 공개 전 AI 시험은 PC에서 `ai-test.bat`을 두 번 누르거나 `npm run ai-test`로 합니다. 로그인한 ChatGPT 계정으로 그리며 그 PC에서만 열립니다. 공개 서버에서는 쓰지 말고 `OPENAI_API_KEY`를 넣으세요.
-- Render에는 `render.yaml`로 올립니다. 토스 키가 없으면 `SITE_PASSWORD`가 있어야만 켜집니다.
+- 무료 시험 서버는 `render.yaml`로 Render에 올립니다(저장 공간이 없어 쉬었다 켜지면 기록이 지워집니다). 토스 키가 없으면 `SITE_PASSWORD`가 있어야만 켜집니다.
 - 결제하지 않은 도안과 업로드 파일은 30일 뒤 자동으로 지워집니다.
 
 ## 구조

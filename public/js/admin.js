@@ -59,7 +59,7 @@ async function home(sum) {
     ['새 주문 알림', !!((n.discord && n.hasDiscordUrl) || (n.mailOwner && n.hasResendKey && n.mailFrom)), '#notify'], ['네이버 등록 코드', !!settings.seo.naver, '#seo'], ['구글 등록 코드', !!settings.seo.google, '#seo'], ['검색 노출 켜기', settings.seo.index, '#seo']];
   const left = ready.filter(x => !x[1]).length;
   main.innerHTML = `${head('홈', new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }))}
-  ${u ? '<p class="notice">둘러보기용 사이트입니다. 여기 보이는 주문, 회원, 문의, 공지는 이 기기에서 시험 삼아 만든 것만 나옵니다.</p>' : ''}${u?.n ? publishBox() : ''}
+  ${u ? '<p class="notice">둘러보기용 사이트입니다. 여기 보이는 주문, 회원, 문의, 공지는 이 기기에서 시험 삼아 만든 것만 나옵니다.</p>' : ''}${sum.temp ? '<p class="notice"><b>무료 시험 서버입니다.</b> 15분 동안 쓰지 않으면 주문, 파일, 바꾼 설정이 모두 지워집니다. 실제 주문은 받지 마세요.</p>' : ''}${u?.n ? publishBox() : ''}
   <ul class="todo">${todo.map(([l, v, h]) => `<li><a href="${h}" class="${v ? 'on' : ''}"><span>${l}</span><b>${nf(v)}</b></a></li>`).join('')}</ul>
   <div class="hcols"><section class="card"><h2>최근 주문</h2>${list.length ? `${orderRows(list.slice(0, 6), true)}<a class="under" href="#orders">주문 모두 보기</a>` : none('아직 들어온 주문이 없습니다.')}</section>
   <div><section class="card"><h2>결제 금액</h2><dl class="money"><dt>오늘 <small>${nf(sum.today.count)}건</small></dt><dd>${nf(sum.today.amount)}원</dd><dt>이번 달 <small>${nf(sum.month.count)}건</small></dt><dd>${nf(sum.month.amount)}원</dd></dl></section>
