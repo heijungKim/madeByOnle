@@ -1,10 +1,10 @@
 // 상품 상세의 구매 칸: 크기, 소재, 옵션, 수량을 고르고 담습니다. 인쇄 상품의 디자인은 결제한 뒤에 합니다(/design).
-import { $, api, cart, esc, nf, num, fitHeight } from './common.js?v=7600fd95';
-import { priceItem, defaultOptions, sizeError, joined, won, live } from './pricing.js?v=7600fd95';
-import { mountTips } from './tip.js?v=7600fd95';
-import { openDrawer } from './drawer.js?v=7600fd95';
-import { MATS, matKey } from './materials.js?v=7600fd95';
-import { quotaOf } from './ai.js?v=7600fd95';
+import { $, api, cart, esc, nf, num, fitHeight } from './common.js?v=99ecb492';
+import { priceItem, defaultOptions, sizeError, joined, won, live } from './pricing.js?v=99ecb492';
+import { mountTips } from './tip.js?v=99ecb492';
+import { openDrawer } from './drawer.js?v=99ecb492';
+import { MATS, matKey } from './materials.js?v=99ecb492';
+import { quotaOf } from './ai.js?v=99ecb492';
 
 const swatch = m => `<span class="msw" aria-hidden="true"><i style="background:${m.bg}"></i><i style="background:${m.tex};background-size:${m.texs}"></i></span>`;
 /** 기성품은 인쇄가 없으므로, 주문 흐름을 그대로 쓰려고 빈 도안에 제품 사진을 붙여 담습니다. */

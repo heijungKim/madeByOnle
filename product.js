@@ -1,12 +1,12 @@
-import { $, api, esc } from './common.js?v=7600fd95';
-import { won, live } from './pricing.js?v=7600fd95';
-import { CATS, ITEMS, TYPES, groupOf, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=7600fd95';
-import { mountGoods } from './goods.js?v=7600fd95';
-import { INFO } from './product-info.js?v=7600fd95';
-import { EXAMPLES, OPTIONS, exKey, exSize, optId, photo } from './examples.js?v=7600fd95';
-import { MATS, matKey } from './materials.js?v=7600fd95';
-import { nav as pv } from './nav.js?v=7600fd95';
-import { ask } from './runtime.js?v=7600fd95';
+import { $, api, esc } from './common.js?v=99ecb492';
+import { won, live } from './pricing.js?v=99ecb492';
+import { CATS, ITEMS, TYPES, groupOf, typeOf, findItem, card, heartBtn, bindHearts } from './items.js?v=99ecb492';
+import { mountGoods } from './goods.js?v=99ecb492';
+import { INFO } from './product-info.js?v=99ecb492';
+import { EXAMPLES, OPTIONS, exKey, exSize, optId, photo } from './examples.js?v=99ecb492';
+import { MATS, matKey } from './materials.js?v=99ecb492';
+import { nav as pv } from './nav.js?v=99ecb492';
+import { ask } from './runtime.js?v=99ecb492';
 
 export default async function () {
 
