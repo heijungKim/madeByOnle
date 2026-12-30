@@ -22,7 +22,7 @@ export function createAi({ apiKey, apiBase = 'https://api.openai.com', model = '
     if (res.ok && data) return data;
     const { code = '', message = '' } = data?.error ?? {}, detail = `${res.status} ${code ?? ''} ${message}`.replace(/sk-[\w*-]+/g, 'sk-…').trim().slice(0, 300);
     if (code === 'moderation_blocked' || code === 'content_policy_violation') throw new AiError('만들 수 없는 내용이 들어 있습니다. 설명이나 사진을 바꿔 다시 시도해 주세요.', { detail });
-    if ([401, 403, 404].includes(res.status) || /insufficient_quota|billing/.test(code ?? '')) throw new AiError('지금은 AI 디자인을 쓸 수 없습니다. 직접 디자인하거나 문의해 주세요.', { detail, ours: true });
+    if ([401, 403, 404].includes(res.status) || /insufficient_quota|credit_balance|billing/.test(code ?? '')) throw new AiError('지금은 AI 디자인을 쓸 수 없습니다. 직접 디자인하거나 문의해 주세요.', { detail, ours: true });
     if (res.status === 429 || res.status >= 500) throw new AiError('요청이 몰려 그림을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.', { detail });
     throw new AiError('그림을 만들지 못했습니다. 설명을 바꿔 다시 시도해 주세요.', { detail });
   }

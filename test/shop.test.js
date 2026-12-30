@@ -510,3 +510,14 @@ test('AI 디자인: 횟수와 그림 크기 규칙', () => {
     assert.ok(r.keep.every(k => k > 0 && k <= 1));
   }
 });
+
+test('열기 전 잠금: 비밀번호가 맞아야 화면, API, 올린 파일을 볼 수 있음', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-lock-')), a = createApp({ dataDir: dir, adminPassword: 'pw', payMode: 'demo', sitePassword: '비밀-1234567' }), sv = await new Promise(r => { const x = a.listen(0, () => r(x)); });
+  const get = (p, pw) => fetch(`http://127.0.0.1:${sv.address().port}${p}`, { headers: pw ? { authorization: `Basic ${Buffer.from(`onle:${pw}`).toString('base64')}` } : {} }).then(r => r.status);
+  try {
+    assert.equal(await get('/healthz'), 200);
+    for (const p of ['/', '/api/config', '/css/style.css', '/uploads/x.png', '/api/admin/orders']) assert.equal(await get(p), 401, p);
+    assert.equal(await get('/', '틀림'), 401); assert.equal(await get('/', '비밀-1234567'), 200); assert.equal(await get('/api/config', '비밀-1234567'), 200);
+    for (let i = 0; i < 20; i++) await get('/', '틀림'); assert.equal(await get('/', '틀림'), 429); assert.equal(await get('/', '비밀-1234567'), 200);
+  } finally { sv.close(); a.locals.db.close?.(); }
+});

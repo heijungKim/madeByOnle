@@ -63,6 +63,17 @@ export function createApp(cfg) {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
     next();
   });
+  app.get('/healthz', (req, res) => { db.prepare('SELECT 1').get(); res.type('text/plain').send('ok'); });
+  // 정식으로 열기 전에는 비밀번호를 아는 사람만 들어옵니다. 틀린 횟수만 셉니다.
+  if (cfg.sitePassword) {
+    const wrong = limiter(20, 10 * 60_000), ask = (req, res) => res.status(401).set({ 'WWW-Authenticate': 'Basic realm="Preview", charset="UTF-8"', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' }).type('text/plain').send('준비 중인 사이트입니다. 비밀번호를 입력해 주세요.');
+    app.use((req, res, next) => {
+      const [kind, code = ''] = (req.get('authorization') ?? '').split(' ');
+      if (!/^basic$/i.test(kind)) return ask(req, res);
+      if (same(Buffer.from(code, 'base64').toString('utf8').replace(/^[^:]*:/, ''), cfg.sitePassword)) { res.set('X-Robots-Tag', 'noindex'); return next(); }
+      wrong(req, res, () => ask(req, res));
+    });
+  }
   app.use(express.json({ limit: '12mb' }));
 
   // ── 화면 ──────────────────────────────────────────────
