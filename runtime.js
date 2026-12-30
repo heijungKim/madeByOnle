@@ -1,11 +1,11 @@
 // 미리보기 전용: 서버 대신 브라우저 안에서 주문 데이터를 다룹니다. 실제 주문·결제·업로드는 일어나지 않습니다.
-import { defaultCatalog } from './catalog.js?v=11020d15';
-import { cleanCatalog, cleanShop } from './validate.js?v=11020d15';
-import { priceItem, shippingFee, sizeError, resolveOptions, ended } from './pricing.js?v=11020d15';
-import { basic, diff, count, apply } from './site.js?v=11020d15';
-import { cleanSeo } from './seo.js?v=11020d15';
-import { cleanAi, quotaOf } from './ai.js?v=11020d15';
-import { summarize } from './summary.js?v=11020d15';
+import { defaultCatalog } from './catalog.js?v=9bcc5067';
+import { cleanCatalog, cleanShop } from './validate.js?v=9bcc5067';
+import { priceItem, shippingFee, sizeError, resolveOptions, ended } from './pricing.js?v=9bcc5067';
+import { basic, diff, count, apply } from './site.js?v=9bcc5067';
+import { cleanSeo } from './seo.js?v=9bcc5067';
+import { cleanAi, quotaOf, WISHES, FIXES } from './ai.js?v=9bcc5067';
+import { summarize } from './summary.js?v=9bcc5067';
 
 const uuid = () => crypto.randomUUID();
 const copy = x => structuredClone(x);
@@ -65,7 +65,28 @@ const canEdit = (o, l) => o.pay_status === 'paid' && o.work_status === 'received
 const usedOf = l => l.jobs.filter(j => j.status !== 'failed').length;
 const publicOrder = o => ({ id: o.id, created: o.created, name: o.name, method: o.method, address: [o.addr1, o.addr2].filter(Boolean).join(' '), itemsTotal: o.items_total, shippingFee: o.shipping_fee, amount: o.amount, payStatus: o.pay_status, workStatus: o.work_status, payMethod: o.pay_method, tracking: o.tracking, key: o.key, items: o.lines.map(l => ({ ...l, open: canEdit(o, l) })) });
 const adminOrder = o => ({ ...o, items: o.lines.map(l => { const d = find(l.designId); return { ...l, design_id: d.id, product_id: d.productId, product_name: l.productName, option_text: l.optionText, note: d.note, file_id: d.fileId, file_name: d.fileName, file_size: d.fileSize, hasPreview: !!d.preview, ai_used: usedOf(l), ai_quota: l.quota, room: canEdit(o, l) ? `/design?order=${o.id}&item=${l.id}&key=${o.key}` : '' }; }) });
-const SAMPLES = ['dune', 'sea', 'mist', 'stone', 'linen', 'char'].map(n => `./img/d-${n}.jpg`); // 실제 AI 대신 보여 주는 예시 그림
+/** 예시 문장으로 OpenAI가 미리 그려 둔 그림(preview/img). 준비되지 않은 요청은 횟수를 쓰지 않고 알려 줍니다. */
+function sample(l, b) {
+  const wish = String(b.wish).trim(), old = b.from && l.jobs.find(j => j.id === b.from)?.pic;
+  if (b.from) return /2$/.test(old ?? '2') || wish !== FIXES[0].wish ? bad('둘러보기에서는 처음 만든 그림을 예시 ‘연하고 여유 있게’로만 고쳐 볼 수 있습니다. 횟수는 줄지 않았습니다.') : `${old}2`;
+  return `ai-${(WISHES.find(x => x.wish === wish) ?? bad('둘러보기에서는 예시 네 가지만 그려 볼 수 있습니다. 직접 적은 내용은 OpenAI를 연결한 뒤에 그려집니다. 횟수는 줄지 않았습니다.')).id}-${l.h > l.w ? 't' : 'w'}`;
+}
+/** 결제 과정을 거치지 않고 디자인 화면을 볼 수 있게 시험 주문을 만들어 그 주소를 돌려줍니다. */
+export async function demoRoom(again) {
+  await ready;
+  // 새로고침(again)하면 횟수를 다 썼어도 하던 디자인을 그대로 엽니다.
+  const fits = (o, l) => canEdit(o, l) && l.todo && (again || usedOf(l) < l.quota);
+  let o = state.orders.find(x => x.demo && x.lines.some(l => fits(x, l)));
+  if (!o) {
+    const items = [['banner', 3000, 900, 'banner'], ['xbanner', 600, 1800, 'xbanner']].map(([id, w, h, item]) => {
+      const p = state.catalog.find(x => x.id === id), options = Object.fromEntries(p.options.map(x => [x.key, x.choices.find(c => !c.off)?.id ?? x.choices[0].id]));
+      return { designId: handle(['/designs'], { productId: id, w, h, options, item, later: true, bought: true }, 'POST').id, qty: 1 };
+    });
+    const { orderId } = handle(['/orders'], { name: '둘러보기', phone: '01000000000', email: '', method: 'pickup', items, agreeTerms: true, agreeCustom: true, agreePrivacy: true, expectedAmount: quote({ items, method: 'pickup' }).amount }, 'POST');
+    o = order(orderId); Object.assign(o, { demo: true, pay_status: 'paid', pay_method: '미리보기 결제' }); await save();
+  }
+  return `/design?${new URLSearchParams({ order: o.id, item: o.lines.find(l => fits(o, l)).id, key: o.key, demo: 1 })}`;
+}
 
 // 비밀번호는 미리보기에서도 알아볼 수 없게 바꿔 이 브라우저에만 둡니다.
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('preview:' + s)))].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -118,14 +139,15 @@ function handle([path, query], b, method) {
     const l = o.lines.find(x => x.id === Number(m[2])) ?? bad('주문한 상품을 찾을 수 없습니다.', 404), d = find(l.designId);
     const view = () => ({ orderId: o.id, itemId: l.id, payStatus: o.pay_status, open: canEdit(o, l), todo: l.todo, productId: d.productId, productName: l.productName, optionText: l.optionText, w: l.w, h: l.h, options: d.options, qty: l.qty, item: l.item,
       design: l.todo ? null : { ...find(l.designId), hasPreview: !!find(l.designId).preview }, ai: { on: state.ai.on && l.quota > 0, quota: l.quota, used: usedOf(l), jobs: l.jobs, sample: true } });
-    for (const j of l.jobs) if (j.status === 'pending' && Date.now() - j.created > 4000) { Object.assign(j, { status: 'done', url: SAMPLES[(l.jobs.length - 1) % SAMPLES.length] }); save(); }
+    for (const j of l.jobs) if (j.status === 'pending' && Date.now() - j.created > 4000) { Object.assign(j, { status: 'done', url: `./img/${j.pic}.jpg` }); save(); }
     if (method === 'GET') return view();
     if (!canEdit(o, l)) bad('제작 준비를 시작해 도안을 바꿀 수 없습니다.', 409);
     if (m[3] === '/ai') {
       if (String(b.wish ?? '').trim().length < 2) bad('어떤 그림을 원하는지 적어 주세요.');
       if (l.jobs.some(j => j.status === 'pending')) bad('지금 만들고 있는 그림이 있습니다. 끝난 뒤 다시 눌러 주세요.', 409);
       if (usedOf(l) >= l.quota) bad('제공한 횟수를 모두 썼습니다. 만든 그림으로 디자인하거나 문의해 주세요.', 409);
-      l.jobs.unshift({ id: uuid(), status: 'pending', wish: b.wish.trim(), url: null, error: null, created: Date.now() }); return view();
+      const pic = sample(l, b);
+      l.jobs.unshift({ id: uuid(), pic, status: 'pending', wish: b.wish.trim(), url: null, error: null, created: Date.now() }); return view();
     }
     const { id } = handle(['/designs'], { ...b, productId: d.productId, w: d.w, h: d.h, options: d.options, item: l.item, bought: true }, 'POST');
     const nd = find(id); Object.assign(l, { designId: id, todo: false, later: false, fileName: nd.fileName, hasPreview: !!nd.preview });

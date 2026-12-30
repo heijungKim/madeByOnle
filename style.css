@@ -476,10 +476,12 @@ main:not(.slides):not(.editor) { min-height: calc(100dvh - var(--bar, 0px) - var
 @media (prefers-reduced-motion: reduce) { .aiout .ing span { animation: none; } }
 @media (min-width: 861px) { .admin .todo { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .goods .gshot { aspect-ratio: 4/3; } }
+.aiex { align-items: center; margin-top: 8px; } .aiex > .muted { font-size: 14px; margin-right: 2px; }
+.aiex + .chips { margin-top: 8px; }
 
 :root { color-scheme: light; --bar: 44px; }
 .pvbar { display: flex; align-items: center; gap: 4px 16px; height: 44px; overflow: hidden; padding: 0 24px; background: var(--ink); color: #fff; font-size: 14px; }
 .pvbar p { flex: 1; } .pvbar a { padding: 11px 4px; color: #fff; white-space: nowrap; } .pvbar a[aria-current] { color: #e9d5b5; font-weight: 700; text-decoration: none; }
 dialog:not(#drawer) { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 0; color: var(--ink); overflow-wrap: anywhere; } dialog::backdrop { background: rgba(43,38,34,.5); }
 dialog:not(#drawer) img { display: block; max-width: 100%; max-height: 40vh; margin: 16px auto 0; background: var(--stage); } dialog:not(#drawer) input { width: 100%; min-height: 46px; margin-top: 14px; padding: 10px; border: 1px solid var(--edge); font-size: 16px; } dialog:not(#drawer) div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-@media (max-width: 600px) { .pvbar { padding: 0 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }
+@media (max-width: 600px) { .pvbar p { font-size: 0; } .pvbar p::after { content: '미리보기, 결제 안 됨'; font-size: 12px; } .pvbar { padding: 0 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }

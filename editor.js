@@ -1,12 +1,12 @@
 // 결제한 상품의 디자인: AI로 만들기, 직접 만들기, 완성 파일 올리기 가운데 고르고 확정합니다. 주문 조회나 결제 완료 화면에서 들어옵니다.
-import { $, api, upload, esc, nf, previewUrl } from './common.js?v=11020d15';
-import { dim } from './pricing.js?v=11020d15';
-import { viewFile } from './fileview.js?v=11020d15';
-import { ITEMS, TYPES } from './items.js?v=11020d15';
-import { mountMaker } from './maker.js?v=11020d15';
-import { mountAi } from './aipane.js?v=11020d15';
-import { nav as pv } from './nav.js?v=11020d15';
-import { ask } from './runtime.js?v=11020d15';
+import { $, api, upload, esc, nf, previewUrl } from './common.js?v=9bcc5067';
+import { dim } from './pricing.js?v=9bcc5067';
+import { viewFile } from './fileview.js?v=9bcc5067';
+import { ITEMS, TYPES } from './items.js?v=9bcc5067';
+import { mountMaker } from './maker.js?v=9bcc5067';
+import { mountAi } from './aipane.js?v=9bcc5067';
+import { nav as pv } from './nav.js?v=9bcc5067';
+import { ask } from './runtime.js?v=9bcc5067';
 
 export default async function () {
 

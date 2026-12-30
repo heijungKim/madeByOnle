@@ -1,10 +1,10 @@
-import { PAGES } from './pages.js?v=11020d15';
-import { headerState } from './common.js?v=11020d15';
-import { ITEMS, GONE, PLACES, catOf } from './items.js?v=11020d15';
-import { ready, shop, seo } from './runtime.js?v=11020d15';
-import { keyOf, metaOf } from './seo.js?v=11020d15';
-import { nav } from './nav.js?v=11020d15';
-import { pageVars } from './vars.js?v=11020d15';
+import { PAGES } from './pages.js?v=9bcc5067';
+import { headerState } from './common.js?v=9bcc5067';
+import { ITEMS, GONE, PLACES, catOf } from './items.js?v=9bcc5067';
+import { ready, shop, seo, demoRoom } from './runtime.js?v=9bcc5067';
+import { keyOf, metaOf } from './seo.js?v=9bcc5067';
+import { nav } from './nav.js?v=9bcc5067';
+import { pageVars } from './vars.js?v=9bcc5067';
 
 const PATHS = { '/': 'index', '/design': 'design', '/cart': 'cart', '/complete': 'complete', '/order': 'order', '/admin': 'admin' };
 const EXTRA = ['make', 'product', 'category', 'checkout', 'wish', 'login', 'signup', 'find', 'reset', 'mypage', 'guide', 'faq', 'contact', 'notice', 'about', 'terms', 'privacy'];
@@ -12,11 +12,11 @@ for (const p of EXTRA) PATHS['/' + p] = p;
 PATHS['/404'] = 'notfound';
 const HASH = { notfound: 'notfound', index: 'home', design: 'design', cart: 'cart', complete: 'complete', order: 'order', admin: 'admin', ...Object.fromEntries(EXTRA.map(p => [p, p])) };
 const RUN = {
-  index: () => import('./home.js?v=11020d15'), design: () => import('./editor.js?v=11020d15'), cart: () => import('./cart.js?v=11020d15'),
-  complete: () => import('./complete.js?v=11020d15'), order: () => import('./order.js?v=11020d15'), admin: () => import('./admin.js?v=11020d15'),
-  make: () => import('./make.js?v=11020d15'), category: () => import('./category.js?v=11020d15'), wish: () => import('./wish.js?v=11020d15'), mypage: () => import('./mypage.js?v=11020d15'), checkout: () => import('./checkout.js?v=11020d15'),
-  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=11020d15')])),
-  product: () => import('./product.js?v=11020d15'), contact: () => import('./contact.js?v=11020d15'), notice: () => import('./notice.js?v=11020d15'),
+  index: () => import('./home.js?v=9bcc5067'), design: () => import('./editor.js?v=9bcc5067'), cart: () => import('./cart.js?v=9bcc5067'),
+  complete: () => import('./complete.js?v=9bcc5067'), order: () => import('./order.js?v=9bcc5067'), admin: () => import('./admin.js?v=9bcc5067'),
+  make: () => import('./make.js?v=9bcc5067'), category: () => import('./category.js?v=9bcc5067'), wish: () => import('./wish.js?v=9bcc5067'), mypage: () => import('./mypage.js?v=9bcc5067'), checkout: () => import('./checkout.js?v=9bcc5067'),
+  ...Object.fromEntries(['login', 'signup', 'find', 'reset', 'notfound'].map(p => [p, () => import('./auth.js?v=9bcc5067')])),
+  product: () => import('./product.js?v=9bcc5067'), contact: () => import('./contact.js?v=9bcc5067'), notice: () => import('./notice.js?v=9bcc5067'),
 };
 const app = document.getElementById('app');
 let current = '', shown = '';
@@ -30,6 +30,7 @@ for (const t of [window, document]) {
 const listen = EventTarget.prototype.addEventListener;
 
 nav.go = async url => {
+  if (url === '/ai-design') url = await demoRoom(!current); // 결제한 뒤의 AI 디자인 화면을 바로 보기
   const u = new URL(url, 'https://preview.invalid');
   const page = PATHS[u.pathname] ?? 'notfound';
   nav.hash = u.hash;
@@ -44,13 +45,13 @@ nav.go = async url => {
   app.innerHTML = PAGES[page].html.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '');
   scrollTo(0, 0);
   const g = k => new URLSearchParams(u.search).get(k);
-  shown = page === 'product' ? `product-${g('item') ?? g('id') ?? ITEMS[0].id}` : page === 'category' && (g('c') || g('for')) ? `category-${g('c') || g('for')}` : HASH[page];
+  shown = page === 'product' ? `product-${g('item') ?? g('id') ?? ITEMS[0].id}` : page === 'category' && (g('c') || g('for')) ? `category-${g('c') || g('for')}`  : page === 'design' && g('demo') ? 'ai-design' : HASH[page];
   if (location.hash !== `#${shown}`) location.hash = shown;
   const key = keyOf(u.pathname, g), m = key && metaOf(key, seo(), s);
   document.title = m ? m.title : PAGES[page].title.replace('{{shop}}', s.name);
   if (m) document.querySelector('meta[name=description]')?.setAttribute('content', m.description);
   headerState();
-  for (const b of document.querySelectorAll('.pvbar a')) b.toggleAttribute('aria-current', (b.dataset.v === 'admin') === (page === 'admin'));
+  for (const b of document.querySelectorAll('.pvbar a')) b.toggleAttribute('aria-current', b.dataset.v === (page === 'admin' ? 'admin' : shown === 'ai-design' ? 'ai' : 'shop'));
   try { await (await RUN[page]?.())?.default(); if (page !== 'admin' && u.hash) setTimeout(() => document.querySelector(u.hash)?.scrollIntoView({ behavior: 'instant' }), 60); }
   catch (e) { console.error(e); app.insertAdjacentHTML('beforeend', '<p class="notice">화면을 불러오지 못했습니다. 새로고침해 주세요.</p>'); }
 };
@@ -64,6 +65,7 @@ listen.call(document, 'click', e => {
 });
 listen.call(document, 'submit', e => { if (e.target.matches('.find')) { e.preventDefault(); nav.go(`/category?q=${encodeURIComponent(e.target.q.value)}`); } });
 function deep() {
+  if (location.hash === '#ai-design') return '/ai-design';
   const [, kind, id] = /^#(product|category)-([\w-]+)$/.exec(location.hash) ?? [];
   if (kind === 'product') return ITEMS.some(i => i.id === id) || GONE[id] ? `/product?item=${id}` : `/product?id=${id}`;
   return kind && (catOf(id) ? `/category?c=${catOf(id).id}` : PLACES.some(x => x.id === id) ? `/category?for=${id}` : '/category');

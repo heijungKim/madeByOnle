@@ -1,5 +1,5 @@
 // 진열 상품: 상품 설정(가격·옵션) 위에 용도별 크기와 옵션, 첫 도안을 미리 골라 둔 목록입니다.
-import { priceItem, defaultOptions, won, dim } from './pricing.js?v=11020d15';
+import { priceItem, defaultOptions, won, dim } from './pricing.js?v=9bcc5067';
 
 export const CATS = [
   { id: 'print', name: '실사 출력', img: 'banner', desc: '거는 현수막부터 붙이는 켈지와 시트지, 포스터까지 원하는 크기로 출력합니다.', top: ['banner', 'big', 'kelji', 'vinyl', 'print'], groups: [

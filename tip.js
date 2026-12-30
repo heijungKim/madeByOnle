@@ -1,6 +1,6 @@
 // 옵션 버튼에 마우스를 올리거나 키보드로 옮기면(휴대폰은 누르면) 사진과 설명을 보여 줍니다.
-import { OPTIONS, TIPS, READY, optId } from './examples.js?v=11020d15';
-import { esc } from './common.js?v=11020d15';
+import { OPTIONS, TIPS, READY, optId } from './examples.js?v=9bcc5067';
+import { esc } from './common.js?v=9bcc5067';
 
 /** 옵션 하나의 [설명, 사진 주소]. 없으면 null */
 export function tipOf(pid, key, id) {

@@ -23,6 +23,14 @@ export function sizeOf(w, h, minDpi) {
 }
 
 /** 고객이 적은 설명을 인쇄용 그림 요청으로 바꿉니다. 글자는 그리지 않게 하고 편집기에서 따로 얹습니다. */
+/** 무엇을 적을지 막막한 손님을 위한 예시. 누르면 칸에 그대로 들어갑니다. id는 둘러보기에서 미리 그려 둔 그림 이름입니다. */
+export const WISHES = [
+  { id: 'blossom', name: '봄 축제', wish: '벚꽃이 흩날리는 봄 축제 배경, 연분홍과 하늘색' },
+  { id: 'opening', name: '가게 개업', wish: '새로 문 여는 가게를 축하하는 꽃과 리본, 크림색과 초록색' },
+  { id: 'sports', name: '체육대회', wish: '체육대회 응원 분위기, 파란색과 노란색 색종이' },
+  { id: 'autumn', name: '가을', wish: '가을 단풍 숲, 따뜻한 주황색' },
+];
+export const FIXES = [{ name: '연하고 여유 있게', wish: '색을 더 연하게 하고 가운데를 더 비워 주세요' }];
 export function promptOf({ product, w, h, wish, mood = '', clear = false, keep = [1, 1], fix = false, ref = false }) {
   const pct = n => Math.round(n * 100), band = keep[1] < .97 ? `세로로 가운데 ${pct(keep[1])}%` : keep[0] < .97 ? `가로로 가운데 ${pct(keep[0])}%` : '';
   return [

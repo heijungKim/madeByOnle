@@ -1,11 +1,11 @@
 // 직접 만들기: 결제한 상품의 도안을 미리보기 위에서 만듭니다. 크기와 옵션은 주문한 그대로라 여기서 바꾸지 않습니다.
-import { $, upload, esc, fitHeight } from './common.js?v=11020d15';
-import { defaultOptions } from './pricing.js?v=11020d15';
-import { renderDesign, revive, loadFont, sharpen } from './render.js?v=11020d15';
-import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=11020d15';
-import { matOf } from './materials.js?v=11020d15';
-import { SHAPES, icon, shapeObject } from './shapes.js?v=11020d15';
-import { bakePhoto, qrFile } from './photo.js?v=11020d15';
+import { $, upload, esc, fitHeight } from './common.js?v=9bcc5067';
+import { defaultOptions } from './pricing.js?v=9bcc5067';
+import { renderDesign, revive, loadFont, sharpen } from './render.js?v=9bcc5067';
+import { compose, DESIGNS, MAKER_FONTS, INKS, text as fitText } from './compose.js?v=9bcc5067';
+import { matOf } from './materials.js?v=9bcc5067';
+import { SHAPES, icon, shapeObject } from './shapes.js?v=9bcc5067';
+import { bakePhoto, qrFile } from './photo.js?v=9bcc5067';
 
 const btn = (attr, v, label, on, more = '') => `<button type="button" class="txt" data-${attr}="${v}" aria-pressed="${on}" ${more}>${label}</button>`;
 const act = (id, label, more = '') => `<button type="button" class="txt" data-act="${id}" ${more}>${label}</button>`;
