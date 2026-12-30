@@ -11,7 +11,7 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true 
 const src = p => read(join(root, p), 'utf8');
 // 그림 주소는 미리보기에서 상대 주소로 바꿉니다.
 const put = (n, s) => write(join(out, n), s.replace(/(?<!\\)\/img\//g, './img/').replace(/url\(\/fonts\//g, 'url(./fonts/'));
-cpSync(join(root, 'public/img'), join(out, 'img'), { recursive: true });
+cpSync(join(root, 'public/img'), join(out, 'img'), { recursive: true }); cpSync(join(root, 'preview/img'), join(out, 'img'), { recursive: true });
 function swap(s, name, pairs) {
   for (const [a, b] of pairs) { if (!s.includes(a)) throw new Error(`${name}: 바꿀 내용을 찾지 못함: ${a}`); s = s.replaceAll(a, b); }
   return s;
@@ -71,7 +71,7 @@ put('style.css', src('public/css/style.css') + `
 .pvbar p { flex: 1; } .pvbar a { padding: 11px 4px; color: #fff; white-space: nowrap; } .pvbar a[aria-current] { color: #e9d5b5; font-weight: 700; text-decoration: none; }
 dialog:not(#drawer) { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 0; color: var(--ink); overflow-wrap: anywhere; } dialog::backdrop { background: rgba(43,38,34,.5); }
 dialog:not(#drawer) img { display: block; max-width: 100%; max-height: 40vh; margin: 16px auto 0; background: var(--stage); } dialog:not(#drawer) input { width: 100%; min-height: 46px; margin-top: 14px; padding: 10px; border: 1px solid var(--edge); font-size: 16px; } dialog:not(#drawer) div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-@media (max-width: 600px) { .pvbar { padding: 0 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }
+@media (max-width: 600px) { .pvbar p { font-size: 0; } .pvbar p::after { content: '미리보기, 결제 안 됨'; font-size: 12px; } .pvbar { padding: 0 16px; line-height: 1.35; font-size: 13px; gap: 4px 12px; } }
 `);
 put('index.html', `<!DOCTYPE html>
 <html lang="ko">
@@ -86,7 +86,7 @@ ${fonts.map(f => `<link rel="stylesheet" href="${f}">`).join('\n')}
 ${['main', 'pages', 'common', 'items', 'runtime', 'nav', 'vars', 'catalog', 'validate', 'pricing', 'site', 'seo', 'home'].map(f => `<link rel="modulepreload" href="./${f}.js">`).join('\n')}
 </head>
 <body>
-<aside class="pvbar" aria-label="미리보기 안내"><p>미리보기입니다. 실제로 주문되거나 결제되지 않습니다.</p><a href="/" data-v="shop">고객 화면</a><a href="/admin" data-v="admin">관리자 화면</a></aside>
+<aside class="pvbar" aria-label="미리보기 안내"><p>미리보기입니다. <span>실제로 주문되거나 결제되지 않습니다.</span></p><a href="/" data-v="shop">고객 화면</a><a href="/ai-design" data-v="ai">AI 디자인</a><a href="/admin" data-v="admin">관리자 화면</a></aside>
 <div id="app"></div>
 <script defer src="./fabric.min.js"></script>
 <script type="module" src="./main.js"></script>

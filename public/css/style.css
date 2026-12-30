@@ -476,3 +476,5 @@ main:not(.slides):not(.editor) { min-height: calc(100dvh - var(--bar, 0px) - var
 @media (prefers-reduced-motion: reduce) { .aiout .ing span { animation: none; } }
 @media (min-width: 861px) { .admin .todo { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .goods .gshot { aspect-ratio: 4/3; } }
+.aiex { align-items: center; margin-top: 8px; } .aiex > .muted { font-size: 14px; margin-right: 2px; }
+.aiex + .chips { margin-top: 8px; }

@@ -1,7 +1,7 @@
 import { PAGES } from './pages.js';
 import { headerState } from './common.js';
 import { ITEMS, GONE, PLACES, catOf } from './items.js';
-import { ready, shop, seo } from './runtime.js';
+import { ready, shop, seo, demoRoom } from './runtime.js';
 import { keyOf, metaOf } from './seo.js';
 import { nav } from './nav.js';
 import { pageVars } from './vars.js';
@@ -30,6 +30,7 @@ for (const t of [window, document]) {
 const listen = EventTarget.prototype.addEventListener;
 
 nav.go = async url => {
+  if (url === '/ai-design') url = await demoRoom(!current); // 결제한 뒤의 AI 디자인 화면을 바로 보기
   const u = new URL(url, 'https://preview.invalid');
   const page = PATHS[u.pathname] ?? 'notfound';
   nav.hash = u.hash;
@@ -44,13 +45,13 @@ nav.go = async url => {
   app.innerHTML = PAGES[page].html.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '');
   scrollTo(0, 0);
   const g = k => new URLSearchParams(u.search).get(k);
-  shown = page === 'product' ? `product-${g('item') ?? g('id') ?? ITEMS[0].id}` : page === 'category' && (g('c') || g('for')) ? `category-${g('c') || g('for')}` : HASH[page];
+  shown = page === 'product' ? `product-${g('item') ?? g('id') ?? ITEMS[0].id}` : page === 'category' && (g('c') || g('for')) ? `category-${g('c') || g('for')}`  : page === 'design' && g('demo') ? 'ai-design' : HASH[page];
   if (location.hash !== `#${shown}`) location.hash = shown;
   const key = keyOf(u.pathname, g), m = key && metaOf(key, seo(), s);
   document.title = m ? m.title : PAGES[page].title.replace('{{shop}}', s.name);
   if (m) document.querySelector('meta[name=description]')?.setAttribute('content', m.description);
   headerState();
-  for (const b of document.querySelectorAll('.pvbar a')) b.toggleAttribute('aria-current', (b.dataset.v === 'admin') === (page === 'admin'));
+  for (const b of document.querySelectorAll('.pvbar a')) b.toggleAttribute('aria-current', b.dataset.v === (page === 'admin' ? 'admin' : shown === 'ai-design' ? 'ai' : 'shop'));
   try { await (await RUN[page]?.())?.default(); if (page !== 'admin' && u.hash) setTimeout(() => document.querySelector(u.hash)?.scrollIntoView({ behavior: 'instant' }), 60); }
   catch (e) { console.error(e); app.insertAdjacentHTML('beforeend', '<p class="notice">화면을 불러오지 못했습니다. 새로고침해 주세요.</p>'); }
 };
@@ -64,6 +65,7 @@ listen.call(document, 'click', e => {
 });
 listen.call(document, 'submit', e => { if (e.target.matches('.find')) { e.preventDefault(); nav.go(`/category?q=${encodeURIComponent(e.target.q.value)}`); } });
 function deep() {
+  if (location.hash === '#ai-design') return '/ai-design';
   const [, kind, id] = /^#(product|category)-([\w-]+)$/.exec(location.hash) ?? [];
   if (kind === 'product') return ITEMS.some(i => i.id === id) || GONE[id] ? `/product?item=${id}` : `/product?id=${id}`;
   return kind && (catOf(id) ? `/category?c=${catOf(id).id}` : PLACES.some(x => x.id === id) ? `/category?for=${id}` : '/category');
