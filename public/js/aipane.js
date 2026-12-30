@@ -11,8 +11,9 @@ export function mountAi(el, { room, ask, look, use }) {
     <label class="f">어떤 그림을 원하세요?<textarea id="aiWish" rows="2" maxlength="1000" placeholder="예: 벚꽃이 흩날리는 봄 축제 배경, 연분홍과 하늘색"></textarea></label>
     <div class="line chips aiex" role="group" aria-label="예시" id="aiEx"></div>
     <div class="line chips" role="group" aria-label="분위기">${MOODS.map(m => `<button type="button" class="txt" data-ai-mood="${m}" aria-pressed="false">${m}</button>`).join('')}</div>
+    <p class="aimsg" id="aiMsg" role="status"></p>
     <div class="airow"><label class="btn ghost small">참고 사진 넣기 (선택)<input type="file" id="aiRef" class="sr" accept="image/png,image/jpeg,image/webp"></label><span id="aiRefs"></span><button type="button" class="btn small" id="aiGo"></button></div>
-    <p class="aimsg" id="aiMsg" role="status"></p><ul class="aiout" id="aiOut"></ul>
+    <ul class="aiout" id="aiOut"></ul>
     <p class="muted">${ai.sample ? '<b>둘러보기에서는 예시 문장으로 OpenAI가 미리 그려 둔 그림이 나옵니다. 직접 적은 내용은 실제로 연결한 뒤에 그려집니다.</b> ' : ''}문구는 그림에 넣지 않고 ‘글자와 꾸미기’에서 따로 얹어 또렷하게 인쇄합니다. 적은 내용과 참고 사진은 그림을 만들기 위해 OpenAI(미국)로 보내니 얼굴이나 개인정보가 담긴 사진은 넣지 마세요.</p>`;
   function draw() {
     const wait = busy(), last = ai.jobs[0];
@@ -24,6 +25,8 @@ export function mountAi(el, { room, ask, look, use }) {
     $('#aiMsg', el).textContent = wait ? '그리는 중입니다. 1~2분쯤 걸립니다. 다른 칸을 꾸미며 기다리셔도 됩니다.' : msg || (last?.status === 'failed' ? last.error : !left() ? '횟수를 모두 썼습니다. 만든 그림을 고르거나 직접 디자인해 주세요.' : from ? '고른 그림에서 바꾸고 싶은 점을 위에 적어 주세요.' : '');
     $('#aiOut', el).innerHTML = (wait ? '<li class="ing"><span></span></li>' : '') + ai.jobs.filter(j => j.url).map(j => `<li><button type="button" class="aipic" data-ai-use="${j.id}" aria-pressed="${j.url === used}"><img src="${esc(j.url)}" alt="${esc(j.wish)}" loading="lazy"></button><button type="button" class="txt" data-ai-fix="${j.id}" aria-pressed="${j.id === from}" ${left() ? '' : 'disabled'}>고치기</button></li>`).join('');
   }
+  /** 버튼을 누른 뒤 안내가 화면 밖에 있으면 보이는 곳까지 옮깁니다. */
+  const tell = () => $('#aiMsg', el).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   const pick = j => { used = j.url; use(j.url); draw(); };
   function poll() {
     clearTimeout(timer);
@@ -45,10 +48,10 @@ export function mountAi(el, { room, ask, look, use }) {
     else if (d.aiUse) return pick(job(d.aiUse));
     else if (d.aiFix) { from = from === d.aiFix ? null : d.aiFix; msg = ''; draw(); return from && $('#aiWish', el).focus(); }
     else if (b.id === 'aiGo') {
-      const wish = $('#aiWish', el).value.trim(); if (wish.length < 2) { msg = '어떤 그림을 원하는지 적어 주세요.'; draw(); return $('#aiWish', el).focus(); }
-      sending = true; msg = ''; draw();
+      const wish = $('#aiWish', el).value.trim(); if (wish.length < 2) { msg = '어떤 그림을 원하는지 적어 주세요.'; draw(); $('#aiWish', el).focus(); return tell(); }
+      sending = true; msg = ''; draw(); tell();
       try { ai = (await ask({ wish, mood, ref, from })).ai; } catch (x) { msg = x.message; }
-      sending = false; poll();
+      sending = false; draw(); tell(); return poll();
     }
     draw();
   });
